@@ -140,8 +140,55 @@ def combine(shapes):
 
 
 class Artist(woman.OrdinaryWomanBuilder):
+    def head(self):
+        can.WomanBuilder.head(self, with_hair=False)
+        face = self.parts[can.FACE_NAME].obj
+        # Sculpt the cheek and jaw planes inside the existing face boundary.
+        # The skin and its painted face still join along the same cranium.
+        for vertex in face.data.vertices:
+            column = vertex.index % 9
+            if column in (0, 8):
+                continue
+            x, _, z = vertex.co + face.location
+            edge = math.sin(math.pi * column / 8) ** 2
+            cheek = math.exp(-((abs(x) - .046) / .023)**2 - ((z - 1.573) / .034)**2)
+            jaw = math.exp(-(x / .037)**2 - ((z - 1.493) / .028)**2)
+            temple = math.exp(-((abs(x) - .066) / .023)**2 - ((z - 1.617) / .027)**2)
+            vertex.co.y += edge * (.0045 * temple - .0085 * cheek - .0045 * jaw)
+        self.shell("GEO_Scalp", ((1.712, .054, .059, -.014), (1.719, .049, .055, -.014),
+                                (1.735, .019, .022, -.014), (woman.HEAD_CROWN, .003, .004, -.014)),
+                   "head", "skin", role="body")
+
+    def bob_cap(self):
+        # Follow the actual skull cross-sections, including the crown. The
+        # uneven lower edge is the hairline, with volume built above it.
+        rings, segments = woman.CROWN_RINGS, woman.CROWN_SEGMENTS
+        vertices = []
+        for row in range(rings):
+            t = math.sin(row / (rings - 1) * math.pi * .5)
+            for j in range(segments):
+                angle = math.tau * j / segments
+                front = (1 + math.cos(angle)) * .5
+                edge = 1.523 + (1.643 - 1.523) * front**2.4
+                edge += .009 * math.sin(angle * 2 + .7) * front + .003 * math.cos(7*angle + .4)
+                z = edge + (woman.HEAD_CROWN - edge) * t
+                rx, ry, cy = self.scalp_at(min(z, woman.HEAD_CROWN))
+                lift = .005 + .007 * math.sin(math.pi * t * .5)
+                lock = (.004 * math.sin(angle * 5 + t * 3) + .0015 * math.cos(9*angle-t)) * math.sin(t * math.pi)
+                lift += lock
+                y = cy - (ry + lift) * math.cos(angle)
+                rear = max(0., -math.cos(angle))**1.4
+                fall = .097 + .035 * woman.smoothstep((1.675 - z) / .152)
+                y += rear * woman.smoothstep((1.71 - z) / .055) * max(0., fall - ry - lift)
+                vertices.append(((rx + lift) * math.sin(angle), y, z + .016 * t**3))
+        faces = [(row * segments + j, row * segments + (j + 1) % segments,
+                  (row + 1) * segments + (j + 1) % segments, (row + 1) * segments + j)
+                 for row in range(rings - 1) for j in range(segments)]
+        faces.append(tuple(range((rings - 1) * segments, rings * segments)))
+        return vertices, faces
+
     def bob(self):
-        cap, faces = self.crown("loose")
+        cap, faces = self.bob_cap()
         cap = [(x, y, z + 0.029 * max(0, -y / 0.11) ** 3 * max(0, 1 - (z - 1.64) / 0.10)) for x, y, z in cap]
         self.add("Roots", (cap, faces), "head", "hair")
         locks = {key: [] for key in ("indigo", "blue", "light")}

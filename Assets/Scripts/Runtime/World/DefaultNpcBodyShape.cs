@@ -11,10 +11,20 @@ namespace BarPromenade
         public const string SlimShapeName = "BodyShape.Slim";
         public const string ChubbyShapeName = "BodyShape.Chubby";
         public const string BroadShapeName = "BodyShape.Broad";
-        private static readonly string[] ContactShapes = { SlimShapeName, ChubbyShapeName, BroadShapeName,
-            DefaultNpcAppearance.AngularShape, DefaultNpcAppearance.FullShape,
-            DefaultNpcAppearance.TransitShape, DefaultNpcAppearance.WhiskersShape, DefaultNpcAppearance.BeardShape,
-            DefaultNpcAppearance.StubbleShape };
+        private static readonly string[] ContactShapes = BuildContactShapes();
+        private static string[] BuildContactShapes()
+        {
+            var shapes = new List<string> { SlimShapeName, ChubbyShapeName, BroadShapeName,
+                DefaultNpcAppearance.AngularShape, DefaultNpcAppearance.FullShape,
+                DefaultNpcAppearance.TransitShape, DefaultNpcAppearance.WhiskersShape, DefaultNpcAppearance.BeardShape,
+                DefaultNpcAppearance.StubbleShape, DefaultNpcAppearance.EyesShape, DefaultNpcAppearance.BridgeShape,
+                DefaultNpcAppearance.ArchShape, DefaultNpcAppearance.VolumeShape, DefaultNpcAppearance.TipShape,
+                DefaultNpcAppearance.OrbitShape, DefaultNpcAppearance.ChinShape, DefaultNpcAppearance.CheeksShape,
+                DefaultNpcAppearance.SquareShape, DefaultNpcAppearance.LidsShape, DefaultNpcAppearance.CantShape,
+                DefaultNpcAppearance.LipsShape, DefaultNpcAppearance.BrowShape, "Hair.Fringe" };
+            foreach (var eye in DefaultNpcAppearance.EyeCuts) shapes.Add(eye.Shape);
+            return shapes.ToArray();
+        }
         public const int MinimumHeightCm = 160;
         public const int MaximumHeightCm = 185;
 

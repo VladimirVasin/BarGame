@@ -8,7 +8,7 @@
   "min_height_cm": 155,
   "max_height_cm": 178,
   "mesh_count": 81,
-  "triangle_count": 24350,
+  "triangle_count": 26476,
   "bounds_min": [
     -0.722909,
     -0.183088,
@@ -19,7 +19,7 @@
     0.25072,
     1.769
   ],
-  "maximum_visible_triangles": 9270,
+  "maximum_visible_triangles": 10620,
   "parts": [
     {
       "name": "GEO_FaceSurface",
@@ -980,24 +980,16 @@
   ],
   "faces": [
     {
-      "id": "face-01",
-      "texture": "OrdinaryWomanFace1.png",
-      "sha256": "45112dd6aea7f44e4333525ea25defc9b33e705acd685e99202eafbef7097291"
+      "id": "face-01"
     },
     {
-      "id": "face-02",
-      "texture": "OrdinaryWomanFace2.png",
-      "sha256": "1b8a4e001e02380dc8b9d3348887bad81fae8c550d8c91c0e72116823b2f25b7"
+      "id": "face-02"
     },
     {
-      "id": "face-03",
-      "texture": "OrdinaryWomanFace3.png",
-      "sha256": "1be9f5549867c4cf7dfbed6daed042bf942bd33e42c6599a8c79333d6426ad97"
+      "id": "face-03"
     },
     {
-      "id": "face-04",
-      "texture": "OrdinaryWomanFace4.png",
-      "sha256": "c8a4a1f4196be89a485edaf097a54f69ac151c4f6b76b8f0078b0ad829552197"
+      "id": "face-04"
     }
   ],
   "clothing_atlas": "OrdinaryWomanClothing.png",
@@ -1093,11 +1085,11 @@
     }
   ],
   "crown_clearance_m": {
-    "loose": 0.006021,
-    "ponytail": 0.006752,
-    "braid": 0.007409
+    "loose": 0.004167,
+    "ponytail": 0.004918,
+    "braid": 0.004176
   },
-  "geometry_signature": "749ccf396e92e5ddab7aafd7bd42ee30bb7168d0d0e6e07a159bd4b8c951dd6b",
+  "geometry_signature": "d33e6bdedbb7a5aa89d07abc222cc25495d5ca5999e98cc8db654e8162629153",
   "joint_surfaces": {
     "contract": "character_joint_surfaces_v1",
     "source_space": "blender_z_up_minus_y_forward",

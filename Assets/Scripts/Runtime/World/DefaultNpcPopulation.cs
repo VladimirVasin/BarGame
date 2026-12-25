@@ -240,6 +240,7 @@ namespace BarPromenade
             public bool UsesRandomBody { get; }
             internal CityRolePortrait Portrait { get; }
             internal Vector2 PortraitWeights { get; set; }
+            internal Vector4 WomanFeatures { get; set; }
             internal Assignment(CharacterDefinition character, string modelId, string face, string hairColor, string[] items,
                 string signature, int referenceHeightCm, int minHeightCm, int maxHeightCm)
             {
@@ -379,6 +380,19 @@ namespace BarPromenade
             if (index < 0 || index >= PedestrianCount)
                 throw new ArgumentOutOfRangeException(nameof(index), "The street population holds " + PedestrianCount + " permanent walkers.");
             return PedestrianIdPrefix + index.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        // Independent of clothes, hair and the four existing skull IDs. A prime
+        // number of steps keeps adjacent roster IDs from sharing the same traits.
+        private static readonly string[] FeatureSteps = { "0", "4", "2", "1", "3" };
+        private static readonly string[][] FeatureAxes = { FeatureSteps, FeatureSteps, FeatureSteps, FeatureSteps };
+
+        internal static Vector4 ChooseWomanFeatures(string key, IDictionary<string, int> usage = null)
+        {
+            string[] choice = DefaultNpcAppearanceSelection.Choose(key, FeatureAxes, c => string.Concat(c),
+                usage ?? new Dictionary<string, int>(StringComparer.Ordinal));
+            float Weight(int i) => (choice[i][0] - '0') * 25f;
+            return new Vector4(Weight(0), Weight(1), Weight(2), Weight(3));
         }
 
         internal static bool IsWomanPedestrian(int index) => Array.BinarySearch(WomenPedestrians, index) >= 0;
@@ -899,6 +913,10 @@ namespace BarPromenade
                 next[i] = SelectAppearance(Characters[i], models, catalogModels, usage, expandedUsage, modelUsage);
             // Allocate after wardrobe selection so no existing draw can move.
             CityRolePortrait.AssignContours(next);
+            var usedFeatures = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var assignment in next)
+                if (assignment.ModelId == DefaultNpcCatalog.OrdinaryWoman)
+                    assignment.WomanFeatures = ChooseWomanFeatures(assignment.CharacterId, usedFeatures);
             assignments = Array.AsReadOnly(next); cachedCatalog = catalog;
         }
 
@@ -1176,7 +1194,10 @@ namespace BarPromenade
                 CityJanitorFirst or CityJanitorSecond => JanitorDyes,
                 _ => ArchDyes.TryGetValue(assignment.CharacterId, out var dyes) ? dyes : assignment.Portrait?.Dyes
             });
-            appearance.ApplySelection(assignment.CharacterId, assignment.FaceId, assignment.HairColorId, assignment.ItemIds);
+            appearance.ApplySelection(assignment.CharacterId, assignment.FaceId, assignment.HairColorId, assignment.ItemIds,
+                assignment.WomanFeatures);
+            if (assignment.ModelId == DefaultNpcCatalog.OrdinaryWoman)
+                actor.SetPortraitBlink(appearance, DefaultNpcAppearanceSelection.Index(assignment.CharacterId, "blink", 1000) * .001f);
             if (assignment.Portrait != null && !appearance.HasPortrait)
             {
                 assignment.Portrait.Fit(actor, appearance, wardrobe, assignment.PortraitWeights);

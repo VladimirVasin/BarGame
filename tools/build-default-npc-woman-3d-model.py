@@ -27,6 +27,7 @@ resident = cannery.resident
 import hand_bowl_grip
 import character_tailoring as cuts
 import default_npc_surfaces as surfaces
+import default_woman_face
 
 HEIGHT = 1.63
 HEAD_CROWN = 1.738
@@ -63,65 +64,6 @@ def smoothstep(value):
     return t * t * (3. - 2. * t)
 
 
-def face_atlas(index):
-    """Four unadorned adult faces. The perimeter matches the shared skin mesh."""
-    canvas = cannery.PixelCanvas(64, 64)
-    skin = (183, 154, 135)
-    eye_y, spacing, width, brow_lift, nose, mouth, iris, age = (
-        (26, 12, 6, 2, 2, 7, (86, 101, 94), 0),
-        (28, 11, 5, 0, 4, 8, (100, 79, 65), 1),
-        (27, 13, 6, 1, 3, 6, (102, 112, 104), 2),
-        (29, 12, 5, 2, 5, 8, (111, 90, 63), 3),
-    )[index]
-    for y in range(64):
-        for x in range(64):
-            feather = math.sin(x / 63 * math.pi) * math.sin(y / 63 * math.pi)
-            cheeks = math.exp(-((abs(x - 31) - 15) / 9)**2 - ((y - 37) / 9)**2)
-            hollow = math.exp(-((abs(x - 31) - 19) / 7)**2 - ((y - 46) / 8)**2)
-            planes = 5 * math.exp(-((x - 26) / 16)**2 - ((y - 17) / 22)**2)
-            planes -= (4 + age * .6) * hollow + 6 * math.exp(-((x - 34) / 13)**2 - ((y - 56) / 8)**2)
-            socket = math.exp(-((abs(x-32)-spacing)/7)**2 - ((y-eye_y-2)/4.5)**2)
-            planes -= (7 + age*2.3)*socket
-            planes += 5*math.exp(-((abs(x-32)-spacing-2)/8)**2 - ((y-eye_y-6)/2.8)**2)
-            tone = feather * (planes + ((x * 7 + y * 13) % 9 == 0))
-            canvas.put(x, y, (*[round(channel + tone + feather * cheeks * warmth)
-                                for channel, warmth in zip(skin, (8, 2, 1))], 255))
-    brow = (96 + 9 * age, 72 + 8 * age, 61 + 7 * age, 255)
-    lid = (93, 71, 62, 255)
-    fold = (160, 129, 112, 255)
-    for sign in (-1, 1):
-        x = 32 + sign * spacing
-        y = eye_y + (sign > 0 and index in (1, 3))
-        canvas.line(x - sign * width, y - 5, x, y - 7 - brow_lift, brow)
-        canvas.line(x, y - 7 - brow_lift, x + sign * (width + 1), y - 6, brow)
-        canvas.line(x-sign*width,y-3,x+sign*(width-2),y-4, (169,136,119,255))
-        canvas.ellipse(x, y, width, 2, (201, 188, 168, 255))
-        canvas.ellipse(x - sign, y, 2, 2, (*iris, 255))
-        canvas.put(x - sign, y, (58, 47, 41, 255))
-        canvas.put(x - 1, y - 1, (203, 188, 166, 255))
-        canvas.line(x - width, y - 1, x - 2, y - 2, lid)
-        canvas.line(x - 2, y - 2, x + width, y - 1, lid)
-        if age > 0:
-            canvas.line(x - width + 1, y + 4, x + width - 1, y + 4, fold)
-        if age > 1:
-            canvas.line(x + sign * (width + 2), y + 1, x + sign * (width + 4), y + 3, fold)
-    canvas.ellipse(32,40,nose+1,2,(182,141-age,120,255))
-    canvas.line(31, eye_y + 5, 32 - nose // 2, 40, (163, 128, 109, 255))
-    canvas.line(34, eye_y + 5, 34 + nose // 2, 39, (192, 162, 140, 255))
-    canvas.line(31 - nose // 2, 41, 32, 42, (137, 105, 91, 255))
-    canvas.line(34, 42, 34 + nose // 2, 41, (146, 110, 94, 255))
-    canvas.line(32 - mouth, 49, 32, 48 + index % 2, (133, 90, 81, 255))
-    canvas.line(32, 48 + index % 2, 32 + mouth, 49, (133, 90, 81, 255))
-    canvas.line(35 - mouth, 51, 29 + mouth, 51, (175, 124, 112, 255))
-    if age >= 2:
-        for sign in (-1, 1):
-            canvas.line(32 + sign * (nose + 2), 43, 32 + sign * (mouth + 3), 49, fold)
-    if index == 0:
-        for x, y in ((17, 35), (21, 36), (25, 35), (39, 35), (44, 36), (47, 34)):
-            canvas.put(x, y, (155, 119, 100, 255))
-    return canvas
-
-
 class OrdinaryWomanBuilder(cannery.WomanBuilder):
     def __init__(self):
         super().__init__()
@@ -136,20 +78,13 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
         return obj
 
     def head(self):
-        super().head(with_hair=False)
-        face = self.parts[surfaces.FACE].obj
-        # Sculpt the cheek and jaw planes inside the existing face boundary.
-        # The skin and its painted face still join along the same cranium.
-        for vertex in face.data.vertices:
-            column = vertex.index % 9
-            if column in (0, 8):
-                continue
-            x, _, z = vertex.co + face.location
-            edge = math.sin(math.pi * column / 8) ** 2
-            cheek = math.exp(-((abs(x) - .046) / .023)**2 - ((z - 1.573) / .034)**2)
-            jaw = math.exp(-(x / .037)**2 - ((z - 1.493) / .028)**2)
-            temple = math.exp(-((abs(x) - .066) / .023)**2 - ((z - 1.617) / .027)**2)
-            vertex.co.y += edge * (.0045 * temple - .0085 * cheek - .0045 * jaw)
+        default_woman_face.build(self)
+        self.shell("GEO_Neck", ((1.39,.061,.054,-.006),(1.421,.060,.051,-.008),
+                               (1.452,.050,.045,-.012),(1.486,.042,.042,-.010),
+                               (1.51,.040,.041,-.008)), "neck","skin", role="body")
+        for side, sign in (("L",1),("R",-1)):
+            self.add("GEO_Ear."+side, base.make_ellipsoid((sign*.089,-.007,1.591),
+                     (.014,.018,.031),10,6),"head","skin","body_detail")
         self.shell("GEO_Scalp", ((1.712, .054, .059, -.014), (1.719, .049, .055, -.014),
                                 (1.735, .019, .022, -.014), (HEAD_CROWN, .003, .004, -.014)),
                    "head", "skin", role="body")
@@ -438,16 +373,39 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
             for j in range(segments):
                 angle = math.tau * j / segments
                 front = (1 + math.cos(angle)) * .5
-                forehead = {"loose": 1.643, "ponytail": 1.652, "braid": 1.647}[style]
-                edge = 1.523 + (forehead - 1.523) * front**2.4
-                edge += .009 * math.sin(angle * 2 + .7) * front + .003 * math.cos(7*angle + .4)
-                if style == "ponytail":
-                    edge += .020 * math.sin(angle)**6
+                # Expose the brows. A side part, a brushed back hairline
+                # and a centre part stay distinct even in a frontal view.
+                phi = math.atan2(math.sin(angle), math.cos(angle))
+                part = {"loose": -.39, "ponytail": .19, "braid": 0.}[style]
+                temple = smoothstep((abs(phi)-.58)/.80)
+                edge = 1.523 + .137*front**1.38
+                edge += (.020 - .042*temple)*math.sin(angle)**2
+                if style == "loose":
+                    edge += (.007*math.exp(-((phi-part)/.22)**2) -
+                             .021*math.exp(-((phi-.34)/.52)**2))
+                elif style == "braid":
+                    edge += (.009*math.sin(7*abs(phi))-.012)*front
+                else:
+                    edge += .006*front + .003*math.cos(8*angle+.4)
+                edge += .002*math.cos(11*angle)
+                edge = min(edge, 1.658 + .002*math.cos(7*angle))
                 z = edge + (HEAD_CROWN - edge) * t
                 rx, ry, cy = self.scalp_at(min(z, HEAD_CROWN))
                 lift = .005 + .007 * math.sin(math.pi * t * .5)
                 lock = (.004 * math.sin(angle * 5 + t * 3) + .0015 * math.cos(9*angle-t)) * math.sin(t * math.pi)
                 lift += lock if style == "loose" else lock * .43
+                sweep = (phi-part)*(1-.25*t) + (.48 if style=="loose" else -.16)*t
+                volume = {"loose": .010, "ponytail": .005, "braid": .008}[style]
+                lift += volume*(.5-.5*math.cos(15*sweep))*front*(1-t)**.65
+                if not row:
+                    lift = -.001 if abs(phi) < 1.05 else .006
+                # Strands fan out from the part. Keep the ends of loose hair
+                # clear of the cheek even on the broadest jaw.
+                if style == "loose":
+                    lift += .009*math.exp(-((abs(phi)-1.24)/.34)**2)*(1-t)**2
+                twist = {"loose": .34, "ponytail": -.13, "braid": .19}[style]
+                angle += twist*math.sin(math.pi*t)*front
+                lift += .0025*(1+math.cos(13*angle-4*t))*front*math.sin(math.pi*t)
                 y = cy - (ry + lift) * math.cos(angle)
                 if style == "loose":
                     # The back of the crown gains depth toward the nape.
@@ -460,13 +418,118 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
                   (row + 1) * segments + (j + 1) % segments, (row + 1) * segments + j)
                  for row in range(rings - 1) for j in range(segments)]
         faces.append(tuple(range((rings - 1) * segments, rings * segments)))
+        # Tapered locks grow from the front rim, following the skull around
+        # the temples. Keep their roots in the same mesh as the moving hair.
+        def lock(root, samples):
+            start = root % segments + (2*segments if samples[0][1] > 1680 else 0)
+            rings = []
+            points = []
+            for angle, height, distance, width in samples:
+                z = height*.001
+                rx, ry, cy = self.scalp_at(z)
+                normal = Vector((math.sin(angle), -math.cos(angle), 0))
+                distance = max(distance, 5 + .25*width) if height > 1650 else distance
+                centre = Vector((rx*normal.x, cy+ry*normal.y,z)) + normal*(distance*.001)
+                points.append((centre,normal,width*.001))
+            for i, (centre,normal,width) in enumerate(points):
+                axis = (points[min(i+1,len(points)-1)][0]-points[max(i-1,0)][0]).normalized()
+                across = axis.cross(normal).normalized()
+                radial = across.cross(axis)
+                ids = []
+                for j in range(7):
+                    theta = math.tau*j/7
+                    ids.append(len(vertices))
+                    vertices.append(tuple(centre + width*(math.sin(theta)*across+.205*math.cos(theta)*radial)))
+                rings.append(ids)
+            for j in range(7):
+                faces.append((start,rings[0][j],rings[0][j-1]))
+                for before, after in zip(rings,rings[1:]):
+                    faces.append((before[j-1],before[j],after[j],after[j-1]))
+            faces.append(tuple(rings[-1]))
+
+        for sign in (-1,1):
+            if style == "loose":
+                lock(sign*5, [(sign*a,z,d,w) for a,z,d,w in (
+                    (.79,1662,5,12),(.92,1642,11,23),(1.10,1611,13,22),
+                    (1.15,1572,17,18),(1.26,1548,23,13),(1.15,1516,35,1))])
+            elif style == "braid":
+                lock(sign*2, [(sign*a,z,d,w) for a,z,d,w in (
+                    (.12,1713,5,2),(.25,1692,8,11),(.48,1674,9,18),
+                    (.73,1655,10,18),(.96,1634,11,13),(1.16,1594,8,1))])
+            else:
+                lock(sign*5, [(sign*a,z,d,w) for a,z,d,w in (
+                    (1.1,1648,4,6),(1.13,1625,9,7),(1.18,1605,8,5),
+                    (1.21,1591,7,3),(1.14,1576,6,.6))])
+        if style == "loose":
+            lock(-2, [(-.60,1715,5,1),(-.50,1696,7,10),(-.34,1680,11,15),
+                      (-.06,1669,13,18),(.20,1663,14,18),(.52,1657,14,15),
+                      (.80,1644,12,11),(1.08,1612,10,1)])
+            lock(-2, [(-.52,1711,6,2),(-.55,1687,8,12),(-.68,1668,10,19),
+                      (-.83,1651,12,19),(-.96,1632,12,14),(-1.13,1604,12,2)])
+            lock(-2, [(-.44,1683,8,1),(-.30,1665,11,6),(-.07,1655,14,9),
+                      (.22,1648,15,7),(.51,1643,14,4),(.76,1634,13,1)])
+        # A second cut grows out of the same rim. When swept back, its
+        # lower edge is tucked into the crown. The free hair still sways.
+        start = len(vertices)
+        for r in range(5):
+            t = r/4
+            for c in range(17):
+                u = (c-8)/8
+                angle = u*.92 + .12*(1-t)
+                edge = 1.650 - .016*u*u + .0025*math.sin(c*2.2) + .004*u
+                z = 1.707 + (edge-1.707)*t
+                rx, ry, cy = self.scalp_at(z)
+                depth = .018 + .011*math.sin(math.pi*t) + .002*math.cos(10*angle)
+                vertices.append(((rx+depth)*math.sin(angle),cy-(ry+depth)*math.cos(angle),z))
+                if c and r:
+                    n = len(vertices)-1
+                    faces.append((n-1,n,n-17,n-18))
+                elif c:
+                    n = len(vertices)-1
+                    anchor = segments*6 + (c//2-4)%segments
+                    faces.append((n-1,n,anchor))
+        self.fringe_start[style] = start
         return vertices, faces
+
+    def fringe(self, obj, style):
+        start = self.fringe_start[style]
+        if obj.data.shape_keys is None:
+            obj.shape_key_add(name="Basis")
+        key = obj.shape_key_add(name="Hair.Fringe", from_mix=False)
+        for i in range(start,start+85):
+            original = obj.data.vertices[i].co.copy()
+            key.data[i].co = original
+            x,y,z = original+obj.location
+            # Fold the bangs above the hairline into the existing cap.
+            angle = math.atan2(x, -.014-y)
+            height = 1.705 - ((i-start)//17)*.006
+            rx, ry, cy = self.scalp_at(height)
+            tucked = Vector(((rx+.005)*math.sin(angle),cy-(ry+.005)*math.cos(angle),height))
+            obj.data.shape_keys.key_blocks["Basis"].data[i].co = tucked - obj.location
+            obj.data.vertices[i].co = obj.data.shape_keys.key_blocks["Basis"].data[i].co
+
+    @staticmethod
+    def comb_crown(obj, style):
+        # Short runs of planar facets break the highlight along the part
+        # without a separate fringe mesh or another material.
+        phase = {"loose": 2, "braid": 0, "ponytail": 1}[style]
+        for p in obj.data.polygons:
+            ring, strand = divmod(p.index, CROWN_SEGMENTS)
+            if 1 < ring < 6 and (strand + phase) % 4 == 0:
+                p.use_smooth = False
 
     def loose_hair(self):
         vertices, faces = self.crown("loose")
         columns = tuple(range(6, CROWN_SEGMENTS - 5))
         hairline = [Vector(vertices[column]) for column in columns]
         uv_columns = [index % CROWN_SEGMENTS for index in range(len(vertices))]
+        # The locks and bangs use shorter strips than the crown. Run the
+        # grain along them, without sweeping across a tile at each row.
+        start = self.fringe_start["loose"]
+        for i in range(CROWN_RINGS*CROWN_SEGMENTS,start):
+            uv_columns[i] = 10 + (i-CROWN_RINGS*CROWN_SEGMENTS)%7
+        for i in range(start,start+85):
+            uv_columns[i] = 8 + (i-start)%17
 
         def row(points):
             start = len(vertices)
@@ -496,6 +559,7 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
                                  side_y + (rear_y - side_y) * arch + wave,
                                  origin.z))
                 point = origin.lerp(target, blend)
+                point.x *= 1 + .105*abs(across)**4*math.sin(math.pi*min(1.,t/.4))
                 point.z = origin.z + t * (hem - origin.z)
                 points.append(point)
             thickness = .015 + .007 * math.sin(math.pi * t)
@@ -512,6 +576,7 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
         hair = self.add(LOOSE_HAIR, (vertices, faces), "head", "hair", "hair")
         for polygon in hair.data.polygons:
             polygon.use_smooth = True
+        self.comb_crown(hair, "loose")
         self.weight_height(hair, ((1.24, "chest"), (1.43, "neck"), (1.522, "head")))
 
         # Along the back, each strip keeps the same U from crown to ends.
@@ -529,6 +594,7 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
                 length = (top - vertices[index][2]) / (top - bottom)
                 layer.data[loop].uv = surfaces.tile_uv(ITEM_FINISHES["hair.loose"],
                                                        column / CROWN_SEGMENTS, 1. - length)
+        self.fringe(hair, "loose")
         self.hair_motion(hair, .029)
         self.item("hair.loose", (LOOSE_HAIR,))
 
@@ -536,7 +602,8 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
     def hair_motion(obj, reach):
         # Blend in addition to the head/neck/chest skin. Keep the crown
         # pinned and move the free hem away from the coat as it swings.
-        obj.shape_key_add(name="Basis")
+        if obj.data.shape_keys is None:
+            obj.shape_key_add(name="Basis")
         for channel, sign in (("HairFlowLeft", -1), ("HairFlowRight", 1), ("HairFlowLift", 0)):
             key = obj.shape_key_add(name=channel, from_mix=False)
             for vertex in obj.data.vertices:
@@ -578,6 +645,7 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
         return base.combine_geometry(*strands)
 
     def hairstyles(self):
+        self.fringe_start = {}
         self.loose_hair()
         for style, lengths in (("ponytail", self.ponytail()), ("braid", self.braid())):
             crown = "HAIR_" + style.title() + "Crown"
@@ -587,6 +655,8 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
             for obj in (scalp, tails):
                 for polygon in obj.data.polygons:
                     polygon.use_smooth = True
+            self.comb_crown(scalp, style)
+            self.fringe(scalp, style)
             # The length hangs from the scalp and follows the back as the
             # head turns. This stays on the existing animated body bones.
             self.weight_height(tails, ((1.23, "chest"), (1.42, "neck"), (1.54, "head")))
@@ -640,6 +710,7 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
                 finish = surfaces.finish_for(part, ITEM_FINISHES, wardrobe.get(part.obj.name))
                 surfaces.assign_chart(part, finish)
         cuts.head_shapes(result.parts)
+        default_woman_face.contours(result.parts)
         self.body_shapes()
         base.npc_joint_surfaces.correct_continuous(result)
         bpy.context.view_layer.update()
@@ -871,13 +942,9 @@ def manifest(builder, assets, verify):
         covered = {name for item in worn for name in item["covered_renderers"]}
         visible = permanent | {name for item in worn for name in item["renderers"]}
         maximum = max(maximum, sum(triangles[name] for name in visible - covered))
-    if maximum > 10000:
+    if maximum > 11000:
         raise RuntimeError(f"The maximum equipped body is {maximum} triangles")
-    faces = []
-    for i in range(4):
-        name = f"{MODEL}Face{i + 1}.png"
-        faces.append({"id": f"face-{i + 1:02}", "texture": name,
-                      "sha256": cannery.publish_bytes(assets / name, face_atlas(i).png_bytes(), verify)})
+    faces = [{"id": f"face-{i + 1:02}"} for i in range(4)]
     atlas = MODEL + "Clothing.png"
     atlas_hash = cannery.publish_bytes(assets / atlas, surfaces.albedo().png_bytes(), verify)
     return {
@@ -914,7 +981,10 @@ def main():
     if not args.validate_only:
         args.model_dir.mkdir(parents=True, exist_ok=True)
         args.source_dir.mkdir(parents=True, exist_ok=True)
-    base.SKELETON = tuple(bone for bone in base.SKELETON if not bone.name.startswith("Hair"))
+    base.SKELETON = tuple(
+        replace(bone, head=(.002,-.122,1.539), tail=(.002,-.182,1.539))
+        if bone.name == "SOCKET_Mouth" else bone
+        for bone in base.SKELETON if not bone.name.startswith("Hair"))
     base.BONE_BY_NAME = {bone.name: bone for bone in base.SKELETON}
     builder = OrdinaryWomanBuilder()
     result = builder.build()

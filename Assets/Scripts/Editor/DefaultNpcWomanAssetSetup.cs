@@ -25,8 +25,8 @@ namespace BarPromenade.Editor
                 throw new InvalidOperationException("The woman needs the Generic Avatar of her own rest skeleton.");
             CanneryWomanAssetSetup.ConfigureModel(ActionPath, true, avatar,
                 loops: name => data.clips.Single(clip => clip.name == name).loop);
-            foreach (string texture in data.faces.Select(face => face.texture).Append(data.clothing_atlas))
-                CanneryWomanAssetSetup.ConfigureTexture(Folder + texture);
+            CanneryWomanAssetSetup.ConfigureTexture(Folder + data.clothing_atlas);
+            Texture2D pigments = BuildPigments();
 
             AnimationClip[] bank = ReadClips(data);
             AnimationClip Clip(string name) => bank.Single(clip => clip.name == "OrdinaryWoman" + name);
@@ -83,9 +83,9 @@ namespace BarPromenade.Editor
                     animator, model.transform, Joint("SOCKET_Grip.R"), Joint("SOCKET_Grip.L"), Joint("head"),
                     actions, anatomy, anatomy.Select(renderer => Tint(renderer.name)).ToArray(), clothing, null, null);
                 actor.AddComponent<DefaultNpcAppearance>().Configure(data.faces.Select(face =>
-                        new DefaultNpcAppearance.FaceBinding(face.id, LoadAtlas(face.texture, 64))).ToArray(),
+                        new DefaultNpcAppearance.FaceBinding(face.id, pigments)).ToArray(),
                     data.faces[0].id, data.hair_colors.Select(hair => new DefaultNpcAppearance.HairColorBinding(hair.id,
-                        ReadColor(hair.color))).ToArray(), Array.Empty<Renderer>(), byName["GEO_FaceSurface"]);
+                        ReadColor(hair.color))).ToArray(), Array.Empty<Renderer>(), byName["GEO_FaceSurface"], byName["GEO_FaceSurface"]);
                 actor.AddComponent<DefaultNpcHairMotion>().Configure(Joint("head"),
                     Joint("upper_arm.L"), Joint("upper_arm.R"), byName["HAIR_Loose"],
                     byName["HAIR_PonytailLength"], byName["HAIR_BraidLength"]);
@@ -115,7 +115,53 @@ namespace BarPromenade.Editor
                 throw new InvalidOperationException("Ordinary woman lost her fitted walk clip.");
             ReadClips(data);
             LoadAtlas(data.clothing_atlas, 512);
-            foreach (Face face in data.faces) LoadAtlas(face.texture, 64);
+            var pigments = AssetDatabase.LoadAssetAtPath<Texture2D>(PigmentPath);
+            if (!pigments || pigments.width != 12 || pigments.height != data.faces.Length * DefaultNpcAppearance.WomanSkin.Length ||
+                prefab.GetComponent<DefaultNpcAppearance>().Faces.Any(face => face.Atlas != pigments))
+                throw new InvalidOperationException("Missing ordinary woman polygon pigments.");
+        }
+
+        private const string PigmentPath = Folder + "OrdinaryWomanPigments.asset";
+
+        // One solid colour per feature, in default_male_face.palette order.
+        private static Texture2D BuildPigments()
+        {
+            int[] iris = { 0x56655E, 0x694B37, 0x5F6C71, 0x6F5A3F };
+            int[] brow = { 0x58473B, 0x49352C, 0x695645, 0x554637 };
+            int[] upper = { 0x975655, 0xA05F59, 0x93504A, 0x884F48, 0x743E3B, 0x965153 };
+            int[] lower = { 0xB9726B, 0xC88379, 0xC06E64, 0xAE685D, 0x9B5E59, 0xBC716C };
+            var tones = DefaultNpcAppearance.WomanSkin;
+            int height = iris.Length * tones.Length;
+            var pixels = new Color32[12 * height];
+            for (int row = 0; row < height; row++)
+            {
+                int i = row % iris.Length, t = row / iris.Length;
+                int[] colors = { 0xDFD1BC, iris[i], 0x28211F, 0x493127, brow[i], upper[t],
+                    lower[t], 0x562D29, 0xD2BDA5, 0x825644, 0, 0xF5E9CE };
+                for (int j = 0; j < colors.Length; j++)
+                {
+                    int rgb = colors[j];
+                    pixels[row*12+j] = j == 10 ? tones[t] :
+                        new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+                }
+            }
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(PigmentPath);
+            if (!texture)
+            {
+                texture = new Texture2D(12, height, TextureFormat.RGBA32, false)
+                    { name = "OrdinaryWomanPigments", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                AssetDatabase.CreateAsset(texture, PigmentPath);
+            }
+            if (texture.width != 12 || texture.height != height)
+                texture.Reinitialize(12, height);
+            if (!texture.GetPixels32().SequenceEqual(pixels))
+            {
+                texture.SetPixels32(pixels);
+                texture.Apply(false, false);
+                EditorUtility.SetDirty(texture);
+                AssetDatabase.SaveAssetIfDirty(texture);
+            }
+            return texture;
         }
 
         private static void ValidateBody(GameObject actor, Manifest data)
@@ -189,7 +235,7 @@ namespace BarPromenade.Editor
             Manifest value = JsonUtility.FromJson<Manifest>(File.ReadAllText(ManifestPath));
             var ride = CityPedestrianResources.OrdinaryWomanSeatedRide;
             if (value == null || value.catalog_model_id != DefaultNpcCatalog.OrdinaryWoman || value.bone_count != 31 ||
-                value.parts?.Length != value.mesh_count || value.maximum_visible_triangles is <= 0 or > 10000 || value.faces?.Length != 4 ||
+                value.parts?.Length != value.mesh_count || value.maximum_visible_triangles is <= 0 or > 11000 || value.faces?.Length != 4 ||
                 value.hair_colors?.Length != 3 || value.clips?.Length != 5 || value.items == null || value.outfits?.Length != 3 ||
                 value.seat == null || !Mathf.Approximately(value.seat.lift, ride.SeatLift) ||
                 !Mathf.Approximately(value.seat.headroom, ride.SeatedHeadroom))
@@ -215,7 +261,7 @@ namespace BarPromenade.Editor
 
         [Serializable] private sealed class Part { public string name; public float[] color; }
         [Serializable] private sealed class Item { public string id, slot; public string[] renderers, covered_renderers; }
-        [Serializable] private sealed class Face { public string id, texture; }
+        [Serializable] private sealed class Face { public string id; }
         [Serializable] private sealed class HairColor { public string id; public float[] color; }
         [Serializable] private sealed class Outfit { public string id; public string[] items; }
         [Serializable] private sealed class ClipData { public string name; public float seconds; public bool loop; }

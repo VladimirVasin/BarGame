@@ -69,6 +69,28 @@ namespace BarPromenade
         internal const string WhiskersShape = "Face.Whiskers";
         internal const string BeardShape = "Face.Beard";
         internal const string StubbleShape = "Face.Stubble";
+        internal const string CheeksShape = "Identity.Cheeks";
+        internal const string ArchShape = "Identity.Arch";
+        internal const string VolumeShape = "Identity.Volume";
+        internal const string TipShape = "Identity.Tip";
+        internal const string OrbitShape = "Identity.Orbit";
+        internal const string ChinShape = "Identity.Chin";
+        internal const string CantShape = "Identity.Cant";
+        internal static readonly (string Shape, float Width, float Cant)[] EyeCuts =
+        {
+            ("Identity.EyeRound", 8f, 45f), ("Identity.EyeAlmond", 78f, 71f),
+            ("Identity.EyeHooded", 57f, 38f), ("Identity.EyeUpswept", 86f, 94f),
+            ("Identity.EyeDrooping", 37f, 10f), ("Identity.EyeOval", 47f, 57f)
+        };
+        private int openingShape = -1;
+        internal const string LidsShape = "Identity.Lids";
+        internal const string SquareShape = "Identity.Square";
+        internal const string EyesShape = "Identity.Eyes";
+        internal const string BridgeShape = "Identity.Bridge";
+        internal const string LipsShape = "Identity.Lips";
+        internal const string BrowShape = "Identity.Brow";
+        private bool UsesWomanFace => wardrobe && wardrobe.WardrobeId == DefaultNpcCatalog.OrdinaryWoman;
+        private Vector4 womanFeatures = Vector4.one * 50f;
         private string appliedContour;
         private int lidShape = -1;
         internal bool HasPortrait { get; private set; }
@@ -125,12 +147,45 @@ namespace BarPromenade
                 if (jaw < 0 || cheeks < 0) continue;
                 skin.SetBlendShapeWeight(jaw, angular);
                 skin.SetBlendShapeWeight(cheeks, full);
-                if (separateFaceRenderer || !blinkSurface) continue;
                 void Set(string name, float value)
                 {
                     int index = CharacterJointDeformation.FindShape(skin.sharedMesh, name);
                     if (index >= 0) skin.SetBlendShapeWeight(index, value);
                 }
+                if (UsesWomanFace)
+                {
+                    string key = string.IsNullOrEmpty(appearanceKey) ? currentFaceId : appearanceKey;
+                    float Trait(string channel) => DefaultNpcAppearanceSelection.Index(key, channel, 7) / 6f;
+                    float width = Trait("mandible");
+                    Set(SquareShape, currentFaceId switch
+                    {
+                        "face-01" => 65f + 35f * width,
+                        "face-04" => 25f + 70f * width,
+                        _ => 35f * width
+                    });
+                    Set(ChinShape, 100f * Trait("chin"));
+                    if (skin != blinkSurface) continue;
+                    Set(ArchShape, 100f * Trait("arch"));
+                    Set(VolumeShape, 100f * Trait("lip-fullness"));
+                    Set(TipShape, 100f * Trait("tip"));
+                    Set(OrbitShape, 100f * Trait("orbit"));
+                    int cut = DefaultNpcAppearanceSelection.Index(key, "eye-cut", EyeCuts.Length);
+                    Set(LidsShape, Mathf.Clamp(EyeCuts[cut].Width + 25f * (Trait("lids") - .5f), 0f, 100f));
+                    Set(CantShape, Mathf.Clamp(EyeCuts[cut].Cant + 18f * (Trait("cant") - .5f), 0f, 100f));
+                    // A freshly instantiated prefab can carry the preview cut.
+                    foreach (var eye in EyeCuts) Set(eye.Shape, 0f);
+                    openingShape = CharacterJointDeformation.FindShape(skin.sharedMesh, EyeCuts[cut].Shape);
+                    ApplyEyeOpening(skin, blinkClosed ? 100f : 0f);
+                    Set(CheeksShape, 100f * Trait("cheekbones"));
+                    Set(EyesShape, womanFeatures.x);
+                    Set(BridgeShape, womanFeatures.y);
+                    Set(LipsShape, womanFeatures.z);
+                    Set(BrowShape, womanFeatures.w);
+                    lidShape = CharacterJointDeformation.FindShape(skin.sharedMesh, "Face.Blink");
+                    skin.SetBlendShapeWeight(lidShape, blinkClosed ? 100f : 0f);
+                    continue;
+                }
+                if (separateFaceRenderer || !blinkSurface) continue;
                 Set(WhiskersShape, currentFaceId is "face-02" or "face-03" or "face-06" ? 100f : 0f);
                 Set(BeardShape, currentFaceId == "face-03" ? 100f : 0f);
                 Set(StubbleShape, currentFaceId is "face-01" or "face-05" ? 100f : 0f);
@@ -228,6 +283,11 @@ namespace BarPromenade
             string hairId = hairIds[DefaultNpcAppearanceSelection.Index(stableIdentity, "hair", hairIds.Count)];
             wardrobe.Randomize(stableIdentity);
             appearanceKey = stableIdentity; currentHairColorId = hairId;
+            if (UsesWomanFace)
+            {
+                womanFeatures = DefaultNpcPopulation.ChooseWomanFeatures(stableIdentity);
+                appliedContour = null;
+            }
             ApplyFace(faceId);
         }
 
@@ -235,11 +295,20 @@ namespace BarPromenade
             => ApplySelection(stableIdentity, faceId, currentHairColorId, itemIds);
 
         public void ApplySelection(string stableIdentity, string faceId, string hairColorId, IReadOnlyList<string> itemIds)
+            => ApplySelection(stableIdentity, faceId, hairColorId, itemIds, null);
+
+        internal void ApplySelection(string stableIdentity, string faceId, string hairColorId,
+            IReadOnlyList<string> itemIds, Vector4? features)
         {
             if (string.IsNullOrWhiteSpace(stableIdentity)) throw new ArgumentException("A stable character ID is required.", nameof(stableIdentity));
             RequireFace(faceId);
             RequireHairColor(hairColorId);
             wardrobe.ApplyItems(itemIds);
+            if (UsesWomanFace)
+            {
+                womanFeatures = features ?? DefaultNpcPopulation.ChooseWomanFeatures(stableIdentity);
+                appliedContour = null;
+            }
             SetEyesClosed(false);
             appearanceKey = stableIdentity; currentFaceId = faceId; currentHairColorId = hairColorId;
             RestoreFace();
@@ -273,7 +342,19 @@ namespace BarPromenade
                 if (face.UsesBoyPigments)
                     CityFairChildAssetProvider.SetHeadRow(separateFaceRenderer, face.ChildRow,
                         face.Id.StartsWith(DefaultNpcPopulation.ChurchChoirPrefix, StringComparison.Ordinal));
-                RestoreFaceTexture(separateFaceRenderer, texture, face.UsesChildTiles ? face.ChildTile : null);
+                Vector4? tile = face.UsesChildTiles ? face.ChildTile : null;
+                if (UsesWomanFace)
+                {
+                    int complexion = 0;
+                    if (!string.IsNullOrEmpty(appearanceKey))
+                    {
+                        complexion = DefaultNpcAppearanceSelection.Index(appearanceKey, "complexion", WomanSkin.Length);
+                        hairColor = RestoreWomanTones(hairColor, complexion);
+                    }
+                    int row = complexion * faces.Length + Array.IndexOf(faces, face);
+                    tile = new Vector4(1f, 1f / WomanSkin.Length, 0f, row / (float)texture.height);
+                }
+                RestoreFaceTexture(separateFaceRenderer, texture, tile);
                 if ((face.UsesChildTiles || face.UsesBoyPigments) && blinkClosed)
                     CityFairChildAssetProvider.SetFace(separateFaceRenderer, properties, 2);
                 wardrobe.SetHairColor(hairColor);
@@ -294,6 +375,39 @@ namespace BarPromenade
             wardrobe.SetAtlas(texture);
         }
 
+        internal static readonly Color32[] WomanSkin =
+        {
+            new(183,154,135,255), new(207,174,153,255), new(196,157,136,255),
+            new(171,135,111,255), new(146,108,91,255), new(191,163,141,255)
+        };
+
+        private Color RestoreWomanTones(Color hair, int complexion)
+        {
+            float Tone(string channel) => DefaultNpcAppearanceSelection.Index(appearanceKey, channel, 11) * .1f;
+            // Match the skin swatch without tinting the whites of the eyes.
+            Color color = WomanSkin[complexion];
+            foreach (var part in permanentRenderers)
+            {
+                if (part == separateFaceRenderer) continue;
+                part.GetPropertyBlock(properties);
+                properties.SetColor("_BaseColor", color);
+                properties.SetColor("_Color", color);
+                part.SetPropertyBlock(properties);
+                properties.Clear();
+            }
+            bool fringe = DefaultNpcAppearanceSelection.Index(appearanceKey, "fringe", 3) == 0;
+            foreach (var garment in wardrobe.Garments)
+            {
+                if (garment.Slot != NpcWardrobe.HairStyleSlot || garment.Renderer is not SkinnedMeshRenderer skin) continue;
+                int shape = CharacterJointDeformation.FindShape(skin.sharedMesh, "Hair.Fringe");
+                if (shape >= 0) skin.SetBlendShapeWeight(shape, fringe ? 100f : 0f);
+            }
+            Color shade = Color.Lerp(new Color(.74f, .71f, .72f), new Color(1.29f, 1.20f, 1.13f), Tone("hair-value"));
+            if (currentHairColorId != "gray")
+                shade *= Color.Lerp(new Color(.96f, 1f, 1.08f), new Color(1.12f, .94f, .86f), Tone("hair-warmth"));
+            return hair * shade;
+        }
+
         private void RestoreFaceTexture(Renderer renderer, Texture2D texture, Vector4? tile = null)
         {
             renderer.GetPropertyBlock(properties);
@@ -305,7 +419,15 @@ namespace BarPromenade
             renderer.SetPropertyBlock(properties); properties.Clear();
         }
 
-        /// <summary>Male eyelids move without changing material or UV coordinates.</summary>
+        // The shared blink collapses the two lid margins. Fade only the
+        // individual aperture, preserving eye spacing and both canthi.
+        internal void ApplyEyeOpening(SkinnedMeshRenderer skin, float closed)
+        {
+            if (openingShape >= 0 && skin == blinkSurface)
+                skin.SetBlendShapeWeight(openingShape, 100f - closed);
+        }
+
+        /// <summary>Sculpted eyelids move without changing material or UV coordinates.</summary>
         internal void SetEyesClosed(bool closed)
         {
             if (closed == blinkClosed || (blinkSurface == null && separateFaceRenderer == null)) return;
@@ -318,6 +440,7 @@ namespace BarPromenade
                 return;
             }
             if (lidShape < 0 || !(blinkSurface is SkinnedMeshRenderer skin)) return;
+            ApplyEyeOpening(skin, closed ? 100f : 0f);
             skin.SetBlendShapeWeight(lidShape, closed ? 100f : 0f);
             blinkClosed = closed;
         }

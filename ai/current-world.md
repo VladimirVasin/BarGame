@@ -1160,7 +1160,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Receiver/seamer: fixed `NpcWardrobe`; body/face/hair/glasses independent.
   `ordinary-worker-v1`:fair/port/factory/driver/station/bar;144 street men.
   Hero body,160–185cm;4faces/3hair colors/21skinned items.
-  `ordinary-woman-v1`:48 street IDs,155–178cm,4faces/3styles/3colors.
+  `ordinary-woman-v1`:48 street IDs,155–178cm,3D faces by ID,3 cuts/dyes.
   Separate clothing atlas, shared shapes/seat/hand contacts/coverage.
   Walk leads from the hips with shared sole roll and sleeve clearance.
   BodyNpc torso metadata retains triangle-corner multiplicity after FBX welding;

@@ -938,30 +938,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: BarPromenade.Runtime::BarPromenade.DefaultNpcAppearance
   faces:
   - id: face-01
-    atlas: {fileID: 2800000, guid: 349fa7ac598e84af79659b703977cf91, type: 3}
-    brunetteAtlas: {fileID: 2800000, guid: 349fa7ac598e84af79659b703977cf91, type: 3}
-    blondAtlas: {fileID: 2800000, guid: 349fa7ac598e84af79659b703977cf91, type: 3}
+    atlas: {fileID: 2800000, guid: 33f29dc78a6474052a0e7aab91a66743, type: 2}
+    transitOnly: 0
     hasBlinkTile: 0
     usesChildTiles: 0
     childRow: 0
   - id: face-02
-    atlas: {fileID: 2800000, guid: b60741d81952645e6927b6d546550b1a, type: 3}
-    brunetteAtlas: {fileID: 2800000, guid: b60741d81952645e6927b6d546550b1a, type: 3}
-    blondAtlas: {fileID: 2800000, guid: b60741d81952645e6927b6d546550b1a, type: 3}
+    atlas: {fileID: 2800000, guid: 33f29dc78a6474052a0e7aab91a66743, type: 2}
+    transitOnly: 0
     hasBlinkTile: 0
     usesChildTiles: 0
     childRow: 0
   - id: face-03
-    atlas: {fileID: 2800000, guid: 4d2bac7defc5f482c9e67e9c065f7e82, type: 3}
-    brunetteAtlas: {fileID: 2800000, guid: 4d2bac7defc5f482c9e67e9c065f7e82, type: 3}
-    blondAtlas: {fileID: 2800000, guid: 4d2bac7defc5f482c9e67e9c065f7e82, type: 3}
+    atlas: {fileID: 2800000, guid: 33f29dc78a6474052a0e7aab91a66743, type: 2}
+    transitOnly: 0
     hasBlinkTile: 0
     usesChildTiles: 0
     childRow: 0
   - id: face-04
-    atlas: {fileID: 2800000, guid: dcfd711d418254ecd8cb86e0759cfc1a, type: 3}
-    brunetteAtlas: {fileID: 2800000, guid: dcfd711d418254ecd8cb86e0759cfc1a, type: 3}
-    blondAtlas: {fileID: 2800000, guid: dcfd711d418254ecd8cb86e0759cfc1a, type: 3}
+    atlas: {fileID: 2800000, guid: 33f29dc78a6474052a0e7aab91a66743, type: 2}
+    transitOnly: 0
     hasBlinkTile: 0
     usesChildTiles: 0
     childRow: 0
@@ -991,7 +987,7 @@ MonoBehaviour:
   - {fileID: 2461770249179422418}
   - {fileID: 3905682347183208493}
   separateFaceRenderer: {fileID: 8341315004887535607}
-  blinkSurface: {fileID: 0}
+  blinkSurface: {fileID: 8341315004887535607}
   currentFaceId: face-01
   appearanceKey: 
   hairColors:
@@ -1022,9 +1018,9 @@ MonoBehaviour:
   nape: {x: 0.003291915, y: -0.014947941, z: 0.12909575}
   lengths:
   - Skin: {fileID: 1781434371547036242}
-    Left: 0
-    Right: 1
-    Lift: 2
+    Left: 1
+    Right: 2
+    Lift: 3
   - Skin: {fileID: 533885534808166504}
     Left: 0
     Right: 1
@@ -1774,15 +1770,15 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
     - target: {fileID: -3332627425582577636, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: 'm_BlendShapeWeights.Array.data[0]'
+      propertyPath: 'm_BlendShapeWeights.Array.data[1]'
       value: -0
       objectReference: {fileID: 0}
     - target: {fileID: -3332627425582577636, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: 'm_BlendShapeWeights.Array.data[1]'
+      propertyPath: 'm_BlendShapeWeights.Array.data[2]'
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -3332627425582577636, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: 'm_BlendShapeWeights.Array.data[2]'
+      propertyPath: 'm_BlendShapeWeights.Array.data[3]'
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -3329073870310851844, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
@@ -2398,12 +2394,64 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000, guid: 86cc50dc01d048aba8294b72b7364f7b, type: 2}
     - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: 'm_BlendShapeWeights.Array.data[0]'
+      propertyPath: 'm_BlendShapeWeights.Array.data[7]'
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[8]'
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[9]'
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[10]'
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[11]'
+      value: 28.666666
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[12]'
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[14]'
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[15]'
+      value: 33.333336
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[16]'
+      value: 33.333336
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[17]'
+      value: 19
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[22]'
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[24]'
       value: 12
       objectReference: {fileID: 0}
     - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: 'm_BlendShapeWeights.Array.data[1]'
+      propertyPath: 'm_BlendShapeWeights.Array.data[25]'
       value: 24
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[26]'
+      value: 88.333336
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[27]'
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 5021055154686501882, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_Enabled
@@ -2504,6 +2552,14 @@ PrefabInstance:
     - target: {fileID: 5985216152584102931, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: 'm_BlendShapeWeights.Array.data[1]'
       value: 24
+      objectReference: {fileID: 0}
+    - target: {fileID: 5985216152584102931, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[2]'
+      value: 88.333336
+      objectReference: {fileID: 0}
+    - target: {fileID: 5985216152584102931, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[3]'
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 6315066659509895075, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y

@@ -126,7 +126,7 @@ def _colour(a, z):
     return None
 
 
-def build(rows=ROWS):
+def build(rows=ROWS, point_fn=_point, eye_columns=COLUMNS):
     vertices, polygons, uvs, params = [], [], [], []
     keys = {name: [] for name in NAMES}
 
@@ -150,14 +150,14 @@ def build(rows=ROWS):
         t = (h-lo[0])/(hi[0]-lo[0])
         section = [1000*(a+t*(b-a)) for a, b in zip(lo[1:], hi[1:])]
         rx = section[0]
-        cols = COLUMNS if 1590 <= z <= 1640 else COLUMNS[:5]+(46, 62, 75) if 1524 <= z <= 1573 else (0, 23, 47, 75)
+        cols = eye_columns if 1590 <= z <= 1640 else COLUMNS[:5]+(46, 62, 75) if 1524 <= z <= 1573 else (0, 23, 47, 75)
         xx = [-a for a in reversed(cols[1:])] + list(cols)
         scale = min(1., .82*rx/75)
         ring = []
         for a in xx:
             # Pin the oral contact width while the jaw tapers to the chin.
             x = a*scale if len(cols) == 4 else a - math.copysign(max(0, abs(a)-29)*(1-scale)*75/46, a)
-            p, deltas = _point(x, z, section)
+            p, deltas = point_fn(x, z, section)
             u = .5+math.asin(x/rx)/math.radians(144)
             ring.append((a, add(p, u, (h-rows[0][0])/(rows[-1][0]-rows[0][0]), deltas)))
         rings.append(ring)

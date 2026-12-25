@@ -73,6 +73,7 @@ namespace BarPromenade
             if (garmentDyes != dyes) street?.Invalidate();
             garmentDyes = dyes;
         }
+        internal string WardrobeId => wardrobeId;
         public string CurrentOutfitId => outfitId;
         public Texture2D Atlas => atlas;
         public IReadOnlyList<GarmentBinding> Garments => garments;

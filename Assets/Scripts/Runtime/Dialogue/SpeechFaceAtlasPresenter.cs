@@ -98,6 +98,7 @@ namespace BarPromenade
         internal sealed class Sculpt
         {
             private readonly SkinnedMeshRenderer skin;
+            private readonly DefaultNpcAppearance eyeOwner;
             private readonly int blink, open, round, wide, teeth, raise, frown, smirkShape, grinShape;
 
             internal static bool HasVolumes(SkinnedMeshRenderer skin) =>
@@ -108,6 +109,8 @@ namespace BarPromenade
                 this.skin = skin;
                 int Index(string key) => CharacterJointDeformation.FindShape(skin.sharedMesh, key);
                 blink = Index("Face.Blink");
+                if (Index(DefaultNpcAppearance.CantShape) >= 0)
+                    eyeOwner = skin.GetComponentInParent<DefaultNpcAppearance>();
                 open = Index("Face.Open");
                 round = Index("Face.Round");
                 wide = Index("Face.Wide");
@@ -130,13 +133,15 @@ namespace BarPromenade
                 bool grin = cell == CanneryReceiverPresentation.GrinCell;
                 var expression = (SpeechFaceExpression)(cell / SpeechFaceAnimation.MouthCount);
                 var mouth = (SpeechMouthPose)(cell % SpeechFaceAnimation.MouthCount);
-                Set(blink, expression switch
+                float closed = expression switch
                 {
                     SpeechFaceExpression.HalfBlink => 50f,
                     SpeechFaceExpression.Blink => 100f,
                     SpeechFaceExpression.Skeptical => 24f,
                     _ => 0f
-                });
+                };
+                if (eyeOwner) eyeOwner.ApplyEyeOpening(skin, closed);
+                Set(blink, closed);
                 Set(smirkShape, smirk ? 100f : 0f);
                 Set(grinShape, grin ? 100f : 0f);
                 Set(raise, expression == SpeechFaceExpression.Emphasis ? 85f : grin ? 35f : 0f);
