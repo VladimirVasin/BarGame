@@ -5,7 +5,7 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-25
 
-City roles. `CityRolePortrait` fits shared skins by ID, keeps wardrobe draws, hand contacts and transit variants. Cast-specific jaw, orbital, nasal and lip landmarks. Duty and trade contours are allocated after wardrobe selection. `CityPortraits` checks skull height, facing, lids, eye spacing, lip width and unique contour pairs. `build-city-portraits-3d-model.py` and `build-city-arch-tea.py`.
+City roles. `CityRolePortrait` fits shared skins by ID, keeps wardrobe draws, hand contacts and transit variants. Theatre, parish and street casts load separate head libraries and share fitted clothes. Compare facial landmarks across roles. Duty and trade contours are allocated after wardrobe selection. `CityPortraits` checks skull height, facing, lids, eye spacing, lip width and unique contour pairs. `build-city-portraits-3d-model.py` and `build-city-arch-tea.py`.
 
 ## 2026-12-24
 

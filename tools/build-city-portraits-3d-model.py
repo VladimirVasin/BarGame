@@ -79,6 +79,54 @@ CITY = [
     Cut("Trade3", 52, 8, 3, 8, .71, -3, "rough", "pencil"),
 ]
 
+THEATRE = [
+    Cut("Playbill", 57, -4, -4, 8, .74, 3, "wings", "pencil", "round"),
+    Cut("Sleeves", 27, 3, 4, -5, 1, -1, "waves"),
+    Cut("Bravo", 46, 7, 1, 7, .81, -4, "part", "brush"),
+    Cut("BalconySeat", 35, -5, 2, -2, .89, 4, "sweep"),
+    Cut("OperaGlass", 62, 2, 6, 2, .72, 2, "silver", "", "square"),
+    Cut("Gallery", 40, -6, -3, 10, .88, -2, "brushback", "trim"),
+    Cut("Usual", 68, -5, -2, 2, .73, 5, "tufts", "walrus"),
+    Cut("Cuff", 31, 6, -2, -3, .95, 1, "crop"),
+    Cut("Critic", 54, -2, -5, 9, .67, -4, "recede", "point", "square"),
+    Cut("Interval", 43, 4, 5, 4, .8, 4, "rough", "pencil"),
+    Cut("FrontRow", 24, -3, -1, -4, .98, 3, "part"),
+    Cut("Exit", 51, 5, 1, -2, .7, -3, "recede", "full"),
+    Cut("Velvet", 37, -4, -4, 7, .9, 5, "brushback", "", "round"),
+]
+PARISH += [
+    Cut("Psalter", 70, -7, -6, 8, .72, 2, "wings", "point"),
+    Cut("Pew", 32, 4, 2, -2, .91, -3, "crop"),
+    Cut("Sext", 59, 4, 6, 3, .7, 0, "silver", "brush", "square"),
+    Cut("Hymnal", 45, -4, -1, 7, .86, 4, "part"),
+    Cut("Kneeler", 65, 4, 1, -5, .76, -2, "silver", "trim"),
+    Cut("Vesper", 28, -2, -4, 4, .97, 0, "waves", "", "round"),
+    Cut("Sabbath", 52, 1, -3, 11, .75, -5, "brushback", "full"),
+    Cut("Matins", 74, 1, 3, -4, .68, 5, "tufts"),
+]
+NEIGHBOURS = [
+    Cut("Ash", 61, -4, -3, 9, .68, -3, "wings", "pencil"),
+    Cut("Filter", 26, 0, -2, -5, .95, 2, "crop"),
+    Cut("Smoke", 48, 6, 4, 2, .79, -4, "recede"),
+    Cut("Ember", 38, -6, -4, 7, .8, 4, "rough", "trim"),
+    Cut("Linen", 54, 3, -3, 5, .81, 4, "part", "brush", "round"),
+    Cut("Geranium", 67, -3, 3, -2, .84, 2, "silver"),
+    Cut("Bargain", 35, -5, -3, 10, .72, -3, "brushback", "pencil"),
+    Cut("Window", 51, 4, 5, -3, .85, 5, "sweep", "", "square"),
+    Cut("Browser", 29, -4, 2, 1, .96, 1, "waves", "trim"),
+    Cut("ChairBack", 42, 7, 2, 6, .76, -5, "rough", "brush"),
+    Cut("ChairFeet", 32, -6, -4, -3, .94, 3, "sweep"),
+    Cut("TableEnd", 47, 1, 5, 2, .72, 1, "recede", "full"),
+    Cut("Roll", 57, -5, -4, 8, .69, 5, "silver", "walrus"),
+    Cut("Fringe", 23, 3, 2, -6, .99, -2, "crop"),
+    Cut("Torque", 51, 6, -1, 5, .66, -3, "bald", "walrus"),
+    Cut("Rag", 39, -6, -2, 9, .92, 2, "part", "", "square"),
+    Cut("Tin", 62, -6, -6, 3, .74, 4, "tufts", "trim"),
+    Cut("Tide", 54, -2, 1, 11, .79, 1, "silver"),
+    Cut("Crate", 36, 4, 4, -4, .87, 3, "rough", "full"),
+    Cut("Joiner", 66, -3, -2, 6, .71, -4, "wings", "", "round"),
+]
+
 # Leave the neck socket and chin height alone. Move the crown, eyes and
 # temples together, including every delta frame and the hat contact patch.
 def fit(obj, hat=False):
@@ -248,22 +296,30 @@ def head(builder, cut):
                     t = x/.083
                     top = 1.519-.013*math.sin(t*math.pi)+.080*t**3
                     top += (.025 if bushy else .008 if cropped else .002)*bell(t,.62,.31)
-                    if cut.name in ("Host", "Fair3", "Shovel"):
+                    if cut.name in ("Host", "Fair3", "Shovel", "TableEnd", "Browser"):
                         top += .013*bell(t,.46,.25)
                     bottom = 1.469+.009*t+.068*t**2
                     radius = (.010 if full else .007)*(.91+.09*math.cos(k*2.4))
                     depth = .015 if full else .007
                     length = (.035 if fork else .032 if bushy else .012 if full else .006)*max(.08,1-t*1.6)
-                    if cut.name == "Sleeper":
+                    if cut.name in ("Sleeper", "Sabbath"):
                         length = .022*(1-t**2)
+                    if cut.name == "Psalter":
+                        length = .023*max(.1, 1-t*2.5)
                     width = 1.05 if fork else .98 if f.contour in ("pear", "block") else .89
                     a = front(side*x, top, -.001)
                     b = front(side*x*.97, bottom*.40+top*.60, radius*.48)
                     c = front(side*x*.91, bottom, depth*(1-t*.7))
                     tip = c+Vector((side*(.012 if fork else -.002),.006,-length*(.94+.15*math.cos(k))))
                     tip.x *= width
-                    ribbon([(a,.0015),(b,radius),(c,radius*1.1),(tip,.001)],
-                           4 if grey and k%11 == 1 and not fork else pigment)
+                    strand = [(a,.0015),(b,radius),(c,radius*1.1),(tip,.001)]
+                    if cut in THEATRE or cut in NEIGHBOURS or cut in PARISH[1:]:
+                        # Follow the convex chin between the lip and the jaw.
+                        # A straight strand cuts back through the skin here.
+                        if t < .43:
+                            root = front(side*x*.99, top*.82+bottom*.18, radius*.33)
+                            strand.insert(1, (root, radius*.66))
+                    ribbon(strand, 4 if grey and k%11 == 1 and not fork else pigment)
             if cut.glasses:
                 power = .60 if cut.glasses == "square" else 1.
                 def edge(t, power=power):
@@ -316,9 +372,9 @@ def head(builder, cut):
 def hair(cut, append, ribbon, scalp, pigment):
     f = FACES[cut.name]
     parting = -.46 if f.bend >= 0 else .46
-    sparse = cut.hair in ("tufts", "wings")
+    sparse = cut.hair in ("tufts", "wings", "bald")
     wave = cut.hair in ("waves", "rough")
-    swept = cut.hair in ("part", "sweep", "silver")
+    swept = cut.hair in ("part", "sweep", "silver", "brushback", "recede")
     def edge(a):
         temple = worker.cuts.fade((abs(a)-.61)/.7)
         nape = worker.cuts.fade((abs(a)-1.55)/.9)
@@ -326,7 +382,17 @@ def hair(cut, append, ribbon, scalp, pigment):
                  "waves": 1.664, "rough": 1.676}.get(cut.hair, 1.686)
         front = math.exp(-(abs(a)/1.09)**4)
         high = .048*front if sparse else 0
-        if cut.hair == "part":
+        if cut.hair == "bald":
+            high = .046*math.exp(-(abs(a)/1.38)**6)
+        if cut.hair == "recede":
+            # Expose the temples without leaving an isolated central tuft.
+            centre = {"Critic": -.28, "Exit": .19, "TableEnd": -.17}.get(cut.name, 0)
+            ridge = .009 if cut.name in ("Smoke", "TableEnd") else .022
+            high += front*(ridge+.015*sculpt._bell(abs(a-centre), .72, .35)
+                           -.012*sculpt._bell(a-centre, 0, .46))
+        elif cut.hair == "brushback":
+            high -= .014*front*sculpt._bell(a, 0, .43)
+        elif cut.hair == "part":
             high += front*(.023*sculpt._bell(a, parting, .18)+parting*.024*math.sin(3*a))
         elif cut.hair == "sweep":
             high += front*(.012*math.sin(3*a)+.008*math.sin(5*a))
@@ -357,11 +423,15 @@ def hair(cut, append, ribbon, scalp, pigment):
     locks = 28 if f.brow >= 4 else 32
     for j in range(locks):
         a = -math.pi+j*math.tau/locks
-        if sparse and abs(a) < .79:
+        if sparse and abs(a) < (1.08 if cut.hair == "bald" else .79):
             continue
         drift = (.74 if swept else .22) * (1 if a > parting else -1)
         if cut.hair == "sweep":
             drift = -.81 if f.bend < 0 else .81
+        if cut.hair == "brushback":
+            drift = .22*math.sin(2*a)
+        if cut.hair == "recede":
+            drift = .11*f.bend
         if cut.hair == "crop":
             drift = f.bend*.067
         if wave:
@@ -371,6 +441,9 @@ def hair(cut, append, ribbon, scalp, pigment):
         for t, r in ((0,.0006),(.23,width),(.61,width*.92),(.93,.001)):
             p = lock(a+drift*t, t, .004+.002*math.sin(t*math.pi))
             p.z += (.008*math.cos(5*a)-.011)*(1-t)**3 if wave else 0
+            if cut.hair == "brushback":
+                p.z += .012*math.sin(t*math.pi)*sculpt._bell(a, 0, 1.2)
+                r *= 1.23
             strand.append((p,r))
         tint = 8 if cut.hair == "silver" and 1.06 < abs(a) < 1.91 and j%2 else pigment
         ribbon(strand, tint if j%3 else 4)
@@ -484,8 +557,8 @@ def kit(builder, transit):
 def generate(label, cuts):
     builder = Tailor()
     builder.begin(label)
-    if label != "ParishPortrait":
-        kit(builder, label == "CityPortraits")
+    if label in ("PortraitWardrobe", "HallPortraits"):
+        kit(builder, label == "PortraitWardrobe")
     for cut in cuts:
         head(builder, cut)
     result = builder.result
@@ -496,6 +569,12 @@ def generate(label, cuts):
 
 
 if __name__ == "__main__":
+    # One wardrobe shared between the street, pews and auditorium.
+    all_cuts = CITY + NEIGHBOURS + THEATRE + PARISH + HALL
+    if len(all_cuts) != len(FACES) or {c.name for c in all_cuts} != set(FACES):
+        raise ValueError("Missing or duplicate portrait")
+    generate("PortraitWardrobe", [])
+    generate("TheatrePortraits", THEATRE)
     generate("ParishPortrait", PARISH)
     generate("HallPortraits", HALL)
-    generate("CityPortraits", CITY)
+    generate("CityPortraits", CITY + NEIGHBOURS)

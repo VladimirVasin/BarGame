@@ -20,8 +20,9 @@ namespace BarPromenade.Tests.PlayMode
             var contours = new HashSet<(Mesh, float, float)>();
             var eyes = new List<float>();
             var mouths = new List<float>();
+            var landmarks = new Dictionary<string, Vector4>();
             var cases = population.Where(a => a.Portrait != null).ToArray();
-            Assert.That(cases.Select(a => a.Portrait.Name).Distinct().Count(), Is.EqualTo(48));
+            Assert.That(cases.Select(a => a.Portrait.Name).Distinct().Count(), Is.EqualTo(89));
             Assert.That(population.Single(a => a.CharacterId == DefaultNpcPopulation.PedestrianId(0)).Portrait, Is.Null);
             Assert.That(population.Single(a => a.CharacterId == DefaultNpcPopulation.CityLaundryWorker).Portrait, Is.Null);
             Assert.That(population.Any(a => a.Portrait != null && a.ModelId != DefaultNpcCatalog.OrdinaryWorker), Is.False);
@@ -39,7 +40,7 @@ namespace BarPromenade.Tests.PlayMode
                 actor.GetComponent<CharacterJointDeformation>().ApplyPose();
                 var parts = actor.ModelRoot.GetComponentsInChildren<SkinnedMeshRenderer>();
                 Assert.That(parts.Any(p => p.name == "GEO_Head" || p.name.StartsWith("HAIR_")), Is.False, a.CharacterId);
-                if (a.Portrait.Path != CityRolePortrait.Parish)
+                if (a.CharacterId != DefaultNpcPopulation.ChurchPreacher)
                 {
                     string outer = wardrobe.GetEquippedItem("outerwear");
                     string cut = outer == null || outer == "outerwear.everyday"
@@ -80,7 +81,8 @@ namespace BarPromenade.Tests.PlayMode
                         var uv = mesh.uv;
                         Vector3 lips = Vector3.zero;
                         Vector3 across = Vector3.Cross(actor.Head.up, mouth.up).normalized;
-                        float pupilHalfGap = 0f, mouthHalfWidth = 0f;
+                        float pupilHalfGap = 0f, mouthHalfWidth = 0f, eyeHeight = 0f;
+                        float tip = float.MinValue;
                         int irisCount = 0;
                         int count = 0;
                         float low = float.MaxValue, high = float.MinValue;
@@ -93,11 +95,13 @@ namespace BarPromenade.Tests.PlayMode
                             {
                                 low = Mathf.Min(low, h);
                                 high = Mathf.Max(high, h);
+                                tip = Mathf.Max(tip, Vector3.Dot(points[i] - actor.Head.position, mouth.up));
                             }
                             float lateral = Mathf.Abs(Vector3.Dot(points[i] - actor.Head.position, across));
                             if (Mathf.Abs(uv[i].x - (.75f + 1.5f / 48f)) < .001f)
                             {
                                 pupilHalfGap += lateral;
+                                eyeHeight += h;
                                 irisCount++;
                             }
                             if (Mathf.Abs(uv[i].x - (.75f + 5.5f / 48f)) > .001f) continue;
@@ -109,8 +113,16 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(irisCount, Is.Positive);
                         if (action == VillageResidentAction.Idle)
                         {
-                            eyes.Add(2f * pupilHalfGap / irisCount / (high - low));
-                            mouths.Add(2f * mouthHalfWidth / (high - low));
+                            // Compare landmarks in head space across the entire cast.
+                            // Neither the scale of the rig nor a moustache changes these.
+                            var features = new Vector4(2f * pupilHalfGap / irisCount, 2f * mouthHalfWidth,
+                                eyeHeight / irisCount - low, tip) / (high - low);
+                            foreach (var other in landmarks)
+                                Assert.That(Vector4.Distance(features, other.Value), Is.GreaterThan(.005f),
+                                    a.CharacterId + " resembles " + other.Key);
+                            landmarks.Add(a.CharacterId, features);
+                            eyes.Add(features.x);
+                            mouths.Add(features.y);
                         }
                         Assert.That(Vector3.Dot(lips / count - actor.Head.position, mouth.up), Is.GreaterThan(.04f), a.CharacterId);
                         Assert.That((high - low) / (a.HeightCm * .01f), Is.InRange(.130f,.147f), a.CharacterId);
@@ -121,6 +133,7 @@ namespace BarPromenade.Tests.PlayMode
                 Object.Destroy(actor.gameObject);
                 if (host.transform.childCount >= 6) yield return null;
             }
+            Assert.That(distinct.Count, Is.EqualTo(77));
             // Reject identical underlying faces even with different hair, headwear and mesh names.
             Assert.That(eyes.Max() - eyes.Min(), Is.GreaterThan(.065f));
             Assert.That(mouths.Max() - mouths.Min(), Is.GreaterThan(.095f));

@@ -11,6 +11,7 @@ namespace BarPromenade
     internal sealed class CityRolePortrait
     {
         internal const string City = "City/CityPortraits", Parish = "City/ParishPortrait", Hall = "City/HallPortraits";
+        internal const string Theatre = "City/TheatrePortraits", Wardrobe = "City/PortraitWardrobe";
         internal readonly string Name, Path;
         internal readonly float Build, Breadth;
         internal readonly ResidentGait Gait;
@@ -51,6 +52,47 @@ namespace BarPromenade
 
         private static readonly Dictionary<string, CityRolePortrait> Roles = new()
         {
+            [Cast.TheaterGuest(0)] = new("Playbill", 0x50453e, 0x685849, .29f, .35f, ResidentGait.Tired, Theatre),
+            [Cast.TheaterGuest(2)] = new("Sleeves", 0x4d6367, 0x434948, .57f, .69f, ResidentGait.Ordinary, Theatre),
+            [Cast.TheaterGuest(4)] = new("Bravo", 0x62463f, 0x372e2b, .65f, .85f, ResidentGait.Confident, Theatre),
+            [Cast.TheaterGuest(5)] = new("BalconySeat", 0x464c55, 0x38363b, .43f, .38f, ResidentGait.Careful, Theatre),
+            [Cast.TheaterGuest(7)] = new("OperaGlass", 0x55534a, 0x3d413c, .78f, .49f, ResidentGait.Slow, Theatre),
+            [Cast.TheaterGuest(9)] = new("Gallery", 0x393e44, 0x625446, .28f, .51f, ResidentGait.Restless, Theatre),
+            [Cast.TheaterGuest(10)] = new("Usual", 0x655a4e, 0x403b34, .38f, .36f, ResidentGait.Slow, Theatre),
+            [Cast.TheaterGuest(12)] = new("Cuff", 0x4e5c52, 0x394440, .57f, .75f, ResidentGait.Energetic, Theatre),
+            [Cast.TheaterGuest(14)] = new("Critic", 0x484142, 0x333133, .35f, .43f, ResidentGait.Careful, Theatre),
+            [Cast.TheaterGuest(15)] = new("Interval", 0x54453a, 0x776343, .71f, .64f, ResidentGait.Heavy, Theatre),
+            [Cast.TheaterGuest(17)] = new("FrontRow", 0x405568, 0x3e444a, .32f, .53f, ResidentGait.Energetic, Theatre),
+            [Cast.TheaterGuest(19)] = new("Exit", 0x464940, 0x393a33, .72f, .81f, ResidentGait.Heavy, Theatre),
+            [Cast.TheaterGuest(20)] = new("Velvet", 0x5e4846, 0x423937, .36f, .36f, ResidentGait.Ordinary, Theatre),
+            [Cast.ParishionerId(1)] = new("Psalter", 0x534f48, 0x393836, .2f, .26f, ResidentGait.Slow, Parish),
+            [Cast.ParishionerId(2)] = new("Pew", 0x4c5654, 0x363f3e, .6f, .71f, ResidentGait.Ordinary, Parish),
+            [Cast.ParishionerId(4)] = new("Sext", 0x594d40, 0x41392d, .77f, .58f, ResidentGait.Heavy, Parish),
+            [Cast.ParishionerId(6)] = new("Hymnal", 0x505560, 0x333c40, .31f, .32f, ResidentGait.Careful, Parish),
+            [Cast.ParishionerId(7)] = new("Kneeler", 0x464742, 0x3d3d37, .58f, .76f, ResidentGait.Tired, Parish),
+            [Cast.ParishionerId(10)] = new("Vesper", 0x605647, 0x4a4237, .44f, .55f, ResidentGait.Careful, Parish),
+            [Cast.ParishionerId(11)] = new("Sabbath", 0x3c4648, 0x373d3c, .52f, .69f, ResidentGait.Confident, Parish),
+            [Cast.ParishionerId(13)] = new("Matins", 0x615c51, 0x494740, .68f, .41f, ResidentGait.Slow, Parish),
+            [Cast.BalconyResidentId(0)] = new("Ash", 0x524c42, 0x3e382f, .4f, .48f, ResidentGait.Tired),
+            [Cast.BalconyResidentId(2)] = new("Filter", 0x43555e, 0x374750, .45f, .6f, ResidentGait.Restless),
+            [Cast.BalconyResidentId(4)] = new("Smoke", 0x594c44, 0x453733, .69f, .81f, ResidentGait.Heavy),
+            [Cast.BalconyResidentId(6)] = new("Ember", 0x50574c, 0x3f4538, .35f, .45f, ResidentGait.Careful),
+            ["city.facade.rail.0"] = new("Linen", 0x605c4c, 0x504837, .56f, .71f, ResidentGait.Ordinary),
+            ["city.facade.rail.1"] = new("Geranium", 0x515e59, 0x424e49, .63f, .42f, ResidentGait.Slow),
+            [Cast.FairVisitorId(0)] = new("Bargain", 0x4d5556, 0x343d42, .34f, .47f, ResidentGait.Restless),
+            [Cast.FairVisitorId(1)] = new("Window", 0x694e3f, 0x43342d, .7f, .6f, ResidentGait.Heavy),
+            [Cast.FairVisitorId(2)] = new("Browser", 0x49574a, 0x404534, .49f, .64f, ResidentGait.Energetic),
+            ["city.street.chair.0"] = new("ChairBack", 0x494d43, 0x393b35, .66f, .81f, ResidentGait.Heavy),
+            ["city.street.chair.1"] = new("ChairFeet", 0x59626a, 0x3b4449, .32f, .41f, ResidentGait.Energetic),
+            ["city.street.table.0"] = new("TableEnd", 0x57524b, 0x413937, .74f, .83f, ResidentGait.Heavy),
+            ["city.street.rug.0"] = new("Roll", 0x605042, 0x48362e, .38f, .53f, ResidentGait.Tired),
+            ["city.street.rug.1"] = new("Fringe", 0x435460, 0x3f4346, .54f, .72f, ResidentGait.Energetic),
+            ["city.street.garage"] = new("Torque", 0x494e51, 0x33383a, .68f, .89f, ResidentGait.Confident),
+            ["city.street.garage.neighbour"] = new("Rag", 0x665744, 0x514534, .32f, .43f, ResidentGait.Careful),
+            ["city.street.salvage"] = new("Tin", 0x564c43, 0x3e3930, .23f, .3f, ResidentGait.Tired),
+            ["city.street.quay.0"] = new("Tide", 0x414e58, 0x35424d, .52f, .62f, ResidentGait.Ordinary),
+            ["city.street.eaststeps"] = new("Crate", 0x5d4f40, 0x453b2f, .68f, .8f, ResidentGait.Heavy),
+            ["city.street.stool"] = new("Joiner", 0x51584a, 0x484737, .37f, .39f, ResidentGait.Careful),
             [Cast.ChurchPreacher] = new("Preacher", path: Parish),
             [Cast.CityHallGuardLeft] = new("Vestibule", 0x414e50, 0x383c39, path: Hall),
             [Cast.CityHallGuardRight] = new("Landing", 0x455155, 0x313937, path: Hall),
@@ -145,7 +187,23 @@ namespace BarPromenade
             if (!source) throw new InvalidOperationException("Missing portrait library " + Path);
             var shape = actor.GetComponent<DefaultNpcBodyShape>();
             using var lease = ListPool<SkinnedMeshRenderer>.Get(out var donors);
-            source.GetComponentsInChildren(true, donors);
+            bool vestment = this == Roles[Cast.ChurchPreacher];
+            // The guards have an integral uniform. Everyone else shares one
+            // wardrobe across scenes, except the preacher in his vestment.
+            if (Path == Hall) source.GetComponentsInChildren(true, donors);
+            else
+            {
+                if (!vestment)
+                {
+                    var clothes = Resources.Load<GameObject>(Wardrobe);
+                    if (!clothes) throw new InvalidOperationException("Missing portrait wardrobe");
+                    clothes.GetComponentsInChildren(true, donors);
+                }
+                // The exporter puts each complete head on a direct child.
+                var head = source.transform.Find(Name);
+                if (!head) throw new InvalidOperationException("Missing portrait " + Name);
+                donors.Add(head.GetComponent<SkinnedMeshRenderer>());
+            }
             using var live = DictionaryPool<string, Transform>.Get(out var joints);
             using var all = ListPool<Transform>.Get(out var nodes);
             actor.ModelRoot.GetComponentsInChildren(true, nodes);
@@ -197,7 +255,7 @@ namespace BarPromenade
                 }
             }
             if (!face) throw new InvalidOperationException("Missing portrait " + Name);
-            if (Path != Parish)
+            if (!vestment)
             {
                 var deformation = actor.GetComponent<CharacterJointDeformation>();
                 if (!fittedBody) throw new InvalidOperationException("Missing portrait garment " + cut);
