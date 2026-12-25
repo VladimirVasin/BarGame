@@ -7,16 +7,16 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 MM soot, reversible sleep wear, lighter warehouse concrete. Tincture exclusions preserve layouts. Jacket cuts use authored bones to unblock combat. `SleepWorldWearTests`, `NightmareWearTests`, `opening_nightmare_wear.py --check`, `build-home-corruption-textures.py`, `validate_platform_edges`, Play `AssertWarehouseJacketBindings`, Unity pairs.
 
-Door grips and switches project baked polish at the authored contact in mesh space. MM wear follows rail tops, table edges, tap handles and sedan elbow pads. `HandContactTests`, `world_contact_finishes.py --check`, `HandContactFinishTests` and Unity preview pairs.
+Door grips and switches use mesh-space contact polish. MM wear follows rail tops, table edges, tap handles and sedan elbow pads. `HandContactTests`, `world_contact_finishes.py --check`, `HandContactFinishTests` and Unity preview pairs.
 
-CC0 wear follows the bench, boot flex, stair prints, leaf veins and guard stock. Fair props use separate metal charts and board-aligned UVs. `PropWearTests`, FBX round trip, `CityFairChildAssetSetup.ValidateOrThrow`, `EastGuardAssetSetup.ValidateOrThrow`, Unity preview pairs.
+CC0 bench, boot flex, stair prints, veins and guard stock. Fair metal islands and plank UVs. Children keep authored normals. Girls blink and sing on continuous heads. Unity `ValidateHeadNormals`, `ValidateGirlsOrThrow`. `PropWearTests`, FBX round trip, `CityFairChildAssetSetup.ValidateOrThrow`, `EastGuardAssetSetup.ValidateOrThrow`, Unity preview pairs.
 
 Mourner arms follow the bouquet and yielding veil on the rite clock. Empty return, no glance. Unity pose review and `CemeteryMournerTests`.
 
-Women keep wardrobe and skull IDs, varied lids and matched skin. Blender seat/hair checks, `OrdinaryWomen_KeepVisibleAssignmentsAndRideTheBus`.
+Women retain IDs, varied lids and matched skin. Blender seat/hair checks, `OrdinaryWomen_KeepVisibleAssignmentsAndRideTheBus`.
 Seamer and courtyard sculpts share temple normals and skin tint. Yard puff IK. Unity profiles.
 
-CC0 cloth warp, carpet pile and canvas follow garment UVs and room finishes. Hero weave alters relief and gloss while retaining abrasion, cuffs and patch. `TextileWearTests`, `build-player-clothing-surfaces.py --check`, `CityFairChildAssetSetup.ValidateOrThrow`, HomeInterior and costume camera pairs.
+CC0 cloth, carpet pile and canvas follow UVs. Hero weave keeps abrasion, cuffs and patch. `TextileWearTests`, `build-player-clothing-surfaces.py --check`, `CityFairChildAssetSetup.ValidateOrThrow`, HomeInterior and costume camera pairs.
 
 CC0 roll direction on steel and brass, matte zinc, stud-free rubber grain and vinyl. Kept the can sleeve and metal masks intact. `HardwareWearTests`, `build-city-bus-textures.py --verify`, `build-cannery-finishes.py --check`, vehicle previews and BarInterior/PawnshopInterior camera pairs.
 

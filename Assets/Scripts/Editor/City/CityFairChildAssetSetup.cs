@@ -19,7 +19,7 @@ namespace BarPromenade.Editor
             "RaincoatAtlas", "QuiltedAtlas", "VestAtlas"
         };
         private static readonly string[] GirlTextures =
-            { "StreetGirlFace", "BobJacketAtlas", "BraidedCoatAtlas", "BibOverallsAtlas" };
+            { "BobJacketAtlas", "BraidedCoatAtlas", "BibOverallsAtlas" };
 
         public override uint GetVersion() => 2;
 
@@ -41,10 +41,11 @@ namespace BarPromenade.Editor
             importer.importAnimation = false;
             importer.importCameras = false;
             importer.importLights = false;
-            importer.importBlendShapes = body && !IsGirlModel;
-            if (importer.importBlendShapes) importer.importBlendShapeNormals = ModelImporterNormals.Calculate;
+            importer.importBlendShapes = body;
+            // Legacy blend-shape smoothing reverses the sculpted head normals.
+            if (importer.importBlendShapes) CharacterJointNormalImporter.PreserveAuthoredNormals(importer);
+            else importer.importNormals = ModelImporterNormals.Import;
             importer.addCollider = false;
-            importer.importNormals = ModelImporterNormals.Import;
             importer.importTangents = body ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None;
             importer.meshCompression = ModelImporterMeshCompression.Off;
             importer.weldVertices = true;
@@ -76,9 +77,8 @@ namespace BarPromenade.Editor
             importer.textureShape = TextureImporterShape.Texture2D;
             importer.sRGBTexture = true;
             importer.alphaSource = TextureImporterAlphaSource.None;
-            bool face = name == "StreetGirlFace";
-            importer.filterMode = face || name == "ToyWood" ? FilterMode.Point : FilterMode.Bilinear;
-            importer.mipmapEnabled = !face;
+            importer.filterMode = name == "ToyWood" ? FilterMode.Point : FilterMode.Bilinear;
+            importer.mipmapEnabled = true;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.maxTextureSize = 512;
@@ -86,12 +86,12 @@ namespace BarPromenade.Editor
         }
 
         // Each polygon addresses a single material pigment. The one-dimensional
-        // lookup is shared by every boy, including the choir and passers-by.
-        internal static Texture2D EnsureBoyPigments()
+        // lookup is shared by every child, including the choir and passers-by.
+        internal static Texture2D EnsureChildPigments()
         {
             const string path = ModelFolder + "BoyPigments.asset";
             int[] rgb = JsonUtility.FromJson<Manifest>(File.ReadAllText(ManifestPath)).boy_pigments;
-            Require(rgb != null && rgb.Length == 11, "Missing sculpted boy material colours.");
+            Require(rgb != null && rgb.Length == 11, "Missing sculpted child material colours.");
             var colours = rgb.Select(value => new Color32((byte)(value >> 16),
                 (byte)(value >> 8), (byte)value, 255)).ToArray();
             Texture2D lookup = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
@@ -206,6 +206,7 @@ namespace BarPromenade.Editor
                             else sharedBody.Add(part.name, source);
                         }
                         Measure(renderer, source, baked, out Vector3 partLow, out Vector3 partHigh);
+                        if (face) ValidateHeadNormals(baked, renderer.transform);
                         Near(partLow, part.bounds_min, part.name + " minimum");
                         Near(partHigh, part.bounds_max, part.name + " maximum");
                         partBounds.Add(part.name, new Bounds((partLow + partHigh) * .5f, partHigh - partLow));
@@ -373,6 +374,25 @@ namespace BarPromenade.Editor
                 Vector3 point = renderer.transform.TransformPoint(vertex);
                 low = Vector3.Min(low, point); high = Vector3.Max(high, point);
             }
+        }
+
+        // Test the posed head of every outfit, including the two contour shapes.
+        // A valid mesh and the correct swatches can still render nearly black.
+        internal static void ValidateHeadNormals(Mesh head, Transform part)
+        {
+            var points = head.vertices;
+            var normals = head.normals;
+            var center = part.TransformPoint(head.bounds.center);
+            var forward = part.root.forward;
+            int front = 0, lit = 0;
+            for (int i = 0; i < points.Length; i++)
+            {
+                if (Vector3.Dot(part.TransformPoint(points[i]) - center, forward) <= .04f) continue;
+                front++;
+                if (Vector3.Dot(part.TransformDirection(normals[i]), forward) > 0f) lit++;
+            }
+            Require(front > 0 && lit > front * .75f,
+                $"Child facial normals point inward ({lit}/{front} facing forward).");
         }
 
         private static void Near(Vector3 actual, float[] expected, string label, float tolerance = .015f)

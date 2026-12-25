@@ -13,32 +13,24 @@ namespace BarPromenade
             [SerializeField] private string id;
             [SerializeField] private Texture2D atlas;
             [SerializeField] private bool transitOnly;
-            [SerializeField] private bool hasBlinkTile;
-            [SerializeField] private bool usesChildTiles;
             [SerializeField] private int childRow;
             public string Id => id;
             public Texture2D Atlas => atlas;
             public bool TransitOnly => transitOnly;
-            internal bool HasBlinkTile => usesChildTiles && hasBlinkTile;
             public FaceBinding(string id, Texture2D atlas, bool transitOnly = false)
             {
                 this.id = id;
                 this.atlas = atlas;
                 this.transitOnly = transitOnly;
             }
-            public FaceBinding(string id, Texture2D atlas, int childRow, bool hasBlinkTile = false)
-                : this(id, atlas)
+            public FaceBinding(string id, Texture2D atlas, int childRow) : this(id, atlas)
             {
-                // The boy mesh takes a single row of polygon pigments. Only
-                // the girls have two-dimensional portrait/expression tiles.
-                usesChildTiles = atlas != null && atlas.height > 1;
+                if (!UsesChildPigments || childRow < 0 || childRow > 2)
+                    throw new ArgumentException("Child faces require polygon pigments and a contour index.");
                 this.childRow = childRow;
-                this.hasBlinkTile = usesChildTiles && hasBlinkTile;
             }
-            internal bool UsesChildTiles => usesChildTiles;
-            internal bool UsesBoyPigments => !usesChildTiles && atlas && atlas.height == 1;
+            internal bool UsesChildPigments => atlas && atlas.height == 1;
             internal int ChildRow => childRow;
-            internal Vector4 ChildTile => new Vector4(.25f, .25f, 0f, .75f - .25f * childRow);
         }
 
         [Serializable] public sealed class HairColorBinding
@@ -237,9 +229,6 @@ namespace BarPromenade
             if (permanent.Count == 0) throw new InvalidOperationException("Default NPC appearance requires its permanent body.");
             if (faceRenderer != null && !permanent.Contains(faceRenderer))
                 throw new ArgumentException("A separate face surface must be part of the permanent body.", nameof(faceRenderer));
-            if (Array.Exists(bindings, face => face.HasBlinkTile) &&
-                (eyelidSurface == null || !permanent.Contains(eyelidSurface)))
-                throw new ArgumentException("Blink tiles require the permanent painted face surface.", nameof(eyelidSurface));
             var uniqueHair = new HashSet<Renderer>();
             foreach (Renderer renderer in hair)
                 if (renderer == null || !permanent.Contains(renderer) || !uniqueHair.Add(renderer))
@@ -339,10 +328,10 @@ namespace BarPromenade
             Color hairColor = RequireHairColor(currentHairColorId).Color;
             if (separateFaceRenderer != null)
             {
-                if (face.UsesBoyPigments)
+                if (face.UsesChildPigments)
                     CityFairChildAssetProvider.SetHeadRow(separateFaceRenderer, face.ChildRow,
                         face.Id.StartsWith(DefaultNpcPopulation.ChurchChoirPrefix, StringComparison.Ordinal));
-                Vector4? tile = face.UsesChildTiles ? face.ChildTile : null;
+                Vector4? tile = null;
                 if (UsesWomanFace)
                 {
                     int complexion = 0;
@@ -355,8 +344,8 @@ namespace BarPromenade
                     tile = new Vector4(1f, 1f / WomanSkin.Length, 0f, row / (float)texture.height);
                 }
                 RestoreFaceTexture(separateFaceRenderer, texture, tile);
-                if ((face.UsesChildTiles || face.UsesBoyPigments) && blinkClosed)
-                    CityFairChildAssetProvider.SetFace(separateFaceRenderer, properties, 2);
+                if (face.UsesChildPigments && blinkClosed)
+                    CityFairChildAssetProvider.SetFace(separateFaceRenderer, 2);
                 wardrobe.SetHairColor(hairColor);
                 return;
             }
@@ -432,11 +421,10 @@ namespace BarPromenade
         {
             if (closed == blinkClosed || (blinkSurface == null && separateFaceRenderer == null)) return;
             FaceBinding face = RequireFace(currentFaceId);
-            if (separateFaceRenderer && (face.UsesChildTiles || face.UsesBoyPigments))
+            if (separateFaceRenderer && face.UsesChildPigments)
             {
                 blinkClosed = closed;
-                properties ??= new MaterialPropertyBlock();
-                CityFairChildAssetProvider.SetFace(separateFaceRenderer, properties, closed ? 2 : 0);
+                CityFairChildAssetProvider.SetFace(separateFaceRenderer, closed ? 2 : 0);
                 return;
             }
             if (lidShape < 0 || !(blinkSurface is SkinnedMeshRenderer skin)) return;

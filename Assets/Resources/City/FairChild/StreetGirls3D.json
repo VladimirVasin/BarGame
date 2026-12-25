@@ -1,14 +1,27 @@
 {
   "generator": "tools/build-city-street-girls-3d-model.py",
-  "generator_version": "1.0.0",
+  "generator_version": "2.0.0",
   "blender_version": "5.2.3 LTS",
-  "build_signature": "c84ccac3407f7daa7dc777a28513bbf850dc542d9dcde5b467e32ee1a64c0eba",
+  "boy_pigments": [
+    12030323,
+    14141099,
+    6444087,
+    3288100,
+    7031096,
+    5848878,
+    9460813,
+    11234908,
+    4729640,
+    13415833,
+    7882808
+  ],
+  "build_signature": "157523a1661dfa9bae78a04571c6ab54daf2cb39c11a319c5d2311ac5e6d3591",
   "height_m": 1.3,
   "bone_count": 47,
   "forward": "Unity +Z / Blender +Y",
   "anatomical_left": "-X",
-  "shared_body_triangles": 3380,
-  "shared_visible_body_triangles": 3380,
+  "shared_body_triangles": 5036,
+  "shared_visible_body_triangles": 5036,
   "bones": [
     {
       "name": "root",
@@ -719,19 +732,19 @@
   "parts": [
     {
       "name": "GEO_Head",
-      "texture": "StreetGirlFace",
+      "texture": "BoyPigments",
       "outfit": null,
       "visible_body": true,
-      "triangles": 956,
+      "triangles": 2852,
       "bounds_min": [
-        -0.095,
+        -0.094841,
         1.057,
-        -0.093
+        -0.092909
       ],
       "bounds_max": [
-        0.095,
+        0.094841,
         1.292,
-        0.08903
+        0.099958
       ]
     },
     {
@@ -739,16 +752,16 @@
       "texture": "ChildSkin",
       "outfit": null,
       "visible_body": true,
-      "triangles": 696,
+      "triangles": 456,
       "bounds_min": [
-        -0.111347,
+        -0.111257,
         1.143528,
-        -0.0125
+        -0.01179
       ],
       "bounds_max": [
-        0.111347,
+        0.111257,
         1.196472,
-        0.018084
+        0.018097
       ]
     },
     {
@@ -758,12 +771,12 @@
       "visible_body": true,
       "triangles": 176,
       "bounds_min": [
-        -0.034,
+        -0.040422,
         1.015,
         -0.027544
       ],
       "bounds_max": [
-        0.034,
+        0.040422,
         1.091,
         0.032544
       ]
@@ -777,12 +790,12 @@
       "bounds_min": [
         -0.324581,
         0.618407,
-        0.019002
+        0.019522
       ],
       "bounds_max": [
         -0.254672,
         0.720485,
-        0.042998
+        0.043917
       ]
     },
     {
@@ -794,12 +807,12 @@
       "bounds_min": [
         0.254672,
         0.618407,
-        0.019002
+        0.019522
       ],
       "bounds_max": [
         0.324581,
         0.720485,
-        0.042998
+        0.043917
       ]
     },
     {
@@ -811,12 +824,12 @@
       "bounds_min": [
         -0.31061,
         0.691837,
-        -0.044278
+        -0.045576
       ],
       "bounds_max": [
-        -0.096602,
-        1.015129,
-        0.057102
+        -0.096175,
+        1.008854,
+        0.057185
       ]
     },
     {
@@ -850,7 +863,7 @@
       "bounds_max": [
         -0.023,
         0.142,
-        0.143317
+        0.148069
       ]
     },
     {
@@ -860,14 +873,14 @@
       "visible_body": false,
       "triangles": 444,
       "bounds_min": [
-        0.096602,
+        0.096175,
         0.692522,
-        -0.044275
+        -0.04556
       ],
       "bounds_max": [
         0.312718,
-        1.015129,
-        0.057101
+        1.008854,
+        0.057119
       ]
     },
     {
@@ -901,7 +914,7 @@
       "bounds_max": [
         0.135,
         0.142,
-        0.143317
+        0.148069
       ]
     },
     {
@@ -909,16 +922,16 @@
       "texture": "BobJacketAtlas",
       "outfit": "BobJacket",
       "visible_body": false,
-      "triangles": 524,
+      "triangles": 884,
       "bounds_min": [
-        -0.102648,
+        -0.111588,
         1.072996,
-        -0.100531
+        -0.108755
       ],
       "bounds_max": [
-        0.104765,
+        0.11612,
         1.3,
-        0.083644
+        0.075446
       ]
     },
     {
@@ -935,7 +948,7 @@
       "bounds_max": [
         0.138,
         0.737,
-        0.072
+        0.07711
       ]
     },
     {
@@ -947,7 +960,7 @@
       "bounds_min": [
         -0.143,
         0.696,
-        -0.080908
+        -0.080909
       ],
       "bounds_max": [
         0.143,
@@ -998,12 +1011,12 @@
       "bounds_min": [
         -0.316789,
         0.689808,
-        -0.046714
+        -0.048122
       ],
       "bounds_max": [
-        -0.095715,
-        1.019337,
-        0.060477
+        -0.095396,
+        1.011265,
+        0.060481
       ]
     },
     {
@@ -1037,7 +1050,7 @@
       "bounds_max": [
         -0.023,
         0.2,
-        0.143317
+        0.148069
       ]
     },
     {
@@ -1047,14 +1060,14 @@
       "visible_body": false,
       "triangles": 444,
       "bounds_min": [
-        0.095715,
+        0.095396,
         0.690494,
-        -0.046711
+        -0.048106
       ],
       "bounds_max": [
         0.318898,
-        1.019337,
-        0.060476
+        1.011265,
+        0.060485
       ]
     },
     {
@@ -1088,7 +1101,7 @@
       "bounds_max": [
         0.135,
         0.2,
-        0.143317
+        0.148069
       ]
     },
     {
@@ -1096,16 +1109,16 @@
       "texture": "BraidedCoatAtlas",
       "outfit": "BraidedCoat",
       "visible_body": false,
-      "triangles": 1524,
+      "triangles": 1572,
       "bounds_min": [
         -0.124319,
         1.065002,
-        -0.10012
+        -0.09961
       ],
       "bounds_max": [
         0.124319,
         1.3,
-        0.072967
+        0.071139
       ]
     },
     {
@@ -1122,7 +1135,7 @@
       "bounds_max": [
         0.13446,
         0.737,
-        0.072
+        0.07711
       ]
     },
     {
@@ -1134,12 +1147,12 @@
       "bounds_min": [
         -0.145,
         0.579,
-        -0.094657
+        -0.100984
       ],
       "bounds_max": [
         0.145,
         1.03,
-        0.085
+        0.087447
       ]
     },
     {
@@ -1185,12 +1198,12 @@
       "bounds_min": [
         -0.31156,
         0.691557,
-        -0.044278
+        -0.045603
       ],
       "bounds_max": [
-        -0.095715,
-        1.017841,
-        0.057102
+        -0.095396,
+        1.011265,
+        0.057187
       ]
     },
     {
@@ -1224,7 +1237,7 @@
       "bounds_max": [
         -0.023,
         0.142,
-        0.143317
+        0.148069
       ]
     },
     {
@@ -1234,14 +1247,14 @@
       "visible_body": false,
       "triangles": 444,
       "bounds_min": [
-        0.095715,
+        0.095396,
         0.692242,
-        -0.044275
+        -0.045587
       ],
       "bounds_max": [
         0.313669,
-        1.017841,
-        0.057101
+        1.011265,
+        0.057117
       ]
     },
     {
@@ -1275,7 +1288,7 @@
       "bounds_max": [
         0.135,
         0.142,
-        0.143317
+        0.148069
       ]
     },
     {
@@ -1283,16 +1296,16 @@
       "texture": "BibOverallsAtlas",
       "outfit": "BibOveralls",
       "visible_body": false,
-      "triangles": 1004,
+      "triangles": 1052,
       "bounds_min": [
-        -0.097142,
+        -0.096749,
         1.058416,
         -0.143918
       ],
       "bounds_max": [
-        0.099365,
+        0.099053,
         1.3,
-        0.072967
+        0.071139
       ]
     },
     {
@@ -1309,7 +1322,7 @@
       "bounds_max": [
         0.138,
         0.737,
-        0.072
+        0.07711
       ]
     },
     {
@@ -1321,7 +1334,7 @@
       "bounds_min": [
         -0.139,
         0.687,
-        -0.0757
+        -0.075702
       ],
       "bounds_max": [
         0.139,
@@ -1367,7 +1380,7 @@
   "outfits": [
     {
       "name": "BobJacket",
-      "visible_triangles": 8264,
+      "visible_triangles": 10280,
       "visible_parts": [
         "GEO_Head",
         "GEO_Ears",
@@ -1389,17 +1402,17 @@
       "bounds_min": [
         -0.324581,
         0.0,
-        -0.100531
+        -0.108755
       ],
       "bounds_max": [
         0.324581,
         1.3,
-        0.143317
+        0.148069
       ]
     },
     {
       "name": "BraidedCoat",
-      "visible_triangles": 9956,
+      "visible_triangles": 11660,
       "visible_parts": [
         "GEO_Head",
         "GEO_Ears",
@@ -1421,17 +1434,17 @@
       "bounds_min": [
         -0.324581,
         0.0,
-        -0.10012
+        -0.100984
       ],
       "bounds_max": [
         0.324581,
         1.3,
-        0.143317
+        0.148069
       ]
     },
     {
       "name": "BibOveralls",
-      "visible_triangles": 9376,
+      "visible_triangles": 11080,
       "visible_parts": [
         "GEO_Head",
         "GEO_Ears",
@@ -1458,7 +1471,7 @@
       "bounds_max": [
         0.324581,
         1.3,
-        0.143317
+        0.148069
       ]
     }
   ],
@@ -1481,12 +1494,6 @@
       "width": 512,
       "height": 512,
       "sha256": "8c1f59a6d997f6f2fd95a5b9333d2a6a1e5023fcdb1e7d876ac42f26a3736c35"
-    },
-    {
-      "name": "StreetGirlFace",
-      "width": 512,
-      "height": 512,
-      "sha256": "6ede51e1ff33d65a58fb29548663ddf424fea4be018912b0bebede7931779a1a"
     },
     {
       "name": "ChildSkin",

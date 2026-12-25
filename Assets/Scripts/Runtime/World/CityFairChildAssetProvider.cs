@@ -18,7 +18,6 @@ namespace BarPromenade
         private static readonly HashSet<string> VisibleBody = new HashSet<string>
         { FaceRendererName, "GEO_Ears", "GEO_Neck", "GEO_Hand.L", "GEO_Hand.R" };
         private static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
-        private static readonly int BaseMapTransform = Shader.PropertyToID("_BaseMap_ST");
         private static Material detailMaterial;
 
         public static GameObject Create(int outfitIndex, Transform parent)
@@ -101,33 +100,53 @@ namespace BarPromenade
             throw new InvalidOperationException($"Child model '{model.name}' lacks '{name}'.");
         }
 
-        // All boys share one mesh. Resolve the shape indices once, including
-        // on a fresh mesh import when domain reload is disabled.
-        private static Mesh boyHead;
-        private static int broad, taper, blink, sing, chorister, look;
+        // The two meshes can alternate every frame in the choir. Keep their
+        // indices separate, including after a reimport with domain reload off.
+        private sealed class HeadShapes
+        {
+            internal readonly Mesh Mesh;
+            internal readonly int Broad, Taper, Blink, Sing, Choir, Look;
+
+            internal HeadShapes(Mesh mesh, string prefix)
+            {
+                Mesh = mesh;
+                int Index(string name)
+                {
+                    int key = CharacterJointDeformation.FindShape(mesh, prefix + name);
+                    return key >= 0 ? key : throw new InvalidOperationException("Missing child shape " + prefix + name);
+                }
+                Broad = Index("Broad");
+                Taper = Index("Taper");
+                Blink = Index("Blink");
+                Sing = Index("Sing");
+                Choir = Index("Choir");
+                Look = Index("Look");
+            }
+        }
+
+        private static HeadShapes boys, girls;
+
+        private static HeadShapes Shapes(SkinnedMeshRenderer skin)
+        {
+            Mesh mesh = skin.sharedMesh;
+            if (!mesh) throw new InvalidOperationException("Missing child head.");
+            if (boys?.Mesh == mesh) return boys;
+            if (girls?.Mesh == mesh) return girls;
+            if (CharacterJointDeformation.FindShape(mesh, "Girl.Blink") >= 0)
+                return girls = new HeadShapes(mesh, "Girl.");
+            return boys = new HeadShapes(mesh, "Boy.");
+        }
 
         internal static void SetHeadRow(Renderer face, int row, bool choir = false)
         {
-            if (!(face is SkinnedMeshRenderer skin) || !skin.sharedMesh || skin.sharedMesh.blendShapeCount == 0)
-                throw new InvalidOperationException("A boy requires the sculpted head and expression shapes.");
-            if (boyHead != skin.sharedMesh)
-            {
-                int Index(string name)
-                {
-                    int key = CharacterJointDeformation.FindShape(skin.sharedMesh, name);
-                    return key >= 0 ? key : throw new InvalidOperationException("Missing boy face shape " + name);
-                }
-                broad = Index("Boy.Broad"); taper = Index("Boy.Taper");
-                blink = Index("Boy.Blink"); sing = Index("Boy.Sing");
-                chorister = Index("Boy.Choir"); look = Index("Boy.Look");
-                boyHead = skin.sharedMesh;
-            }
-            SetShape(skin, broad, row == 1 ? 100f : 0f);
-            SetShape(skin, taper, row == 2 ? 100f : 0f);
-            SetShape(skin, chorister, choir ? 100f : 0f);
-            SetShape(skin, blink, 0f);
-            SetShape(skin, sing, 0f);
-            SetShape(skin, look, 0f);
+            var skin = (SkinnedMeshRenderer)face;
+            HeadShapes shapes = Shapes(skin);
+            SetShape(skin, shapes.Broad, row == 1 ? 100f : 0f);
+            SetShape(skin, shapes.Taper, row == 2 ? 100f : 0f);
+            SetShape(skin, shapes.Choir, choir ? 100f : 0f);
+            SetShape(skin, shapes.Blink, 0f);
+            SetShape(skin, shapes.Sing, 0f);
+            SetShape(skin, shapes.Look, 0f);
         }
 
         private static void SetShape(SkinnedMeshRenderer skin, int index, float weight)
@@ -136,23 +155,14 @@ namespace BarPromenade
                 skin.SetBlendShapeWeight(index, weight);
         }
 
-        internal static void SetFace(Renderer face, MaterialPropertyBlock properties, int expression, bool choir = false)
+        internal static void SetFace(Renderer face, int expression, bool choir = false)
         {
+            var skin = (SkinnedMeshRenderer)face;
+            HeadShapes shapes = Shapes(skin);
             int cell = Mathf.Clamp(expression, 0, 3);
-            if (face is SkinnedMeshRenderer skin && boyHead && skin.sharedMesh == boyHead)
-            {
-                SetShape(skin, blink, cell == 2 ? 100f : !choir && cell == 1 ? 50f : 0f);
-                SetShape(skin, sing, choir && cell == 3 ? 100f : choir && cell == 1 ? 55f : 0f);
-                SetShape(skin, look, !choir && cell == 3 ? 100f : 0f);
-                return;
-            }
-            // Girls retain the original expression tiles.
-            face.GetPropertyBlock(properties);
-            Vector4 atlas = properties.GetVector(BaseMapTransform);
-            if (atlas.z == cell * .25f) return;
-            atlas.z = cell * .25f;
-            properties.SetVector(BaseMapTransform, atlas);
-            face.SetPropertyBlock(properties);
+            SetShape(skin, shapes.Blink, cell == 2 ? 100f : !choir && cell == 1 ? 50f : 0f);
+            SetShape(skin, shapes.Sing, choir && cell == 3 ? 100f : choir && cell == 1 ? 55f : 0f);
+            SetShape(skin, shapes.Look, !choir && cell == 3 ? 100f : 0f);
         }
 
         private static Texture2D GetTexture(string name)

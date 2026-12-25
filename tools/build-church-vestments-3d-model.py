@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Clothing overlays for ordinary rigs and six painted child faces. Forward +Y, up Z."""
+"""Clothing overlays for ordinary rigs. Forward +Y, up Z."""
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import math
 import random
 import sys
@@ -17,30 +16,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import atlas_kit
 import interior_kit as kit
 
-spec = importlib.util.spec_from_file_location("child", ROOT / "tools/build-city-fair-child-3d-model.py")
-child = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(child)
-
-# Each quartet is rest, vowel, blink, sustained vowel, sharing one closed head UV.
-PORTRAITS = {
-    "ChoirGirls": [
-        (42, 86, 63, 83, 5, 16, (75, 77, 59), 2, False),
-        (45, 83, 65, 85, 4, 14, (107, 79, 52), 0, True),
-        (40, 88, 64, 82, 6, 18, (67, 76, 81), -1, False),
-    ],
-}
-
-
 def textures(folder):
-    for name, faces in PORTRAITS.items():
-        canvas = child.face_atlas(faces)
-        for i, face in enumerate(faces):
-            for column, height in ((1, 4), (3, 7)):
-                x, y = column * 128 + 64, i * 128 + face[3] + 2
-                canvas.ellipse(x, y, 7, height, (126, 75, 63, 255))
-                canvas.ellipse(x, y, 6, height - 1, (74, 47, 43, 255))
-                canvas.line(x - 3, y - height + 2, x + 3, y - height + 2, (200, 173, 141, 255))
-        canvas.write_png(folder / (name + ".png"))
     # Woven wool, linen, braid and marbled board. Each draw surface uses a
     # padded swatch. Irregular flecks and paired warp threads follow its UVs.
     pigments = ((208, 198, 168), (59, 88, 70), (163, 129, 69), (103, 42, 47),

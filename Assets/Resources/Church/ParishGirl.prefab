@@ -204,42 +204,6 @@ PrefabInstance:
       propertyPath: faces.Array.data[2].id
       value: church.choir.5
       objectReference: {fileID: 0}
-    - target: {fileID: 1221552163897718630, guid: 968982e7be6314900b834f683fddd434, type: 3}
-      propertyPath: faces.Array.data[0].atlas
-      value: 
-      objectReference: {fileID: 2800000, guid: 39caed67bcf234ae9a1ce0d0e9adc2be, type: 3}
-    - target: {fileID: 1221552163897718630, guid: 968982e7be6314900b834f683fddd434, type: 3}
-      propertyPath: faces.Array.data[1].atlas
-      value: 
-      objectReference: {fileID: 2800000, guid: 39caed67bcf234ae9a1ce0d0e9adc2be, type: 3}
-    - target: {fileID: 1221552163897718630, guid: 968982e7be6314900b834f683fddd434, type: 3}
-      propertyPath: faces.Array.data[2].atlas
-      value: 
-      objectReference: {fileID: 2800000, guid: 39caed67bcf234ae9a1ce0d0e9adc2be, type: 3}
-    - target: {fileID: 1221552163897718630, guid: 968982e7be6314900b834f683fddd434, type: 3}
-      propertyPath: faces.Array.data[0].blondAtlas
-      value: 
-      objectReference: {fileID: 2800000, guid: 39caed67bcf234ae9a1ce0d0e9adc2be, type: 3}
-    - target: {fileID: 1221552163897718630, guid: 968982e7be6314900b834f683fddd434, type: 3}
-      propertyPath: faces.Array.data[1].blondAtlas
-      value: 
-      objectReference: {fileID: 2800000, guid: 39caed67bcf234ae9a1ce0d0e9adc2be, type: 3}
-    - target: {fileID: 1221552163897718630, guid: 968982e7be6314900b834f683fddd434, type: 3}
-      propertyPath: faces.Array.data[2].blondAtlas
-      value: 
-      objectReference: {fileID: 2800000, guid: 39caed67bcf234ae9a1ce0d0e9adc2be, type: 3}
-    - target: {fileID: 1221552163897718630, guid: 968982e7be6314900b834f683fddd434, type: 3}
-      propertyPath: faces.Array.data[0].brunetteAtlas
-      value: 
-      objectReference: {fileID: 2800000, guid: 39caed67bcf234ae9a1ce0d0e9adc2be, type: 3}
-    - target: {fileID: 1221552163897718630, guid: 968982e7be6314900b834f683fddd434, type: 3}
-      propertyPath: faces.Array.data[1].brunetteAtlas
-      value: 
-      objectReference: {fileID: 2800000, guid: 39caed67bcf234ae9a1ce0d0e9adc2be, type: 3}
-    - target: {fileID: 1221552163897718630, guid: 968982e7be6314900b834f683fddd434, type: 3}
-      propertyPath: faces.Array.data[2].brunetteAtlas
-      value: 
-      objectReference: {fileID: 2800000, guid: 39caed67bcf234ae9a1ce0d0e9adc2be, type: 3}
     - target: {fileID: 3383095595087242836, guid: 968982e7be6314900b834f683fddd434, type: 3}
       propertyPath: wardrobeId
       value: street-girl-v1

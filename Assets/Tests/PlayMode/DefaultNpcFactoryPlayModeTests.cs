@@ -69,8 +69,9 @@ namespace BarPromenade.Tests.PlayMode
                 actor.gameObject.SetActive(true);
                 Assert.That(wardrobe.Items.Single(item => item.Id == expected).Parts
                     .All(part => part.Renderer.enabled && part.MaterialOverride != null), Is.True);
-                if (assigned.ModelId == DefaultNpcCatalog.StreetChild)
+                if (DefaultNpcCatalog.IsStreetChild(assigned.ModelId))
                 {
+                    string prefix = assigned.ModelId == DefaultNpcCatalog.StreetGirl ? "Girl." : "Boy.";
                     var head = CityFairChildAssetProvider.FindPart(actor.gameObject, CityFairChildAssetProvider.FaceRendererName)
                         .GetComponent<SkinnedMeshRenderer>();
                     float Weight(string shape)
@@ -80,26 +81,26 @@ namespace BarPromenade.Tests.PlayMode
                         return head.GetBlendShapeWeight(key);
                     }
                     int row = Array.IndexOf(choirIds, id) / 2;
-                    Assert.That(Weight("Boy.Broad"), Is.EqualTo(row == 1 ? 100f : 0f));
-                    Assert.That(Weight("Boy.Taper"), Is.EqualTo(row == 2 ? 100f : 0f));
-                    Assert.That(Weight("Boy.Choir"), Is.EqualTo(100f));
+                    Assert.That(Weight(prefix + "Broad"), Is.EqualTo(row == 1 ? 100f : 0f));
+                    Assert.That(Weight(prefix + "Taper"), Is.EqualTo(row == 2 ? 100f : 0f));
+                    Assert.That(Weight(prefix + "Choir"), Is.EqualTo(100f));
                     var block = new MaterialPropertyBlock();
-                    CityFairChildAssetProvider.SetFace(head, block, 3, choir: true);
-                    Assert.That(Weight("Boy.Sing"), Is.EqualTo(100f));
+                    CityFairChildAssetProvider.SetFace(head, 3, choir: true);
+                    Assert.That(Weight(prefix + "Sing"), Is.EqualTo(100f));
                     head.GetPropertyBlock(block);
                     Assert.That(block.GetTexture("_BaseMap").height, Is.EqualTo(1));
                     Assert.That(block.HasVector("_BaseMap_ST"), Is.False);
-                    CityFairChildAssetProvider.SetFace(head, block, 2, choir: true);
-                    Assert.That(Weight("Boy.Sing"), Is.Zero);
-                    Assert.That(Weight("Boy.Blink"), Is.EqualTo(100f));
-                    CityFairChildAssetProvider.SetFace(head, block, 0, choir: true);
-                    Assert.That(Weight("Boy.Blink"), Is.Zero);
+                    CityFairChildAssetProvider.SetFace(head, 2, choir: true);
+                    Assert.That(Weight(prefix + "Sing"), Is.Zero);
+                    Assert.That(Weight(prefix + "Blink"), Is.EqualTo(100f));
+                    CityFairChildAssetProvider.SetFace(head, 0, choir: true);
+                    Assert.That(Weight(prefix + "Blink"), Is.Zero);
                     var appearance = actor.GetComponent<DefaultNpcAppearance>();
                     appearance.SetEyesClosed(true);
                     appearance.RestoreFace();
-                    Assert.That(Weight("Boy.Blink"), Is.EqualTo(100f));
+                    Assert.That(Weight(prefix + "Blink"), Is.EqualTo(100f));
                     appearance.SetEyesClosed(false);
-                    Assert.That(Weight("Boy.Blink"), Is.Zero);
+                    Assert.That(Weight(prefix + "Blink"), Is.Zero);
                 }
             }
             yield return null;

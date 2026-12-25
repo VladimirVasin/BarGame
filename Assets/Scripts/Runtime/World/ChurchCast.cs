@@ -406,7 +406,6 @@ namespace BarPromenade
             private readonly Transform score;
             private readonly Renderer face;
             private readonly int index;
-            private readonly MaterialPropertyBlock block = new();
             private readonly float station;
 
             public Singer(VillageResidentPresentation actor, int i)
@@ -464,7 +463,7 @@ namespace BarPromenade
                 float glance = lift * Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.Sin(t * .85f) + 1));
                 rig.ApplyLook(Vector3.Lerp(score.position, root.TransformPoint(0, 1.2f, 3), glance), 1 - moving);
                 int cell = rig.FaceCell == 2 ? 2 : !singing ? 0 : Mathf.Sin(t * 4.3f) > .18f ? 3 : 1;
-                CityFairChildAssetProvider.SetFace(face, block, cell, choir: true);
+                CityFairChildAssetProvider.SetFace(face, cell, choir: true);
             }
         }
 

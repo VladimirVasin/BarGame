@@ -405,9 +405,13 @@ namespace BarPromenade.Tests.PlayMode
                                 girl.ConfigureCycle(1f, phase == 0 ? .12f : .98f);
                                 girl.Advance(0f, true, true);
                                 face.GetPropertyBlock(properties);
-                                Vector4 tile = properties.GetVector("_BaseMap_ST");
-                                Assert.That(tile.z, Is.EqualTo(phase == 0 ? 0f : .5f));
-                                Assert.That(tile.w, Is.EqualTo(.75f - .25f * (i / 2)));
+                                Assert.That(properties.HasVector("_BaseMap_ST"), Is.False);
+                                Assert.That(properties.GetTexture("_BaseMap").height, Is.EqualTo(1));
+                                float Weight(string shape) => face.GetBlendShapeWeight(
+                                    CharacterJointDeformation.FindShape(face.sharedMesh, "Girl." + shape));
+                                Assert.That(Weight("Blink"), Is.EqualTo(phase == 0 ? 0f : 100f));
+                                Assert.That(Weight("Broad"), Is.EqualTo(i / 2 == 1 ? 100f : 0f));
+                                Assert.That(Weight("Taper"), Is.EqualTo(i / 2 == 2 ? 100f : 0f));
                                 ChildFrame($"outfit-{i / 2 + 1}-phase-{phase + 1}");
                             }
                         }

@@ -231,27 +231,6 @@ HEAD_PROFILE = [
 ]
 
 
-def face_u(angle):
-    # The frontal half has most of the chart. The neutral rear meets at the seam.
-    angle = (math.pi * .5 - angle + math.pi) % math.tau - math.pi
-    front = math.pi * .5
-    if abs(angle) <= front:
-        return .50 + .36 * angle / front
-    return .50 + math.copysign(.36 + .14 * (abs(angle) - front) / front, angle)
-
-
-def head_surface():
-    sides = 32
-    geometry = loft(HEAD_PROFILE, sides)
-    for i,(x,y,z) in enumerate(geometry[0]):
-        cheek = math.exp(-((abs(x)-.043)/.021)**2-((y-1.157)/.027)**2)
-        geometry[0][i] = (x,y,z+.003*cheek*max(0., min(1.,z/.075)))
-    low, high = HEAD_PROFILE[0][0], HEAD_PROFILE[-1][0]
-    uv = [(face_u(i * math.tau / sides), (y - low) / (high - low))
-          for y, *_ in HEAD_PROFILE for i in range(sides)]
-    return geometry, uv
-
-
 def hair_surface(outfit):
     sides = 24
     # A low nape and shaped hairline are part of the scalp surface.
@@ -296,24 +275,20 @@ def hair_surface(outfit):
     return vertices, faces
 
 
-def make_body(*, sculpted=False):
+def make_body(*, girl=False):
     parts = []
     def part(name, texture="ChildSkin", visible=False):
         p = Part(name, texture, visible=visible)
         parts.append(p)
         return p
-    face = part("GEO_Head", "BoyPigments" if sculpted else "StreetGirlFace", True)
-    if sculpted:
-        head, face.pigments, face.shapes = boy_sculpt.head(HEAD_PROFILE, loft)
-        uv = None
-    else:
-        head, uv = head_surface()
-    face.add(head, "head", uv=uv)
+    face = part("GEO_Head", "BoyPigments", True)
+    head, face.pigments, face.shapes = boy_sculpt.head(HEAD_PROFILE, loft, girl=girl)
+    face.add(head, "head")
     ears = part("GEO_Ears", visible=True)
     for sign in (-1, 1):
-        ear = fair.ellipsoid((sign*.097, 1.170, .002), (.027, .054, .029), *((10, 6) if sculpted else (12, 8)))
+        ear = fair.ellipsoid((sign*.097, 1.170, .002), (.027, .054, .029), 10, 6)
         ears.add(bp.u_rotated_about(ear, (0, 0, sign*12), (sign*.097, 1.170, .002)), "head")
-        ears.ball((sign*.104, 1.168, .010), (.012, .031, .017), "head", 0, *((8, 5) if sculpted else (10, 6)))
+        ears.ball((sign*.104, 1.168, .010), (.012, .031, .017), "head", 0, 8, 5)
     part("GEO_Neck", visible=True).add(loft([
         (1.015,.034,.030,.002), (1.035,.030,.028,.003), (1.055,.029,.027,.004),
         (1.075,.031,.028,.004), (1.091,.034,.030,.003)], 18), "neckblend")
@@ -514,46 +489,6 @@ def triangle_count(parts):
     return sum(kit.triangle_count(component[0]) for part in parts for component in part.components)
 
 
-def face_atlas(faces):
-    canvas = atlas_kit.PixelCanvas(512,512)
-    canvas.rect(0,0,512,512,(*SKIN,255))
-    for row,(left,right,nose,mouth,eye_height,mouth_width,iris,tilt,freckles) in enumerate(faces):
-        for expression in range(4):
-            ox,oy = expression*128,row*128
-            def ellipse(x,y,w,h,rgb):
-                canvas.ellipse(ox+x,oy+y,w,h,(*rgb,255))
-            def line(x,y,x2,y2,rgb,thickness=1):
-                canvas.line(ox+x,oy+y,ox+x2,oy+y2,(*rgb,255),thickness)
-            for x,side in ((left,-1),(right,1)):
-                ellipse(x+side*6,72,14,10,(188,141,116))
-                ellipse(x+side*7,72,10,6,(184,134,111))
-                line(x-6,64,x+6,64+side,(179,134,112))
-                line(x-8,49+side*tilt,x+7,49-side*tilt,(101,73,54),2)
-                h = 1 if expression==2 else 2 if expression==1 else eye_height
-                ellipse(x,57,9,h,(109,76,57))
-                if expression != 2:
-                    ellipse(x,58,8,max(1,h-1),(214,197,172))
-                    pupil = x + (1 if expression==3 else 0)
-                    ellipse(pupil,58,3,max(1,h-1),iris)
-                    ellipse(pupil,58,1,max(1,h-2),(51,43,35))
-                    if h>2:
-                        canvas.put(ox+pupil-1,oy+57,(231,220,196,255))
-            # Pigment for the bridge, nostrils and lip line shares the expression tiles.
-            ellipse(nose,69,3,6,(193,152,121))
-            ellipse(nose,75,7,3,(173,127,103))
-            ellipse(nose,74,4,2,(202,155,125))
-            line(nose-6,75,nose-3,76,(149,104,82))
-            line(nose+3,76,nose+6,75,(150,106,84))
-            half = mouth_width//2
-            line(64-half,mouth,63,mouth+1,(124,78,63))
-            line(63,mouth+1,64+half,mouth,(124,78,63))
-            line(61-half//2,mouth+3,67+half//2,mouth+3,(187,129,108))
-            if freckles:
-                for x,y in ((38,67),(43,69),(48,67),(80,68),(86,66),(92,68)):
-                    canvas.put(ox+x+tilt,oy+y,(153,109,86,255))
-    return canvas
-
-
 def paint_texture(name):
     if name in FINISHES:
         canvas = surfaces.albedo()
@@ -587,14 +522,8 @@ def create_material(texture,path):
         mat.node_tree.links.new(node.outputs["Color"], shader.inputs["Base Color"])
         return mat
     node=mat.node_tree.nodes.new("ShaderNodeTexImage");node.image=bpy.data.images.load(str(path/(texture+".png")),check_existing=True)
-    node.interpolation="Closest" if texture in ("StreetGirlFace","ToyWood") else "Linear"
-    if texture == "StreetGirlFace":
-        coord=mat.node_tree.nodes.new("ShaderNodeTexCoord")
-        mapping=mat.node_tree.nodes.new("ShaderNodeVectorMath");mapping.operation="MULTIPLY_ADD"
-        mapping.inputs[1].default_value=(.25,.25,1)
-        mapping.inputs[2].default_value=(0,.75,0)
-        mat.node_tree.links.new(coord.outputs["UV"],mapping.inputs[0]);mat.node_tree.links.new(mapping.outputs[0],node.inputs["Vector"])
-    elif texture in FINISHES:
+    node.interpolation="Closest" if texture == "ToyWood" else "Linear"
+    if texture in FINISHES:
         normal, response = [mat.node_tree.nodes.new("ShaderNodeTexImage") for _ in surfaces.MAP_NAMES]
         for image_node, map_name in zip((normal,response),surfaces.MAP_NAMES):
             image_node.image = bpy.data.images.load(str(DETAIL_DIR/map_name),check_existing=True)
@@ -826,7 +755,7 @@ def manifest(parts,props,textures,outfits=OUTFITS,generator=None,version=VERSION
     for outfit in outfits:
         visible=[p for p in parts if p.visible or p.outfit==outfit]
         low,high=part_bounds(visible);count=triangle_count(visible)
-        if count > (12000 if outfits == OUTFITS else 10000):raise RuntimeError(f"Child {outfit} exceeds the visible triangle ceiling: {count}")
+        if count > 12000:raise RuntimeError(f"Child {outfit} exceeds the visible triangle ceiling: {count}")
         if abs(high[1]-HEIGHT)>.002 or abs(low[1])>.003:raise RuntimeError("Child height/ground contract differs")
         variants.append(dict(name=outfit,visible_triangles=count,visible_parts=[p.name for p in visible],bounds_min=rounded(low),bounds_max=rounded(high)))
     prop_records=[]
@@ -845,7 +774,7 @@ def manifest(parts,props,textures,outfits=OUTFITS,generator=None,version=VERSION
                                 for name, positions in part.shapes.items()}
     checksum=hashlib.sha256(json.dumps(signature_data,sort_keys=True,separators=(",",":")).encode()).hexdigest()
     return dict(generator=generator or "tools/build-city-fair-child-3d-model.py",generator_version=version,blender_version=bpy.app.version_string,
-        **({"boy_pigments": boy_sculpt.PIGMENTS} if outfits == OUTFITS else {}),
+        boy_pigments=boy_sculpt.PIGMENTS,
         build_signature=checksum,height_m=HEIGHT,bone_count=len(bone_specs()),forward="Unity +Z / Blender +Y",anatomical_left="-X",
         shared_body_triangles=triangle_count([p for p in parts if p.outfit is None]),
         shared_visible_body_triangles=triangle_count([p for p in parts if p.visible]),
@@ -867,18 +796,18 @@ def verify_fbx(path,payload,verify_props=True,model_name="FairChild"):
     for part in payload["parts"]:
         obj=objects.get(part["name"])
         if obj is None or obj.type!="MESH":raise RuntimeError("Child exported mesh missing: "+part["name"])
-        if model_name == "FairChild" and part["name"] == "GEO_Head":
+        if part["name"] == "GEO_Head":
             swatches = {round(loop.uv.x * len(boy_sculpt.PIGMENTS) - .5)
                         for loop in obj.data.uv_layers.active.data}
             if swatches != set(range(len(boy_sculpt.PIGMENTS))):
-                raise RuntimeError("Boy face lost its polygon pigments")
+                raise RuntimeError("Child face lost its polygon pigments")
             keys = obj.data.shape_keys
-            for name in boy_sculpt.SHAPES:
+            for name in boy_sculpt.shape_names(model_name == "StreetGirls"):
                 if not keys or name not in keys.key_blocks:
-                    raise RuntimeError("Missing boy expression or contour: " + name)
+                    raise RuntimeError("Missing child expression or contour: " + name)
                 if max((v.co - b.co).length for v, b in zip(keys.key_blocks[name].data,
                                                              obj.data.vertices)) < .001:
-                    raise RuntimeError("Empty boy expression or contour: " + name)
+                    raise RuntimeError("Empty child expression or contour: " + name)
         points=[obj.matrix_world@v.co for v in obj.data.vertices]
         low=[min(source(p)[i] for p in points) for i in range(3)]
         high=[max(source(p)[i] for p in points) for i in range(3)]
@@ -936,7 +865,7 @@ def render_preview(parts,path,root,objects,materials,prop_roots,output):
 
 
 def boy_model():
-    parts = make_body(sculpted=True) + [p for outfit in OUTFITS for p in make_outfit(outfit)]
+    parts = make_body() + [p for outfit in OUTFITS for p in make_outfit(outfit)]
     boy_sculpt.tailor(parts)
     for part in parts:
         if any(bp.signed_volume(geometry) <= 1e-12 for geometry, *_ in part.components):

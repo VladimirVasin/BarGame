@@ -15,7 +15,6 @@ child = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(child)
 
 OUTFITS = ("BobJacket", "BraidedCoat", "BibOveralls")
-FACE = "StreetGirlFace"
 MODEL = "StreetGirls"
 FINISHES = {
     "BobJacket": (("workJacket", (91, 109, 94)), ("binding", (68, 81, 73)),
@@ -34,11 +33,6 @@ FINISHES = {
                     ("boundHair", (106, 75, 46)), ("rubber", (47, 46, 43)),
                     ("hardware", (126, 105, 72))),
 }
-FACES = [
-    (43, 85, 64, 85, 5, 15, (87, 96, 71), -1, False),
-    (42, 85, 65, 83, 4, 19, (92, 67, 48), 1, True),
-    (45, 83, 63, 84, 5, 17, (75, 88, 91), 0, False),
-]
 
 
 def scalp(style):
@@ -51,11 +45,13 @@ def scalp(style):
             side, depth = math.cos(angle), math.sin(angle)
             front, rear = max(0., depth), max(0., -depth)
             if style == "BobJacket":
-                hairline = 1.088 + .143 * front**4 + .011 * side * front - .012 * rear
+                hairline = 1.088 + .146 * (1 - (1 - front**4)**4) + .014 * side * front - .012 * rear
             else:
-                hairline = 1.186 + .055 * front - .075 * rear + .012 * side * front
+                hairline = 1.186 + .060 * front - .075 * rear + .020 * side * front
             hairline += .0035 * math.sin(8 * angle + .3)
-            y = hairline + (child.HEIGHT - hairline) * height
+            # Round off the crown and keep its silhouette independent of the fringe.
+            y = (hairline + (1.275 - hairline) * row / 7 if row < 8
+                 else (1.289, 1.297, child.HEIGHT)[row - 8])
             # Below the temple the bob follows the haircut, keeping its edge outside the cheeks.
             sample = min(1.292, max(y, 1.147 if style == "BobJacket" else 1.105))
             low, high = next((lo, hi) for lo, hi in zip(child.HEAD_PROFILE, child.HEAD_PROFILE[1:])
@@ -64,8 +60,21 @@ def scalp(style):
             width, length, offset = [a + (b-a) * blend for a, b in zip(low[1:], high[1:])]
             lift = .003 + .006 * math.sin(math.pi * height)
             lift += .0022 * math.cos(7 * angle + height*1.6) * (1 - height)
-            vertices.append(((width + lift) * side, y, offset + (length + lift) * depth))
-    faces = [tuple(range(sides)), tuple(reversed(range(10*sides, 11*sides)))]
+            if row >= 7:
+                width = (.060, .045, .026, .008)[row - 7]
+                length = width * .96
+                lift = .003 * (10 - row) / 3
+            if style == "BobJacket":
+                lift += .011 * max(0., min(1., (1.232-y)/.055))
+            sweep = (.010 if style == "BobJacket" else -.007) * height**2
+            vertices.append(((width + lift) * side + sweep, y, offset + (length + lift) * depth))
+    # The return sits inside the skull; a direct non-planar cap cuts across the eyes.
+    inner = 11 * sides
+    vertices.extend((x * .72, min(1.245, y + .010), z * .72) for x,y,z in vertices[:sides])
+    faces = [tuple(range(inner, inner + sides)), tuple(reversed(range(10*sides, 11*sides)))]
+    for i in range(sides):
+        j = (i+1) % sides
+        faces.append((i,j,inner+j,inner+i))
     for row in range(10):
         for index in range(sides):
             a = row * sides + index
@@ -90,6 +99,12 @@ def braid_link(center, link):
 
 def make_hair(part, outfit):
     part.add(scalp(outfit), "hair", 6)
+    if outfit == "BobJacket":
+        for sign in (-1, 1):
+            part.add(child.limb_surface(
+                [(sign*.065,1.237,.043),(sign*.091,1.169,.048),(sign*.094,1.110,.032),
+                 (sign*.086,1.084,.024)], [.005,.022,.018,.005], [.006,.023,.019,.005],
+                sides=8, steps=3), "hair", 6)
     if outfit == "BraidedCoat":
         for sign in (-1, 1):
             for link in range(6):
@@ -106,8 +121,8 @@ def make_hair(part, outfit):
             [.029, .049, .043, .011], [.027, .042, .034, .011], sides=12, steps=3), "head", 6)
         part.ball((0, 1.166, -.097), (.032, .026, .024), "head", 1, 10, 6)
         part.add(child.limb_surface(
-            [(-.046, 1.251, .052), (-.071, 1.226, .061), (-.083, 1.195, .050)],
-            [.021, .016, .004], [.014, .012, .004], sides=8, steps=3), "hair", 6)
+            [(-.038, 1.259, .044), (-.071, 1.226, .061), (-.083, 1.195, .050)],
+            [.005, .016, .004], [.005, .012, .004], sides=8, steps=3), "hair", 6)
 
 
 def make_outfit(outfit, pattern):
@@ -179,10 +194,14 @@ def make_outfit(outfit, pattern):
 
 
 def recipe():
-    body = [part for part in child.make_body() if part.visible]
-    body[0].texture = FACE
-    return body + [part for outfit, pattern in zip(OUTFITS, ("Vest","Raincoat","Quilted"))
+    body = [part for part in child.make_body(girl=True) if part.visible]
+    parts = body + [part for outfit, pattern in zip(OUTFITS, ("Vest","Raincoat","Quilted"))
                    for part in make_outfit(outfit, pattern)]
+    child.boy_sculpt.tailor(parts)
+    for part in parts:
+        if any(child.bp.signed_volume(geometry) <= 1e-12 for geometry, *_ in part.components):
+            raise RuntimeError("Inverted tailored solid: " + part.name)
+    return parts
 
 
 def main():
@@ -197,18 +216,17 @@ def main():
     model_dir = args.model_dir
     parts = recipe()
     pigments = {outfit + "Atlas": child.paint_texture(outfit + "Atlas") for outfit in OUTFITS}
-    pigments[FACE] = child.face_atlas(FACES)
     textures = dict(pigments, ChildSkin=child.paint_texture("ChildSkin"))
     generator = str(Path(__file__).relative_to(child.ROOT))
-    payload = child.manifest(parts, [], textures, OUTFITS, generator, "1.0.0")
-    if payload != child.manifest(recipe(), [], textures, OUTFITS, generator, "1.0.0"):
+    payload = child.manifest(parts, [], textures, OUTFITS, generator, "2.0.0")
+    if payload != child.manifest(recipe(), [], textures, OUTFITS, generator, "2.0.0"):
         raise RuntimeError("Street girl geometry is not deterministic")
     if not args.validate_only and not args.verify_fbx:
         for name, canvas in pigments.items():
             canvas.write_png(model_dir / (name + ".png"))
         bpy.ops.wm.read_factory_settings(use_empty=True)
         materials = {name: child.create_material(name, child.MODEL_DIR if name == "ChildSkin" else model_dir)
-                     for name in textures}
+                     for name in (*textures, "BoyPigments")}
         root, _, objects, _ = child.build_model(parts, model_dir, materials)
         child.export_model(root, model_dir / (MODEL + ".fbx"))
         (model_dir / (MODEL + "3D.json")).write_text(json.dumps(payload, indent=2)+"\n", encoding="utf-8")

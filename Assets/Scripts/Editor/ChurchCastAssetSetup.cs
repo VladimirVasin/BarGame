@@ -26,14 +26,14 @@ namespace BarPromenade.Editor
             importer.SaveAndReimport();
             var meshes = AssetDatabase.LoadAssetAtPath<GameObject>(Model).GetComponentsInChildren<MeshFilter>(true)
                 .ToDictionary(part => part.name, part => part.sharedMesh);
-            Texture2D fabric = ImportTexture("Vestments", false);
+            Texture2D fabric = ImportTexture("Vestments");
             const string finishPath = "Assets/Church/Materials/ParishWool.mat";
             Material finish = CharacterSurfaceMaterialSetup.EnsureSharedMaterial(finishPath,
                 Resources.Load<Material>(CityFairChildAssetProvider.DetailMaterialPath),
                 CharacterSurfaceRecipe.Clothing, ImportSurface(true), ImportSurface(false), fabric);
             Build(DefaultNpcCatalog.OrdinaryWorker, DefaultNpcCatalog.ClergyResourcePath, null, 0);
-            Build(DefaultNpcCatalog.StreetChild, DefaultNpcCatalog.ChoirBoyResourcePath, CityFairChildAssetSetup.EnsureBoyPigments(), 0);
-            Build(DefaultNpcCatalog.StreetGirl, DefaultNpcCatalog.ChoirGirlResourcePath, ImportTexture("ChoirGirls", true), 1);
+            Build(DefaultNpcCatalog.StreetChild, DefaultNpcCatalog.ChoirBoyResourcePath, CityFairChildAssetSetup.EnsureChildPigments(), 0);
+            Build(DefaultNpcCatalog.StreetGirl, DefaultNpcCatalog.ChoirGirlResourcePath, CityFairChildAssetSetup.EnsureChildPigments(), 1);
             const string lensPath = "Assets/Resources/Church/ConfessionalLenses.mat";
             if (!AssetDatabase.LoadAssetAtPath<Material>(lensPath))
                 AssetDatabase.CreateAsset(new Material(Resources.Load<Shader>("Shaders/ConfessionalLenses")), lensPath);
@@ -69,7 +69,7 @@ namespace BarPromenade.Editor
                     {
                         var appearance = actor.GetComponent<DefaultNpcAppearance>();
                         var bindings = Enumerable.Range(0, 3).Select(row => new DefaultNpcAppearance.FaceBinding(
-                            DefaultNpcPopulation.ChurchChoirId(first + row * 2), faces, row, true)).ToArray();
+                            DefaultNpcPopulation.ChurchChoirId(first + row * 2), faces, row)).ToArray();
                         var surface = actor.GetComponentsInChildren<Renderer>(true)
                             .Single(renderer => renderer.name == CityFairChildAssetProvider.FaceRendererName);
                         appearance.Configure(bindings, bindings[0].Id, appearance.HairColors.ToArray(),
@@ -109,13 +109,13 @@ namespace BarPromenade.Editor
             return CharacterSurfaceMaterialSetup.LoadMap(path, normal, 512, 256);
         }
 
-        private static Texture2D ImportTexture(string name, bool portrait)
+        private static Texture2D ImportTexture(string name)
         {
             string path = Models + name + ".png";
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.filterMode = portrait ? FilterMode.Point : FilterMode.Bilinear;
-            importer.mipmapEnabled = !portrait;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.mipmapEnabled = true;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.SaveAndReimport();

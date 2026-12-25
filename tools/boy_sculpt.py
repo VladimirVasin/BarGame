@@ -1,4 +1,4 @@
-"""Child-scale facial relief and tailoring for the fair, street and choir boys.
+"""Child-scale facial relief and tailoring for the fair, street and choir children.
 
 All coordinates are Unity metres, +Z forward. Face loops continue into the
 lids, nose and lips. Pigment is constant on a polygon, including the teeth.
@@ -43,12 +43,17 @@ def bell(value, centre, radius):
     return math.exp(-((value - centre) / radius) ** 2)
 
 
-def head(profile, loft):
+def shape_names(girl):
+    return tuple(name.replace("Boy.", "Girl.") for name in SHAPES) if girl else SHAPES
+
+
+def head(profile, loft, *, girl=False):
     """Keep mouth/socket alignment and share the skin through both eyelids."""
     sides = 2 * (len(COLUMNS) - 1)
     points, faces = loft([(y, 1, 1, 0) for y in ROWS], sides)
     colours = [0, 0]  # loft caps
-    shapes = {name: [] for name in SHAPES}
+    shapes = {name: [] for name in shape_names(girl)}
+    broad, taper, blink, sing, choir, look = shapes.values()
     for row, y in enumerate(ROWS):
         low, high = next((a, b) for a, b in pairwise(profile) if a[0] <= y <= b[0])
         t = (y - low[0]) / (high[0] - low[0])
@@ -77,15 +82,35 @@ def head(profile, loft):
             muzzle = bell(x, 0, .029) * bell(y, 1.120, .013)
             z += front * (.006 * cheek + .009 * chin + .011 * bridge + .011 * tip +
                           .007 * wing - .006 * socket + .004 * brow + eye + .008 * muzzle + lips)
+            if girl:
+                # Shorter bridge, continuous soft cheek and a smaller chin under the lips.
+                x *= 1 - .066 * bell(y, 1.105, .036)
+                x -= math.copysign(.003 * front * bell(angle, 24, 14) * bell(y, 1.18, .028), x)
+                z -= .0022 * front * bell(x, 0, .030) * bell(y, 1.12, .014)
+                z += front * (.003 * cheek - .002 * bridge - .002 * tip - .002 * wing
+                              - .002 * chin - .002 * muzzle - .001 * brow)
+            plane_x = x
             height = y
             closed_y, closed_z = y, z
             open_y, open_z = y, z
             if 13 <= angle <= 33 and 1.171 <= y <= 1.185:
                 arch = .27 + .73 * math.sqrt(max(0., 1 - ((angle - 23) / 10) ** 2))
                 line = 1.177 - (angle - 23) * .00016
+                if girl:
+                    line = 1.177 + (angle - 23) * .00006
+                    arch = .15 + .91 * max(0., 1 - ((angle - 23) / 10) ** 2) ** .65
                 height = line + (y - 1.177) * arch
                 # Curve the iris and pupil margins toward each lid.
                 x -= math.copysign(.0023, x) * (angle - 22.5) / 4.5 * bell(angle, 22.5, 5) * min(1., ((y - 1.177) / .005)**2)
+                if girl:
+                    # The iris silhouette narrows toward either lid, with rounded pupils.
+                    if angle in (18, 19.5, 25, 27):
+                        radius = .0067 if angle in (18, 27) else .0044
+                        offset_x = radius * math.sqrt(max(.27, 1 - ((y - 1.177) / radius)**2))
+                        x = math.copysign(.0336 + math.copysign(offset_x, angle - 22), x)
+                    elif angle in (21.5, 23):
+                        x = math.copysign(.0336 + math.copysign(.0007, angle - 22), x)
+                    z += .46 * (abs(plane_x) - abs(x)) + .0012 * bell(y, 1.177, .005)
                 closed_y = line - .001 * arch + (height - line) * .012
                 if y == 1.185:
                     closed_y += .0015 * arch
@@ -93,10 +118,16 @@ def head(profile, loft):
                 closed_z = z - .0025 * bell(y, 1.177, .003)
             if 11 <= angle <= 33 and 1.190 <= y <= 1.205:
                 height += .003 * bell(angle, 24, 8) - .001 * bell(angle, 13, 5)
+                if girl:
+                    height += .0015 - .0016 * bell(y, 1.200, .002)
                 closed_y = height
-            if angle < 15 and 1.106 <= y <= 1.131:
+            if (angle < 15 or (girl and angle == 15)) and 1.106 <= y <= 1.131:
                 span = max(0., 1 - (angle / 15) ** 2)
                 height = y + .0015 * (1 - span) * bell(y, 1.120, .007)
+                if girl and 1.114 <= y <= 1.125:
+                    height = 1.1195 + (y - 1.1195) * (.25 + .75 * span**.6)
+                    height += .0016 * (1 - span) - .0007 * bell(angle, 0, 4) * bell(y, 1.125, .004)
+                    z -= .002 * (1 - span) * bell(y, 1.1195, .008)
                 fold = {1.118: .001, 1.119: .003, 1.1195: .0035, 1.120: .003, 1.121: .001}
                 z -= fold.get(y, 0.) * span
                 drop = {1.106: .006, 1.114: .009, 1.118: .010, 1.119: .009,
@@ -111,13 +142,38 @@ def head(profile, loft):
             jaw = x * bell(y, 1.120, .040)
             points[row * sides + column] = (x, height, z)
             lift = .002 * front * bell(y, 1.197, .009)
-            shapes["Boy.Broad"].append((x + .065 * jaw, height + lift, z + front * (.003 * cheek - .002 * tip)))
-            shapes["Boy.Taper"].append((x - .075 * jaw, height - lift, z + front * (.002 * bridge + .002 * chin)))
-            shapes["Boy.Blink"].append((x, closed_y, closed_z))
-            shapes["Boy.Sing"].append((x, open_y, open_z))
-            shapes["Boy.Choir"].append((x + .003 * socket * front * math.sin(theta * 3),
-                                         height, z + .003 * front * (muzzle - cheek)))
-            shapes["Boy.Look"].append((x + .002 * socket * front, height + lift, z))
+            if girl:
+                # Translate both lids together so every contour closes cleanly with
+                # the same additive blink. Change the canthi, spacing and brow arch.
+                lids = front * bell(angle, 23, 19) * (1 if 1.171 <= y <= 1.185 else bell(y, 1.178, .017))
+                tail = (angle - 22) / 10
+                brow_arc = front * bell(y, 1.197, .006) * bell(angle, 22, 12)
+                mouth = front * bell(y, 1.120, .013)
+                corner = mouth * bell(angle, 15, 7)
+                side = math.copysign(1., x)
+                # Round face, level brows, narrower and slightly downturned eyes.
+                broad.append((
+                    x + .074 * jaw + side * lids * (.001 - .0018 * tail) - .09 * mouth * x,
+                    height - .0024 * tail * lids - .0025 * brow_arc + .0012 * corner,
+                    z + front * (.0026 * cheek - .002 * tip + .0015 * wing)))
+                # Finer jaw, wider almond eyes and a more defined nose.
+                taper.append((
+                    x - .068 * jaw + side * lids * (.002 * tail - .0014) + .06 * mouth * x,
+                    height + .0027 * tail * lids + .003 * brow_arc - .001 * corner,
+                    z + front * (.003 * bridge + .002 * tip - .002 * cheek + .002 * chin)))
+                # Choir profiles stay distinct even with matching hair and outfit.
+                choir.append((
+                    x - .04 * jaw + side * .002 * lids,
+                    height - .002 * lids + .002 * brow_arc * tail + .002 * corner,
+                    z + front * (.002 * muzzle - .003 * cheek + .001 * tip)))
+            else:
+                broad.append((x + .065 * jaw, height + lift, z + front * (.003 * cheek - .002 * tip)))
+                taper.append((x - .075 * jaw, height - lift, z + front * (.002 * bridge + .002 * chin)))
+                choir.append((x + .003 * socket * front * math.sin(theta * 3),
+                              height, z + .003 * front * (muzzle - cheek)))
+            blink.append((x, closed_y, closed_z))
+            sing.append((x, open_y, open_z))
+            look.append((x + .002 * socket * front, height + lift, z))
     if len(colours) != len(faces) or set(colours) != set(range(len(PIGMENTS))):
         raise RuntimeError("Incomplete sculpted head pigments")
     return (points, faces), colours, shapes
@@ -138,7 +194,7 @@ def tailor(parts):
                         x *= 1 - .11 * bell(y, 1.01, .029) * bell(side, .121, .034)
                         z += (z - .012) * (.085 * bell(y, .906, .037) +
                                            .068 * bell(y, .793, .034) - .041 * bell(y, .856, .019))
-                    elif role == "Body" and part.outfit == "Raincoat":
+                    elif role == "Body" and part.outfit in {"Raincoat", "BraidedCoat"}:
                         # Keep both upper thighs underneath the loose raincoat hem.
                         flare = bell(y, .58, .052) * min(1., side / .10)
                         x *= 1 + .071 * flare
@@ -153,7 +209,7 @@ def tailor(parts):
                     z += .002 * bell(y, .680, .012) * bell(side, .299, .020)
                 elif role == "Neck":
                     x *= 1 + .19 * bell(y, 1.016, .013)
-                elif role == "Hair" and part.outfit != "Quilted":
+                elif role == "Hair" and part.outfit in {"Raincoat", "Vest"}:
                     # Flatten the conical peak and offset the swept front hairline.
                     row, around = divmod(i, 24)
                     phase = around * math.tau / 24

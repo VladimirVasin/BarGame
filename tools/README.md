@@ -33,7 +33,7 @@ launcher/`--validate-only`. Buildings: `Assets/City/Models/CityBuildings3D.{fbx,
 
 `build-city-fair-3d-model.py`:10 props;`--verify-fbx`.
 `build-city-fair-child-3d-model.py`: outfits/toys; `--body-only`.
-`build-city-street-girls-3d-model.py`: street outfits.
+`build-city-street-girls-3d-model.py`: street/choir heads, outfits.
 FBXs/JSON: `Assets/Resources/City/{Fair,FairChild}`;
 source: `ArtSource/City/{Fair,FairChild}`.
 `build-city-fair-{player,child}-actions-3d-model.py`:6 hero/16 child clips;
