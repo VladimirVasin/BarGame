@@ -215,32 +215,41 @@ namespace BarPromenade
             GameLogPhases.Report("home", "runtime_setup", phaseTimer);
             yield return new CompositionStep("runtime_setup", 0.03f);
             phaseTimer.Restart();
-            Layout = HomeInteriorLayoutPlanner.Generate();
+            var prepared = SceneTransitionService.PreparedPassage;
+            Layout = prepared?.FlatPlan ?? HomeInteriorLayoutPlanner.Generate();
             RefrigeratorPlan =
                 HomeRefrigeratorPlan.Create(Layout);
             BalconyLayout =
-                HomeBalconyLayoutPlanner.Generate(Layout);
+                prepared?.BalconyPlan ?? HomeBalconyLayoutPlanner.Generate(Layout);
             GameLogPhases.Report("home", "layout", phaseTimer);
             yield return new CompositionStep("layout", 0.06f);
             phaseTimer.Restart();
-            int citySeed = GameSessionState.CitySeed;
-            CityBlueprint blueprint = CityBlueprintCatalog.Resolve(GameSessionState.CityBlueprintId);
-            CityGenerationSettings settings = CityGenerationSettings.Default;
-            var ready = CityLayoutCache.WaitForPrimedPlans(blueprint, settings, citySeed);
-            if (ready != null) yield return ready;
-            ExteriorContext = CityLayoutCache.GetOrCreateHomeExteriorContext(
-                CityLayoutCache.GetOrGenerate(blueprint, settings, citySeed));
+            if (prepared != null) ExteriorContext = prepared.Context;
+            else
+            {
+                int citySeed = GameSessionState.CitySeed;
+                CityBlueprint blueprint = CityBlueprintCatalog.Resolve(GameSessionState.CityBlueprintId);
+                CityGenerationSettings settings = CityGenerationSettings.Default;
+                var ready = CityLayoutCache.WaitForPrimedPlans(blueprint, settings, citySeed);
+                if (ready != null) yield return ready;
+                ExteriorContext = CityLayoutCache.GetOrCreateHomeExteriorContext(
+                    CityLayoutCache.GetOrGenerate(blueprint, settings, citySeed));
+            }
             CityPowerGrid.Install(this, ExteriorContext.Layout);
             GameLogPhases.Report("home", "exterior_context_plan", phaseTimer);
             yield return new CompositionStep("exterior_context", 0.30f);
             phaseTimer.Restart();
-            Room = HomeInteriorWorldBuilder.Build(
-                transform,
-                Layout,
-                BalconyLayout,
-                ExteriorContext,
-                out CityNightWorldResult exteriorNight);
-            ExteriorNight = exteriorNight;
+            if (prepared != null)
+            {
+                Room = prepared.TakeFlat(transform);
+                ExteriorNight = prepared.Night;
+            }
+            else
+            {
+                Room = HomeInteriorWorldBuilder.Build(transform, Layout, BalconyLayout,
+                    ExteriorContext, out CityNightWorldResult exteriorNight);
+                ExteriorNight = exteriorNight;
+            }
             GameLogPhases.Report("home", "room_build", phaseTimer);
             yield return new CompositionStep("room", 0.70f);
             phaseTimer.Restart();

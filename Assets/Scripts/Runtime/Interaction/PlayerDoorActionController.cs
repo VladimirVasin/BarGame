@@ -164,7 +164,8 @@ namespace BarPromenade
             {
                 travel = target;
                 hands ??= new VillageWorkroomHandContacts(transform, GetComponentInChildren<Player3DAssetRegistry>());
-                preparation = Resources.LoadAsync<GameObject>(target.Shot.Resource);
+                if (target.Shot.id != nameof(DoorView.FlatOut) && target.Shot.id != nameof(DoorView.FlatIn))
+                    preparation = Resources.LoadAsync<GameObject>(target.Shot.Resource);
             }
             return accepted;
         }
@@ -193,7 +194,7 @@ namespace BarPromenade
                 return;
             }
 
-            if (travel && !attempted) return;
+            if (travel && (!attempted || (AtHandle && SceneTransitionService.Guides(interaction.Actor.Motor)))) return;
             loopElapsedSeconds += Mathf.Max(0f, Time.deltaTime);
             if (loopElapsedSeconds < definition.LoopDurationSeconds)
             {
@@ -205,7 +206,8 @@ namespace BarPromenade
 
         private void LateUpdate()
         {
-            if (!travel || !ownsAction || SceneTransitionService.IsTransitioning) return;
+            if (!travel || !ownsAction ||
+                (SceneTransitionService.IsTransitioning && !SceneTransitionService.Guides(interaction.Actor.Motor))) return;
             bool loop = interaction.Phase == PlayerAnimatedInteractionPhase.Looping;
             bool exiting = interaction.Phase == PlayerAnimatedInteractionPhase.Exiting;
             if (!loop && !exiting && interaction.Phase != PlayerAnimatedInteractionPhase.Entering) return;
@@ -214,7 +216,7 @@ namespace BarPromenade
             if (exiting) weight = 1f - weight;
             // Keep a small gap until the measured contact sample, including
             // the rare cold load that lasts beyond the approach.
-            bool ready = loop && preparation.isDone;
+            bool ready = loop && (preparation == null || preparation.isDone);
             Vector3 contact = travel.HandlePosition;
             if (!ready && !attempted)
                 contact -= travel.Plan.EntryFacingDirection * .035f;
@@ -226,13 +228,13 @@ namespace BarPromenade
             attempted = true;
             var commit = completion;
             completion = null;
-            if (!preparation.asset || (RightGrip.position - travel.HandlePosition).sqrMagnitude > .000225f)
+            if ((preparation != null && !preparation.asset) || (RightGrip.position - travel.HandlePosition).sqrMagnitude > .000225f)
             {
                 Debug.LogError($"Door contact failed at {travel.Shot.id}: {RightGrip.position} / {travel.HandlePosition}");
                 return;
             }
             AtHandle = true;
-            SceneTransitionService.AtDoorContact(travel.Shot, (GameObject)preparation.asset, commit);
+            SceneTransitionService.AtDoorContact(travel.Shot, (GameObject)preparation?.asset, commit);
         }
 
         private void OnDisable()

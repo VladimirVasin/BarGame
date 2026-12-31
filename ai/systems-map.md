@@ -175,7 +175,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Home camera | Shoulder orbit. Sofa to shoulder and through bath door. Tank controls. | `HomeCameraPlan`, `HomeFixedCameraController`, `HomeBathroomPassage` | Current |
 | Home player visibility | Grouped occluder dither and fixed-shot rules keep the hero visible without changing collision. | `HomeOcclusion{Registry,Resolver}`, `HomePlayerOcclusionController` | Current |
 | Modular 3D hero presentation | Face, seven forms, cold/fatigue, rain hunch, stair pace/feet, plants, pockets, idle gaze/gestures, mirror/FP/portrait. | `Player3D*`, `StrideSupport`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
-| Hero wardrobe | Fitting, briefs, jeans+belt, home slippers, shower lease, session/checkpoint. | `PlayerWardrobe`, `HomeWardrobeInteraction` | Current |
+| Hero wardrobe | Fitting, briefs, jeans+belt, slippers across scenes, shower lease, session/checkpoint. | `PlayerWardrobe`, `HomeWardrobeInteraction` | Current |
 | Hero hair | Nine guides reuse rotations across growth stages. Live wind/falls, pause and mirror. | `PlayerHair`, `SecondaryMotionBakeRuntime` | Current |
 | Hero jacket cloth | Open collar, sprung hem through falls, folds and hand access. Surface solver in Editor. | `PlayerJacketCloth*`, `PlayerClothPhysicsPolicy` | Current |
 | Wearable scarf | Hero/mouth/mirror;5s area height;Combat:rig,0physics. Owned ray buffers/pose-mask leases. | `PlayerScarf*`, `PlayerClothPhysicsPolicy`, `GameSessionState` | Current |
@@ -205,7 +205,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Map arrival ground | Area-owned ground; City lot/XYZ arrivals re-sample land Y and move occupied markers to a clear street. | `ICityMapTeleportGround`, `CityMap{City,MountainRoad}TeleportGround` | Current |
 | Scene transition | Guarded loads/cleanup; closed entrance leaves stay solid and door-action docks clear. | `PlayerDoorAction{Plan,Controller,Target}`, `ApartmentEntranceDoor`, `CityGameRoot` | Current |
 | Area loading | Baked sectors. Gap: district-wide scenery at start. | `AreaTravelService`, `LocationResidency`, `AreaAssetWarmup`, `CityBankStreaming` | Partial |
-| Door transition presentation | Grip starts a per-side shot. Black at activation. | `DoorShot`, `DoorTransition{Root,Timeline,Direction}` | Current |
+| Door shots | Flat ↔ landing live. Other grips cut to black. | `ApartmentPassage`, `DoorShot`, `DoorTransition{Root,Timeline,Direction}` | Current |
 | Session state / checkpoint | Latest scene-entry RAM snapshot; pause restores progress/world. New Game/exit clears; no disk save. | `GameSessionState`, `SessionCheckpointService`, `CheckpointWorldState` | Current |
 | Bar drink service | Menu/repeat/receipt;beer/wine three portions,full wine;guest FIFO/look/nod. | `BarDrink*`, `BarRepeatGesture`, `BarBartenderServiceQueue` | Current |
 | Intoxication and hangover | Sway, falls, poppy, ringing, shared HP, −5 HP/spasm until sip. | `AlcoholBlackout`, `BlackoutHearing`, `HangoverState`, `IntoxicationStatusController` | Current |
@@ -215,13 +215,14 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Bar interior and exterior | Fitted counter, taps, booths. Worn WC, shared door, exclusive access and broken mirror. | `BarInteriorLayout*`, `BarWashroom*`, `InteriorHingedDoorInteraction` | Current |
 | Player home interior | 12×8×2.9m. Sofa, TV, armchair, kitchen, locked room, balcony. | `HomeInteriorModelLibrary`, `HomeDiningSeatPlan`, `HomeViewingCorner` | Current |
 | Apartment calendar appearance | Dressing/light 1–7 at entry. Sleep 7, F9 live. | `HomeApartmentDressing`, `HomeApartmentDay{Rules,Controller}` | Current |
-| Player-home stairwell | Three puzzles/pickup shots/equip;crowbar wakes crowd after return.Safe room3/retry. | `StairwellLabyrinth*`, `StairwellPickup*`, `StairwellEncounter*` | Current |
+| Ordinary stairwell | Shoulder view. Locked grille. | `StairwellLayoutPlanner`, `PlayerCameraFollow.Stairwell` | Current |
+| After sleep | Puzzle pickups, crowbar wakes crowd. Safe room 3/retry. | `StairwellLabyrinth*`, `StairwellPickup*`, `StairwellEncounter*` | Current |
 | City facade presentation | Ground contact blanks prototype bays. Clipped Home boxes use legacy 4×4. | `CityGroundSurfaceSystem`, `CityBuildingWindowSlotAppearance` | Current |
 | City windows | Fixed/timed panes, wall wash, local shadow cache. | `CityWindow{Appearance,Lighting,ShadowCache}`, `CityBuildingWindowSlotAppearance` | Current |
-| Stairwell surface presentation | Shared maps and property blocks give timber rail caps and painted supports distinct contact wear. | `StairwellSurfaceAppearance`, `StairwellRailFinish`, `SurfaceAppearanceCore` | Current |
+| Stairwell finishes | Shared maps and rail contact wear. | `StairwellSurfaceAppearance`, `StairwellRailFinish`, `SurfaceAppearanceCore` | Current |
 | Exterior ground response | Indexed MPBs share response maps/road masks/snow edges; ridge haze retained. | `GroundSurface{Appearance,Coordinates}`, `GroundSurfaceLit`, `*SurfaceAppearance` | Current |
 | Home/Stairwell surfaces | Original micro sheets/unique macro charts/shared variants; exact earlier-state restore. | `HomeSurfaceAppearance`, `HomeAuthoredVisualFactory`, `SurfaceDamageLibrary` | Current |
-| Stairwell cat | Ordinary talk/feed; statue: silent camera cut/hero hidden only close-up; quest stays. | `StairwellCat*`, `StairwellCatInteraction` | Current |
+| Stairwell cat | Seated Faust, no grin. Talk/feed. Stone close-up after sleep. | `StairwellCat*`, `StairwellCatInteraction` | Current |
 | Mailbox | Take bills to enter. | `HomeMailbox`, `HomeEntrance` | Current |
 | Home exterior context | Same-seed64m city around Home, rear included; no collision. Balcony gates residents/atmosphere. | `HomeExteriorContext{Plan,Planner}`, `HomeExteriorViewBuilder`, `CityHomeGroundWorldBuilder` | Current |
 | Player home atmosphere | Clock drives six local lights; Balcony borrows/restores City. | `HomeInteriorAtmosphere`, `HomeDayNightController` | Current |
@@ -233,7 +234,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Toilet flush return | One-second whirlpool and smooth return share two forward camera turns; water/audio restore on exit. | `HomeToiletFlushVortex`, `HomeToilet{BowelEffect,UnderwaterEffect}` | Current |
 | First-person toilet | Small option aims ballistic urine for `6 s` plus `2 s` shaking; wet marks persist across Home loads. | `HomeToilet{Interaction,FirstPersonView,AnatomyDynamics}`, `HomeUrine{Effect,Residue}` | Current |
 | Home bathroom mirror | Twin through doorway and in bath. Entrance meshes only from outside. | `HomeBathroomMirrorWorld`, `HomeBathroomMirror{OpeningBuilder,Resources}`, `HomeMirror{SubtreeClone,Plane}` | Current |
-| Home bathroom scenes | The shower hero exits fully offscreen before redressing; cleanup restores rig and input. | `HomeBathroomSceneInteraction`, `HomeShower{Interaction,CameraPath}`, `HomeTeethBrushingInteraction` | Current |
+| Home bathroom scenes | Cloth follows grip and body. Redress offscreen. Restore rig and input. | `HomeBathroomSceneInteraction`, `HomeShower{Interaction,CameraPath,CurtainCloth}`, `HomeTeethBrushingInteraction` | Current |
 | Interactive shower washing | Mouse look/centre aim; held LMB follows skin aim without release. E soap/Q exit; any region fills gauge. | `HomeShower{WashingInteraction,SoapPose,WashingProgress}` | Current |
 | Shower water presentation | Visible jets follow the tilted nozzle; residual drops and ripples share a tray landing point, with local sound. | `HomeShower{Interaction,TrayWater}`, `HomeSoundscape` | Current |
 | Bar patrons and bartender | WC retains guest/place/drink; shared-aisle collection has bounded contact retries and forward knees. | `BarCrowd*`, `BarWashroomSchedule`, `BarPatron*`, `BarAisleTraffic`, `BarBartender*` | Current |
@@ -263,7 +264,7 @@ map/travel -> AreaLoading -> destination Single (20%) -> staged composition (80%
 
 13 gameplay roots -> PlayerFactory -> Resources/Player/Player3DV2.prefab
   -> locomotion/balance/ragdoll/rise/contextual actions/inventory portrait
-interaction -> SceneTransitionService -> DoorTransition -> destination
+interaction -> SceneTransitionService -> DoorTransition or ApartmentPassage -> destination
   -> Bar: seated service; Supermarket: repeatable stock/shared receipt
   -> Stairwell: cat; Home: sleep/balcony/fridge/orbit/exterior slice
 results -> GameSessionState -> survive scene loads, not process exit

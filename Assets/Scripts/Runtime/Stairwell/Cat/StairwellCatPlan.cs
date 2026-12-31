@@ -38,15 +38,12 @@ namespace BarPromenade
                 throw new ArgumentNullException(nameof(stairwell));
             }
 
-            float perchX =
-                stairwell.MiddleLandingBounds.center.x - 1.70f;
-            float approachX =
-                stairwell.MiddleLandingBounds.center.x - 1.55f;
+            // Offset the perch from the ascending hero's silhouette.
+            float perchX = stairwell.LowerFlightBounds.center.x + .51f;
+            float approachX = perchX + .15f;
             float railZ =
                 stairwell.MiddleLandingBounds.yMax + 0.07f;
-            // The 3D cat's origin is its rail-contact point, not the
-            // old sprite pivot that floated above the rail top: the
-            // back rail tops out 1.16 m over the landing.
+            // The cap of the back rail is 1.16 m above the floor.
             Vector3 visual = new Vector3(
                 perchX,
                 stairwell.MiddleElevation + 1.16f,
@@ -56,8 +53,6 @@ namespace BarPromenade
                 stairwell.MiddleElevation +
                 PlayerFactory.GroundedRootOffset,
                 railZ - 0.54f);
-            // Compensates the 0.07 m visual-anchor drop so the world
-            // trigger volume stays where the sprite cat's was.
             Vector3 triggerCenter = new Vector3(
                 0f,
                 -0.48f,

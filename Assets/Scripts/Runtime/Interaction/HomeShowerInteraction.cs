@@ -1054,6 +1054,7 @@ namespace BarPromenade
         private HomeShowerFirstPersonView view;
         private HomeShowerCurtainPose curtainPose;
         private Transform curtain;
+        private HomeShowerCurtainCloth cloth;
         private Vector3 curtainRestScale;
         private Player3DAssetRegistry registry;
         private Player3DBathingAppearance lease;
@@ -1159,6 +1160,7 @@ namespace BarPromenade
             view = gameObject.AddComponent<HomeShowerFirstPersonView>();
             curtainPose = gameObject.AddComponent<HomeShowerCurtainPose>();
             curtain = room.Find("Home Bathroom Shower Curtain");
+            if (curtain && curtain.TryGetComponent(out cloth)) cloth.Bind(homeRoot, curtainPose);
             hotHandle = room.Find(HotHandleName);
             coldHandle = room.Find(ColdHandleName);
             InitializeWashing(room);
@@ -1745,6 +1747,7 @@ namespace BarPromenade
             {
                 curtainPose?.End();
                 if (curtain != null) curtain.localScale = curtainRestScale;
+                if (cloth) cloth.Restore();
             });
             RestoreStep("handle", () =>
             {

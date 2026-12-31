@@ -14,6 +14,14 @@ namespace BarPromenade
 
         public static Transform Build(Transform parent, StairwellLabyrinthPlan plan, List<Collider> stairColliders)
         {
+            Transform result = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, plan, stairColliders, door => result = door));
+            return result;
+        }
+
+        internal static System.Collections.IEnumerator BuildSteps(Transform parent, StairwellLabyrinthPlan plan,
+            List<Collider> stairColliders, Action<Transform> ready)
+        {
             if (template == null) template = Resources.Load<GameObject>(ResourcePath);
             if (manifest == null)
             {
@@ -34,8 +42,10 @@ namespace BarPromenade
             if (abyssShader == null) throw new InvalidOperationException("Missing stairwell abyss shader.");
             var abyss = new Material(abyssShader) { name = "Shared Stairwell Abyss", hideFlags = HideFlags.DontSave };
             var wear = new NightmareWear();
+            int index = 0;
             foreach (StairwellLabyrinthManifest.Part part in manifest.parts)
             {
+                if (index++ % 32 == 0) yield return new CompositionStep("labyrinth", .8f);
                 if (!byName.TryGetValue(part.name, out MeshRenderer renderer))
                     throw new InvalidOperationException("Labyrinth is missing " + part.name);
                 ValidateBounds(wrapper.transform, renderer, part);
@@ -81,7 +91,7 @@ namespace BarPromenade
                 Transform part = door.transform.Find(name);
                 if (part != null) part.localPosition += Vector3.up * handleLift;
             }
-            return door.transform;
+            ready(door.transform);
         }
 
         private static void BuildFootProbes(Transform root, StairwellLabyrinthPlan plan)

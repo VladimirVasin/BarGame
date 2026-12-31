@@ -85,7 +85,14 @@ namespace BarPromenade
             if (!plan.IsCorrupted)
                 ValidateDoorDock(plan.StreetLobbyBounds, plan.StreetDoorActionRoot, plan.StreetElevation);
             ValidateDoorDock(plan.ApartmentLandingBounds, plan.ApartmentDoorActionRoot, plan.ApartmentElevation);
-            ValidateUpperBlocker(plan);
+            if (!plan.IsCorrupted)
+            {
+                ValidateUpperBlocker(plan);
+                ValidateFlight(plan.ThirdFloorFlight, plan.UpperFlight.TopElevation, 6.4f);
+                if (plan.RoomHeight - plan.ThirdFloorFlight.TopElevation < 2.4f ||
+                    Mathf.Abs(plan.UpperBlockerBounds.max.z - plan.UpperFlight.Start.y) > .02f)
+                    throw new InvalidOperationException("The gate must precede a full third storey.");
+            }
             if (plan.IsCorrupted)
             {
                 ValidateConnection(plan.UpperFlightBounds, plan.UpperLandingBounds,

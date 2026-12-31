@@ -462,7 +462,7 @@
   shots. HomeBathroomPassage eases into the corner and turns out from the focused view.
   The mirror follows the lens and the zone follows the hero. Held keys keep
   their direction. Manual wake starts wide. Track the eyes through the rub.
-  BedExit pairs each palm push with the opposite leg reaching forward, then lowers each foot directly into its slipper. Household soles follow ankle axes. Wardrobe previews slippers locally, removes them for shoes or bathing and rolls back on cancel.
+  BedExit pairs each palm push with the opposite leg reaching forward, then lowers each foot directly into its slipper. Household soles follow ankle axes. HeroOutfit keeps slippers distinct from bare feet across doors. Cancel restores the outfit. Shoes and bathing hide the pair.
   Widen on rising. PlayerCameraFollow.Home
   clears the locked room and circles to his shoulder as play resumes. Dampen hand motion at rest.
   Keep the seated title frame still until E. Film chair and CRT at the window. Calendar decor,
@@ -4839,7 +4839,19 @@
   `GameTimeState.Advance` also returns the actually elapsed
   game minutes so `GameSessionState` advances clock and needs from one delta;
   any owner that sets `timeScale` to zero naturally freezes both.
-- **Accepted exception 2026-12-24, user — Separate classic door transition.**
+- **Accepted exception 2026-12-31, user — Apartment ↔ landing.** Both sides
+  replace the black insert, including after sleep. Stage the actual destination
+  on approach. Hold the closed grip until ready. Transfer that pose through
+  the sill frame into the destination rig, one active player and lens.
+  Keep the source entrance and light through the crossing, unload the rest,
+  move in to the shoulder on the press and step into the opening swing.
+  Keep the palm on the lever, around the latch edge and onto the reverse
+  lever. Use the motor path for alternating world footfalls. Turn the
+  shoulder view on an eased arc independent of the handle.
+  Seal out of view and restore local framing.
+  The walkup peephole belongs to the moving leaf, outside the fixed iron mesh.
+  Keep the original deteriorated landing without the walkup fitting.
+- **Accepted exception 2026-12-24, user — Other scene doors.**
   Grounded DoorUse commits at handle contact. Only the per-side DoorShot
   opens. Refusal recovers. Preload during 1.6s unscaled void, activate at black.
   Missing shot falls through. Direct exits sleep without camera, collision
@@ -5762,29 +5774,16 @@
   Bed clips use auto-clamped Bezier curves, staggered pelvis/spine/chest/head
   keys and real skinned-mesh validation. Wake retains its measured half-crouch,
   right boot, left boot and stand sequence; weight stays supported.
-- **Accepted — Separate vertical home stairwell:** `StairwellInterior`:
-  exterior↔apartment/8.6×9.6×6.25m/street-middle-apartment;
-  3ramps/48noncollider steps/radius-safe corridors overlap→`PlayerMotor`seams/
-  silhouette. Furniture/mesh/planks/sacks back standing-height upper blocker;
-  side-aware arrivals/docks;street exit→City home-return only. 3fixedshots/
-  vertical hysteresis-XZ overlaps;exposed suspended HDR tubes/halos/co-located
-  flicker/originalpost/bounded dust/ventilation-electrical-pipe audio/optional
-  `stairwell_theme`;post-sleep exception above.
-- **Accepted — Perched interactive stairwell cat (3D Cheshire trickster):**
-  Ordinary mode: one near-black 3D Cat on `Middle Landing Back Rail`, origin
-  `MiddleElevation + 1.16`; separate walkable interaction point/nonblocking perch.
-  `tools/build-stairwell-cat-3d-model.py`→`StairwellCatAssetSetup`: passive prefab
-  outside Resources, one addressable `StairwellCatProvider`. Pivot empties
-  chest/head/ears/tail, no armature; meshes keep pivot origins. Cached world-axis
-  rest deltas drive breathing/tail/ears/grooming; `StairwellCatHeadYawModel`
-  follows with65° clamp/hysteresis. Meshes face opposite model axes (FBX-Z/inner180°).
-  `ACC_Grin`/`StairwellCatGrin.shader`: arc-length UVx/feathered centre-out reveal,
-  `abs(u-0.5)>0.5*_GrinProgress`; appear.4s/vanish1.2s via `StairwellCatGrinTimeline`.
-  Head turns toward camera up to150° (MiddleFlight137°); renderer/fragment hidden
-  at0. No scheduler: `BeginGrin`/`EndGrin`/`SetGrinProgress` remain public through
-  `StairwellInteriorRoot.CatGrin`. `StairwellCatInteraction`/feeding API unchanged:
-  16-step6fps head-down dip/chew pairs with hero `CatFeed*` clips. Corrupted mode
-  uses the separately accepted passive sculpture, not this actor.
+- **Accepted exception 2026-12-31, user — ordinary Stairwell, story §2/6/8/15, art §7.**
+  Replace the debris boundary with a locked steel wicket before the third floor.
+  Two 1.6 m rises per storey, tread .30 m, rise .16 m. The return beyond the
+  grille is visual only. Keep door docks, handrail contacts and quest gates.
+  `tools/stairwell_residential.py` groups static finishes in the authored library.
+  Shoulder orbit follows the slope. The sleep branch retains its original
+  geometry, fixed shots, stone relief and open ascent to the labyrinth.
+  Use the seated `SphynxLap` Faust mesh without hat or grin at the window.
+  Head and tail pivots, breathing and left arm IK serve the same feeding action.
+  This casting applies to the live stairwell Cat only.
 - **Accepted — Same-scene third-floor Home balcony:** Window/glazed door/deck
   at4.7m; threshold shares `RoadWalkableArea`, rail safety collision retained.
   Home rebuilds seeded roads/lots/windows/lamps/signals, no collision/second
@@ -5934,7 +5933,7 @@
   Sober sprint adds up to 2.6°. During intoxication dolly zoom
   (2026-09-04) owns lens/arm. Collision contracts immediately/restores `.32 s`;
   Fullscreen modals fade cinematics;balance disables orbit input/keeps intoxication-fall motion.
-  Home/Stairwell/contextual:fixed;bus:seated bounds.
+  Home and ordinary Stairwell orbit. Contextual holds and seated bus bounds.
 - **Accepted — Runtime presentation:** City geometry, primitive colors and the
   shared interior are runtime-built. Hero, City pedestrians and stairwell cat
   load low-poly 3D prefabs; no world gameplay sprites/`BillboardSprite` remain.
@@ -6959,12 +6958,11 @@
   one hero model and no teleport or visibility fade. The story bible's mirror
   test still excludes a held view of his face or a separate reflection shot.
 - **Accepted architecture exception — 2026-09-07, explicit user-approved
-  shower staging correction:** This supersedes the art bible's former
-  immediate eye-level entry and stationary curtain. The hero first visibly
-  opens the entrance curtain opposite the tap wall, walks into the stall and
-  closes it behind him. A later explicit correction on the same day sends
-  the lens ahead: it flies from `E`, crosses the opening curtain and occupies
-  the future eye position before the hero enters and leans into place.
+  shower staging correction:** HomeShowerCurtainCloth pins both runs to the rail,
+  follows the gripping hand and resolves rig capsules before mirror sync.
+  The hero draws the front curtain opposite the tap wall. The lens flies
+  from `E` through the opening to his future eye position. He enters,
+  closes the curtain behind him and leans into place.
   `HomeShowerCameraPath` owns the bounded approach, curtain crossing and
   final arrival through two points immediately outside/inside the opening.
   The next user correction softens the flight's pacing: after the curtain

@@ -15,7 +15,6 @@ namespace BarPromenade
         private float amount, yaw;
         private bool positioned, closing, confirm, dragging;
         private int selected;
-        private bool originalSlippers;
         private HeroOutfit preview;
         private GUIStyle title, label, normal, highlighted;
         private static readonly string[] Slots = { "jacket", "shirt", "trousers", "boots" };
@@ -94,7 +93,6 @@ namespace BarPromenade
             cancelLabel = Text("cancel");
             rotateLabel = Text("rotate");
             for (int i = 0; i < Slots.Length; i++) slotLabels[i] = Text(Slots[i]);
-            originalSlippers = visual.HomeSlippersSelected;
             SetPreview(GameSessionState.Outfit);
         }
 
@@ -109,7 +107,7 @@ namespace BarPromenade
             items[3] = outfit.Boots;
             for (int i = 0; i < items.Length; i++)
             {
-                bool slippers = i == 3 && items[i] == null && visual.HomeSlippersSelected;
+                bool slippers = i == 3 && items[i] == null && preview.Slippers;
                 itemLabels[i] = "<   " + Text(items[i] ?? (slippers ? "slippers" : "empty")) + "   >";
             }
         }
@@ -125,7 +123,6 @@ namespace BarPromenade
 
         private void SetOriginal()
         {
-            if (visual) visual.HomeSlippersSelected = originalSlippers;
             if (clothes) clothes.RestoreSessionWhenAvailable();
         }
 
@@ -216,13 +213,10 @@ namespace BarPromenade
         {
             if (slot == 3)
             {
-                // House slippers share the footwear selector. Only street
-                // shoes are carried in the session outfit beyond this room.
                 int choices = GameSessionState.OwnsMartens ? 4 : 3;
-                int worn = items[3] == null ? (visual.HomeSlippersSelected ? 1 : 0)
+                int worn = items[3] == null ? (preview.Slippers ? 1 : 0)
                     : items[3] == HeroOutfit.Sneakers ? 2 : 3;
                 int nextFootwear = (worn + step + choices) % choices;
-                visual.HomeSlippersSelected = nextFootwear == 1;
                 items[3] = nextFootwear switch
                 {
                     2 => HeroOutfit.Sneakers,
@@ -230,7 +224,7 @@ namespace BarPromenade
                     _ => null
                 };
                 RetroAudio.Play(RetroSfxId.WardrobeBoot);
-                SetPreview(new HeroOutfit(items[0],items[1],items[2],items[3]));
+                SetPreview(new HeroOutfit(items[0], items[1], items[2], items[3], nextFootwear == 1));
                 return;
             }
             // Empty is one choice. The base garment is never offered as an item.
@@ -251,7 +245,7 @@ namespace BarPromenade
                 }
             if (count > 1)
                 RetroAudio.Play(slot == 2 ? RetroSfxId.WardrobeBelt : RetroSfxId.FittingCloth);
-            SetPreview(new HeroOutfit(items[0], items[1], items[2], items[3]));
+            SetPreview(new HeroOutfit(items[0], items[1], items[2], items[3], preview.Slippers));
         }
 
         private void Activate(int index)
@@ -261,7 +255,6 @@ namespace BarPromenade
             {
                 if (items[0] != null || items[1] != null || items[2] != null || items[3] != null)
                     RetroAudio.Play(RetroSfxId.FittingCloth);
-                visual.HomeSlippersSelected = false;
                 SetPreview(default);
             }
             else Close(index == 5);

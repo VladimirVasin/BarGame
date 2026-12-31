@@ -3828,36 +3828,135 @@ namespace BarPromenade.Tests.PlayMode
             finally { GameSessionState.BeginNewGame(); }
         }
 
+        [UnityTest, Explicit("Review real shoulder views and the locked landing before the sleep change.")]
+        [PrebuildSetup(typeof(StairwellAuthoredAssetsSetup))]
+        public IEnumerator StairwellWalkup()
+        {
+            GameSessionState.BeginNewGame();
+            try
+            {
+                GameSessionState.PrepareHomeArrival(HomeArrivalKind.DebugSleep);
+                GameSessionState.PrepareHomeArrival(HomeArrivalKind.Normal);
+                yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior, LoadSceneMode.Single);
+                yield return null;
+                var home = Object.FindAnyObjectByType<HomeInteriorRoot>();
+                Assert.That(((Player3DCharacterPresentation)home.Player.Visual).BareFeet, Is.False);
+                Assert.That(GameSessionState.Outfit.Slippers, Is.True);
+                var sides = new[] { "LeftSlipper", "RightSlipper" };
+                var homeParts = sides.SelectMany(side => home.Room.Find(side).GetComponentsInChildren<MeshFilter>())
+                    .ToDictionary(m => m.sharedMesh.name, m => (m.transform.localPosition, m.transform.localRotation, m.transform.localScale));
+                GameSessionState.PrepareStairwellArrival(StairwellArrivalKind.ApartmentDoor);
+                yield return SceneManager.LoadSceneAsync(SceneIds.StairwellInterior, LoadSceneMode.Single);
+                var room = Object.FindAnyObjectByType<StairwellInteriorRoot>();
+                Assert.That(room && room.IsInitialized, Is.True);
+                Assert.That(room.CameraFollow.FixedPoseActive, Is.False);
+                Assert.That(room.Cat.Anchors.IsFaust, Is.True);
+                Assert.That(room.Cat.Anchors.GrinRenderer, Is.Null);
+                Assert.That(room.World.Root.Find("Third Floor").GetComponent<Renderer>().bounds.max.y,
+                    Is.EqualTo(6.4f).Within(.002f));
+                var skin = Resources.Load<Texture2D>("NewYearSet/SphynxLap");
+                Assert.That(skin, Is.Not.Null);
+                foreach (var part in room.Cat.Anchors.Renderers)
+                    Assert.That(part.sharedMaterial.GetTexture("_BaseMap"), Is.SameAs(skin));
+                var hero = (Player3DCharacterPresentation)room.Player.Visual;
+                var pair = room.Player.GameObject.transform.Find("Worn Slippers");
+                Assert.That(pair && pair.gameObject.activeInHierarchy && !hero.BareFeet, Is.True);
+                foreach (string side in sides)
+                {
+                    var shoe = pair.Find(side);
+                    Assert.That(shoe.GetComponentsInChildren<Renderer>().Count(p => p.enabled), Is.EqualTo(3));
+                    foreach (var part in shoe.GetComponentsInChildren<MeshFilter>())
+                    {
+                        var atHome = homeParts[part.sharedMesh.name];
+                        Assert.That(Vector3.Distance(part.transform.localPosition, atHome.localPosition), Is.LessThan(.001f));
+                        Assert.That(Quaternion.Angle(part.transform.localRotation, atHome.localRotation), Is.LessThan(.1f));
+                        Assert.That(Vector3.Distance(part.transform.localScale, atHome.localScale), Is.LessThan(.001f));
+                    }
+                }
+                var follow = room.CameraFollow;
+                var motor = room.Player.Motor;
+                motor.SetInputEnabled(false);
+                foreach (var view in new (string name, Vector3 feet, float yaw, float pitch)[]
+                {
+                    ("entry", room.Layout.StreetSpawn, 0, 4),
+                    ("street", new Vector3(-.7f,.04f,-3.7f), 270, 5),
+                    ("mail", new Vector3(2.05f,.04f,-3.16f), 237, 7),
+                    ("ascent",new Vector3(-1.05f,.84f,-.8f),0,-5),
+                    ("faust",new Vector3(-.9f,1.64f,1.96f),0,9),
+                    ("faust-side",new Vector3(.38f,1.64f,1.85f),-49,11),
+                    ("turn",new Vector3(-.87f,1.64f,1.72f),110,6),
+                    ("second",new Vector3(1.05f,2.44f,-.8f),180,-5),
+                    ("flat",new Vector3(2.3f,3.24f,-3.58f),90,7),
+                    ("hall",room.Layout.ApartmentSpawn,270,8),
+                    ("gate",new Vector3(-1.19f,3.24f,-3.48f),0,-8),
+                    ("down",new Vector3(1.05f,3.24f,-2.85f),0,28)
+                })
+                {
+                    motor.Teleport(view.feet);
+                    room.Player.GameObject.transform.rotation = Quaternion.Euler(0,view.yaw,0);
+                    follow.Snap();
+                    follow.RotateYaw(Mathf.DeltaAngle(follow.WalkingYaw, view.yaw));
+                    follow.RotatePitch(view.pitch - follow.TargetOrbitPitch);
+                    follow.Snap();
+                    for (int i = 0; i < 6; ++i) yield return null;
+                    CaptureCurrentCamera(Camera.main, SceneIds.StairwellInterior, "walkup-" + view.name, 1104, 621);
+                }
+                void Detail(string name, Vector3 centre, Vector3 offset)
+                {
+                    Camera camera = Camera.main;
+                    camera.transform.SetPositionAndRotation(centre + offset, Quaternion.LookRotation(-offset));
+                    CaptureCurrentCamera(camera, SceneIds.StairwellInterior, "walkup-" + name, 960, 540);
+                }
+                Detail("skin", room.Cat.transform.position + Vector3.up * .196f, new(.08f,.085f,-.59f));
+                motor.Teleport(new Vector3(-.79f,1.64f,1.87f));
+                room.Player.GameObject.transform.rotation = Quaternion.identity;
+                for (int i = 0; i < 5; i++) yield return null;
+                // The coroutine resumes after the graph restores the legs, before
+                // LateUpdate plants the feet and positions the shoes for this frame.
+                hero.ReapplyLatePresentationPose();
+                foreach (var foot in hero.Registry.GetComponent<PlayerBootDeformation>().Bindings)
+                {
+                    var shoe = pair.Find(foot.Side == FootSide.Left ? "LeftSlipper" : "RightSlipper");
+                    var contact = shoe.InverseTransformPoint(foot.Foot.TransformPoint(foot.BallContactLocal));
+                    Assert.That(contact.y, Is.EqualTo(.021f).Within(.004f), "Foot on the insole");
+                    Assert.That(contact.z, Is.InRange(.035f, .080f), "Ball beneath strap");
+                }
+                Detail("shoes", pair.position + Vector3.up * .085f, new(.46f,.39f,.46f));
+                var wardrobe = hero.Registry.GetComponent<PlayerWardrobe>();
+                wardrobe.Wear(default);
+                yield return null;
+                Assert.That(hero.BareFeet && !pair.gameObject.activeSelf, Is.True);
+                wardrobe.Wear(HeroOutfit.Workwear);
+                yield return null;
+                Assert.That(!hero.BareFeet && !pair.gameObject.activeSelf, Is.True);
+                wardrobe.Wear(GameSessionState.Outfit);
+                yield return null;
+                Assert.That(!hero.BareFeet && pair.gameObject.activeSelf, Is.True);
+                GameSessionState.CommitHomeSleepAppearance();
+                GameSessionState.PrepareStairwellArrival(StairwellArrivalKind.ApartmentDoor);
+                yield return SceneManager.LoadSceneAsync(SceneIds.StairwellInterior, LoadSceneMode.Single);
+                room = Object.FindAnyObjectByType<StairwellInteriorRoot>();
+                Assert.That(room.Layout.IsCorrupted && room.FixedCamera && room.World.UpperBlocker == null, Is.True);
+                yield return null;
+                CaptureCurrentCamera(Camera.main, SceneIds.StairwellInterior, "walkup-after-sleep", 1104, 621);
+            }
+            finally { GameSessionState.BeginNewGame(); }
+        }
+
         private static Shot[] StairwellAuthoredShots(StairwellInteriorRoot stairwell)
         {
-            Assert.That(stairwell, Is.Not.Null);
             var shots = new List<Shot>();
-            // Authored gameplay poses live inside the shell. Hero-relative
-            // generic shots could photograph a wall or the outside of the box.
-            foreach (StairwellCameraShot pose in StairwellFixedCameraController.CreateDefaultShots(stairwell.Layout))
-                shots.Add(Shot.At("0" + (shots.Count + 1) + "-gameplay-" + pose.Kind,
-                    stairwell.transform.TransformPoint(pose.Position),
-                    stairwell.transform.TransformPoint(pose.Position + pose.Rotation * Vector3.forward * 4f),
-                    pose.FieldOfView, delayFrames: 4));
             Transform room = stairwell.World.Root;
-            shots.Add(Shot.At("04-cat-perch-and-rail",
-                room.TransformPoint(new Vector3(-3.55f, 3.60f, 3.75f)),
-                stairwell.Cat.Renderer.bounds.center, 54f, delayFrames: 4));
-            shots.Add(Shot.At("05-apartment-door-and-reveal",
-                room.TransformPoint(new Vector3(1.9f, 4.7f, -4.0f)),
-                room.TransformPoint(new Vector3(4.1f, 4.4f, -3.72f)), 55f, delayFrames: 4));
-            shots.Add(Shot.At("06-upper-debris-and-fixture",
-                room.TransformPoint(new Vector3(.5f, 5.1f, -3.65f)),
-                room.TransformPoint(stairwell.Layout.UpperBlockerBounds.center), 62f, delayFrames: 4));
-            shots.Add(Shot.At("07-ground-service-and-grille",
-                room.TransformPoint(new Vector3(.1f, 1.8f, -.7f)),
-                room.TransformPoint(new Vector3(-1.6f, 1.1f, -3.2f)), 68f, delayFrames: 4));
-            shots.Add(Shot.At("08-street-door-handle",
-                room.TransformPoint(new Vector3(-2.5f, 1.65f, -3.9f)),
-                stairwell.World.StreetDoor.Find("Street Door Hardware").GetComponent<MeshRenderer>().bounds.center, 56f, delayFrames: 4));
-            shots.Add(Shot.At("09-cabinet-pull",
-                room.TransformPoint(new Vector3(2.65f, 1.6f, .3f)),
-                room.TransformPoint(new Vector3(4.05f, 1.16f, -.35f)), 56f, delayFrames: 4));
+            void Add(string label, Vector3 source, Vector3 target, float lens = 62f) =>
+                shots.Add(Shot.At(label,room.TransformPoint(source),room.TransformPoint(target),lens,delayFrames:4));
+            Add("01-entry",new(-1.22f,1.65f,-4.18f),new(-1.05f,2f,.4f));
+            Add("02-window",new(-.52f,2.97f,.2f),new(0,3f,2.72f));
+            Add("03-hall",new(3.49f,4.78f,-3.84f),new(-1f,4.56f,-2.98f));
+            Add("04-faust",new(-.51f,3.07f,1.78f),stairwell.CatPlan.VisualLocalPosition+Vector3.up*.19f,48f);
+            Add("05-home",new(1.96f,4.7f,-3.58f),new(4.1f,4.4f,-3.72f));
+            Add("06-closed-gate",new(-1f,4.74f,-4.4f),new(-.94f,4.76f,-2.36f));
+            Add("07-return-flight",new(-1.27f,5.3f,-1f),new(1.05f,6.05f,-1.72f));
+            Add("08-mail",new(1.81f,1.68f,-2.5f),new(.9f,1.27f,-4.45f));
             return shots.ToArray();
         }
 

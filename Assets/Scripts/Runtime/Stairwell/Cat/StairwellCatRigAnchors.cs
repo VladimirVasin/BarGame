@@ -43,12 +43,8 @@ namespace BarPromenade
     }
 
     /// <summary>
-    /// Serialized editor-built bindings of the stairwell cat prefab:
-    /// the pivot empties the procedural pose drives, the muzzle
-    /// anchor, the grin renderer and the per-renderer manifest
-    /// colors. Asset metadata only - it drives nothing itself; the
-    /// actor adopts the meshes under the pivots and articulates them
-    /// (the wheelchair mechanism pattern).
+    /// Exposes the same contact points for the seated Faust model and
+    /// the original articulated Cheshire prefab.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class StairwellCatRigAnchors : MonoBehaviour
@@ -59,6 +55,7 @@ namespace BarPromenade
         public const string EarRightPivotName = "PIVOT_Ear.R";
         public const string MuzzleAnchorName = "ANCHOR_Muzzle";
         public const string GrinRendererName = "ACC_Grin";
+        public const string FaustDesignId = "faust_seated";
         public const int TailPivotCount = 3;
 
         public static readonly string[] TailPivotNames =
@@ -123,21 +120,45 @@ namespace BarPromenade
         public string SourceGeneratorVersion => sourceGeneratorVersion;
         public string DesignId => designId;
         public string BuildSignature => buildSignature;
+        public bool IsFaust => designId == FaustDesignId;
 
         public bool IsBound =>
             modelRoot != null &&
             chestPivot != null &&
             headPivot != null &&
-            earLeftPivot != null &&
-            earRightPivot != null &&
             muzzleAnchor != null &&
-            grinRenderer != null &&
             bodyRenderer != null &&
             tailPivots != null &&
-            tailPivots.Length == TailPivotCount &&
-            tailPivots[0] != null &&
-            tailPivots[1] != null &&
-            tailPivots[2] != null;
+            (IsFaust
+                ? tailPivots.Length == 1 && tailPivots[0] != null && grinRenderer == null
+                : earLeftPivot != null && earRightPivot != null && grinRenderer != null &&
+                  tailPivots.Length == TailPivotCount && tailPivots[0] != null &&
+                  tailPivots[1] != null && tailPivots[2] != null);
+
+        private NewYearArt faustArt;
+
+        internal Transform CreateSeatedFaust()
+        {
+            faustArt = new NewYearArt();
+            return faustArt.Faust(transform, dancing: false);
+        }
+
+        private void OnDestroy() => faustArt?.Dispose();
+
+        internal void ConfigureFaust(Renderer[] parts, Transform body, Transform head, Transform tail)
+        {
+            designId = FaustDesignId;
+            modelRoot = transform;
+            renderers = parts;
+            chestPivot = body;
+            headPivot = head;
+            tailPivots = new[] { tail };
+            bodyRenderer = body.GetComponentInChildren<Renderer>(true);
+            // Mouth seam at (0,221,127) mm relative to the neck at (0,215,52).
+            muzzleAnchor = new GameObject(MuzzleAnchorName).transform;
+            muzzleAnchor.SetParent(head, false);
+            muzzleAnchor.localPosition = new Vector3(0, .006f, .075f);
+        }
 
         public void Configure(
             Transform configuredModelRoot,
@@ -187,6 +208,7 @@ namespace BarPromenade
         /// </summary>
         public void ApplyBaseColors()
         {
+            if (rendererBindings.Length == 0) return;
             MaterialPropertyBlock properties =
                 new MaterialPropertyBlock();
             for (int index = 0;

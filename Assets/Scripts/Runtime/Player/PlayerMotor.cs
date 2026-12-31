@@ -32,6 +32,14 @@ namespace BarPromenade
 
         private CharacterController controller;
         private IWalkableArea walkableArea;
+
+        // Temporarily bridge the separately authored walkable rectangles at a shared sill.
+        internal IWalkableArea ExchangeWalkableArea(IWalkableArea area)
+        {
+            var previous = walkableArea;
+            walkableArea = area;
+            return previous;
+        }
         private IPlayerFootstepSurface footstepSurface;
         private IPlayerMotionPresentation presentation;
         internal readonly PlayerPedestrianContact Passing = new();
@@ -652,6 +660,27 @@ namespace BarPromenade
             Vector3 desired =
                 current + (toTarget / distance) * step;
             desired.y = current.y;
+            MoveInteractionStep(desired, deltaTime, walkBackward);
+        }
+
+        // A hand on a swinging door steers the shoulders independently of the
+        // feet. Keep the ordinary swept step, including lateral and reverse gait.
+        internal void StepWithDoor(Vector3 target, Quaternion facing, float deltaTime)
+        {
+            ValidateInteractionPose(target, facing, deltaTime);
+            if (deltaTime <= 0f) return;
+            ClearExternalPush();
+            interactionPoseMoveActive = true;
+            float turn = Mathf.DeltaAngle(transform.eulerAngles.y, facing.eulerAngles.y);
+            transform.rotation = facing;
+            target.y = transform.position.y;
+            Vector3 next = Vector3.MoveTowards(transform.position, target, MoveSpeed * deltaTime);
+            MoveInteractionStep(next, deltaTime, false, turn / (150f * deltaTime));
+        }
+
+        private void MoveInteractionStep(Vector3 desired, float deltaTime, bool walkBackward, float? doorTurn = null)
+        {
+            Vector3 current = transform.position;
             Vector3 constrained = walkableArea == null
                 ? desired
                 : walkableArea.Constrain(
@@ -676,12 +705,12 @@ namespace BarPromenade
                 ? displacement / deltaTime
                 : Vector3.zero;
             momentumVelocity = PlanarVelocity;
-            // A guided backstep uses the same signed motion and WalkBack
-            // gait as manual reverse movement, while keeping its constrained path.
-            presentation?.SetMotion(new PlayerMotionSample(
-                PlanarVelocity,
-                walkBackward ? -PlanarVelocity.magnitude : PlanarVelocity.magnitude,
-                0f, snowBlend: SnowBlend));
+            float speed = walkBackward ? -PlanarVelocity.magnitude : PlanarVelocity.magnitude;
+            presentation?.SetMotion(doorTurn.HasValue
+                ? new PlayerMotionSample(PlanarVelocity, Vector3.Dot(transform.forward, PlanarVelocity),
+                    doorTurn.Value, signedSideSpeed: Vector3.Dot(transform.right, PlanarVelocity),
+                    targetRelative: true, snowBlend: SnowBlend)
+                : new PlayerMotionSample(PlanarVelocity, speed, 0f, snowBlend: SnowBlend));
             UpdateFootsteps(
                 displacement,
                 allowWhenInputDisabled: true);
@@ -705,7 +734,7 @@ namespace BarPromenade
             }
 
             bool isTransitioning =
-                SceneTransitionService.IsTransitioning;
+                SceneTransitionService.IsTransitioning && !SceneTransitionService.Guides(this);
             if (isTransitioning)
             {
                 ResetInteractionPoseMove();
@@ -715,6 +744,9 @@ namespace BarPromenade
             else if (interactionPoseMoveActive)
             {
                 UpdateVerticalMotion();
+                // The apartment coroutine supplies the step after Update. Keep it
+                // until the character graph has sampled it on the next Update.
+                if (SceneTransitionService.Guides(this)) return;
                 PlanarVelocity = Vector3.zero;
                 presentation?.SetMotion(StationaryMotion);
                 return;

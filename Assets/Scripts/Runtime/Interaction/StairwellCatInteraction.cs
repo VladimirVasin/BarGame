@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    [DefaultExecutionOrder(10)]
+    [DefaultExecutionOrder(260)] // After the positioned clip's pelvis correction.
     [DisallowMultipleComponent]
     public sealed class StairwellCatInteraction :
         MonoBehaviour,
@@ -41,6 +41,8 @@ namespace BarPromenade
         private bool exitRequested;
         private bool exitPhaseObserved;
         private Transform feedingCanProp;
+        private Transform offerShoulder, offerElbow, offerWrist;
+        private Vector3 offerBase;
 
         public string PromptKey => DefaultPromptKey;
         public Vector3 InteractionPosition =>
@@ -504,6 +506,27 @@ namespace BarPromenade
                     "the serialized left grip anchor.");
             }
 
+            if (cat.Anchors.IsFaust)
+            {
+                Transform Bone(Player3DAnatomicalPart part) =>
+                    visual.Registry.TryGetPart(part, out var binding) && binding.Bone
+                        ? binding.Bone
+                        : throw new InvalidOperationException($"Missing feeding arm bone {part}.");
+                offerShoulder = Bone(Player3DAnatomicalPart.LeftUpperArm);
+                offerElbow = Bone(Player3DAnatomicalPart.LeftForearm);
+                offerWrist = Bone(Player3DAnatomicalPart.LeftHand);
+
+                // Faust's neck is lower than the original CatFeed offer.
+                // Keep the tin steady through the dip and chewing frames.
+                // The food sits 84 mm above its bottom. The lid peels away
+                // from the face and the near edge just clears the chest.
+                var rig = cat.Anchors;
+                Vector3 dippedMuzzle = rig.HeadPivot.localPosition +
+                    Quaternion.Euler(StairwellCatPoseRules.FeedingPitchDegrees, 0, 0) *
+                    rig.MuzzleAnchor.localPosition;
+                offerBase = dippedMuzzle + new Vector3(0f, -.084f, .03f);
+            }
+
             feedingCanProp = InventoryItemModelFactory.BuildWorldModel(
                 InventoryItemId.OpenStewCan,
                 grip,
@@ -513,6 +536,26 @@ namespace BarPromenade
             feedingCanProp.localRotation = Quaternion.identity;
             feedingCanProp.localScale = InverseScale(grip.lossyScale);
             feedingCanProp.gameObject.SetActive(false);
+        }
+
+        private void LateUpdate()
+        {
+            if (!ownsExecution || !feedingCanProp || !offerWrist || !feedingCanProp.gameObject.activeSelf)
+                return;
+            float t = animatedInteraction.ClipProgress;
+            float weight = animatedInteraction.Phase switch
+            {
+                PlayerAnimatedInteractionPhase.Entering => Mathf.InverseLerp(.34f, .85f, t),
+                PlayerAnimatedInteractionPhase.Looping => 1f,
+                PlayerAnimatedInteractionPhase.Exiting => Mathf.InverseLerp(.46f, 0f, t),
+                _ => 0f
+            };
+            var seat = cat.Anchors.ModelRoot;
+            var wrist = offerWrist.position + seat.TransformPoint(offerBase) - feedingCanProp.position;
+            weight = Mathf.SmoothStep(0f, 1f, weight);
+            LimbTwoBoneIk.Solve(offerShoulder, offerElbow, offerWrist, wrist, offerWrist.rotation,
+                offerElbow.position, weight, LimbTwoBoneIk.DefaultReachFraction, true);
+            feedingCanProp.rotation = Quaternion.Slerp(feedingCanProp.parent.rotation, seat.rotation, weight);
         }
 
         private static Vector3 InverseScale(Vector3 scale)

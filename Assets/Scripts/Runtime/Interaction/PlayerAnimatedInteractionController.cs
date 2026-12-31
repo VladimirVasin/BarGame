@@ -1157,7 +1157,7 @@ namespace BarPromenade
 
         private void Update()
         {
-            if (SceneTransitionService.IsTransitioning && IsActive)
+            if (SceneTransitionService.IsTransitioning && !SceneTransitionService.Guides(player.Motor) && IsActive)
             {
                 CompleteInteraction();
                 return;
@@ -1172,7 +1172,7 @@ namespace BarPromenade
                 return;
             }
 
-            if (SceneTransitionService.IsTransitioning)
+            if (SceneTransitionService.IsTransitioning && !SceneTransitionService.Guides(player.Motor))
             {
                 CompleteInteraction();
                 return;

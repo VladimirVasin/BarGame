@@ -49,13 +49,6 @@ namespace BarPromenade
         public StairwellCatActor Cat { get; private set; }
         public NarrativeInteraction CatReliefInspection { get; private set; }
 
-        /// <summary>The Cheshire grin's public trigger API, for the
-        /// future trickster script to drive.</summary>
-        public StairwellCatGrinController CatGrin
-        {
-            get;
-            private set;
-        }
         public StairwellCatInteraction CatInteraction
         {
             get;
@@ -90,10 +83,19 @@ namespace BarPromenade
             GameAudioMixer.ApplyProfile(GameAudioProfile.Stairwell);
             Arrival = GameSessionState.ConsumeStairwellArrival();
             if (Layout.IsCorrupted) Arrival = StairwellArrivalKind.ApartmentDoor;
-            LocationArrival.EnterInterior(Player, Layout.GetSpawn(Arrival), RuntimeSceneSetup.EnsureStairwellInterior(),
-                IntoxicationStatus, IntoxicationHud);
-            FixedCamera.RefreshSelection(true);
+            LocationArrival.PlacePlayer(Player, Layout.GetSpawn(Arrival), ArrivalRotation);
+            CameraFollow.Initialize(RuntimeSceneSetup.EnsureStairwellInterior(),
+                Player.GameObject.transform, true, stairwell: this);
+            IntoxicationStatus.Initialize(Player, CameraFollow, IntoxicationHud);
+            if (FixedCamera) FixedCamera.RefreshSelection(true);
         }
+
+        // Step away from the apartment door facing across the landing. The street
+        // entrance and the broken landing retain their original forward heading.
+        private Quaternion ArrivalRotation =>
+            !Layout.IsCorrupted && Arrival == StairwellArrivalKind.ApartmentDoor
+                ? Quaternion.LookRotation(Vector3.left)
+                : Quaternion.identity;
 
         private void Awake()
         {
@@ -118,10 +120,11 @@ namespace BarPromenade
             Audio = RetroAudioService.EnsureInstalled();
             GameLogPhases.Report("stairwell", "runtime_setup", phaseTimer);
             phaseTimer.Restart();
-            Layout = StairwellLayoutPlanner.Generate(GameSessionState.HomeSleepAppearanceActive);
+            var prepared = SceneTransitionService.PreparedPassage;
+            Layout = prepared?.Layout ?? StairwellLayoutPlanner.Generate(GameSessionState.HomeSleepAppearanceActive);
             GameLogPhases.Report("stairwell", "layout", phaseTimer);
             phaseTimer.Restart();
-            World = StairwellWorldBuilder.Build(transform, Layout);
+            World = prepared?.TakeWorld(transform) ?? StairwellWorldBuilder.Build(transform, Layout);
             GameLogPhases.Report("stairwell", "world_build", phaseTimer);
             phaseTimer.Restart();
 
@@ -188,22 +191,17 @@ namespace BarPromenade
                         .AddComponent<PlayerCameraFollow>();
             }
 
-            CameraFollow.Initialize(
-                camera,
-                Player.GameObject.transform,
-                true);
-            GameObject fixedCameraObject =
-                new GameObject("Stairwell Fixed Camera");
-            fixedCameraObject.transform.SetParent(transform, false);
-            FixedCamera =
-                fixedCameraObject.AddComponent<
-                    StairwellFixedCameraController>();
-            FixedCamera.Initialize(
-                CameraFollow,
-                Player.GameObject.transform,
-                StairwellFixedCameraController
-                    .CreateDefaultShots(Layout));
-            if (Layout.IsCorrupted) FixedCamera.ConfigureLabyrinth(World.Root, Layout.Labyrinth);
+            Player.GameObject.transform.rotation = ArrivalRotation;
+            CameraFollow.Initialize(camera, Player.GameObject.transform, true, stairwell: this);
+            if (Layout.IsCorrupted)
+            {
+                var fixedCameraObject = new GameObject("Stairwell Fixed Camera");
+                fixedCameraObject.transform.SetParent(transform, false);
+                FixedCamera = fixedCameraObject.AddComponent<StairwellFixedCameraController>();
+                FixedCamera.Initialize(CameraFollow, Player.GameObject.transform,
+                    StairwellFixedCameraController.CreateDefaultShots(Layout));
+                FixedCamera.ConfigureLabyrinth(World.Root, Layout.Labyrinth);
+            }
             AnimatedInteraction =
                 Player.GameObject.GetComponent<
                     PlayerAnimatedInteractionController>();
@@ -327,15 +325,11 @@ namespace BarPromenade
             StairwellCatRigAnchors catAnchors =
                 StairwellCatFactory.CreateVisual(
                     catObject.transform);
-            CatGrin = catObject.AddComponent<
-                StairwellCatGrinController>();
-            CatGrin.Initialize(catAnchors.GrinRenderer);
             Cat = catObject.AddComponent<StairwellCatActor>();
             Cat.Initialize(
                 camera,
                 Player.GameObject.transform,
-                catAnchors,
-                CatGrin);
+                catAnchors);
             CatInteraction =
                 catObject.AddComponent<
                     StairwellCatInteraction>();

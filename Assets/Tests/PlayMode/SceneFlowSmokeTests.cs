@@ -1789,18 +1789,9 @@ namespace BarPromenade.Tests.PlayMode
             enteringStairwell.ApartmentEntrance.Interact(
                 enteringStairwell.Player.Interactor);
 
-            DoorTransitionRoot apartmentDoor = null;
-            yield return WaitForLoadedRoot<DoorTransitionRoot>(
-                SceneIds.DoorTransition,
-                DoorTransitionRootName,
-                root => apartmentDoor = root);
-            yield return WaitUntil(
-                () => apartmentDoor.IsInitialized,
-                "Apartment entry door did not initialize.");
-            Assert.That(
-                apartmentDoor.Direction,
-                Is.EqualTo(
-                    DoorTransitionDirection.EnterApartment));
+            Assert.That(SceneTransitionService.IsTransitioning, Is.True);
+            yield return WaitUntil(() => !SceneTransitionService.IsTransitioning, "Apartment entry did not finish.");
+            Assert.That(SceneManager.GetSceneByName(SceneIds.DoorTransition).isLoaded, Is.False);
 
             HomeInteriorRoot home = null;
             yield return WaitForLoadedRoot<HomeInteriorRoot>(
@@ -1906,18 +1897,10 @@ namespace BarPromenade.Tests.PlayMode
             PlacePlayerAtDoor(home.Player, home.Exit);
             home.Exit.Interact(home.Player.Interactor);
 
-            DoorTransitionRoot exitingDoor = null;
-            yield return WaitForLoadedRoot<DoorTransitionRoot>(
-                SceneIds.DoorTransition,
-                DoorTransitionRootName,
-                root => exitingDoor = root);
-            yield return WaitUntil(
-                () => exitingDoor.IsInitialized,
-                "Home exit door did not initialize.");
-            Assert.That(
-                exitingDoor.Direction,
-                Is.EqualTo(
-                    DoorTransitionDirection.ExitApartment));
+            Assert.That(SceneTransitionService.IsTransitioning, Is.True);
+            yield return WaitUntil(() => !SceneTransitionService.IsTransitioning,
+                "Apartment passage did not complete.");
+            Assert.That(SceneManager.GetSceneByName(SceneIds.DoorTransition).isLoaded, Is.False);
             Assert.That(
                 GameSessionState.ReturnKind,
                 Is.EqualTo(CityReturnKind.None));
@@ -1935,13 +1918,10 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 exitingStairwell.Arrival,
                 Is.EqualTo(StairwellArrivalKind.ApartmentDoor));
-            // The spawn stands the hero 0.14 m over the landing and the
-            // first physics frame settles him onto it, his 0.04 m of skin
-            // above the floor; behind a door there have been such frames.
             Vector3 arrived = exitingStairwell.Player.GameObject
                 .transform.position;
             Vector3 apartmentSpawn =
-                exitingStairwell.Layout.ApartmentSpawn;
+                exitingStairwell.Layout.PassageExit;
             Assert.That(
                 Vector2.Distance(
                     new Vector2(arrived.x, arrived.z),
@@ -2752,6 +2732,156 @@ namespace BarPromenade.Tests.PlayMode
             return false;
         }
 
+        [UnityTest]
+        [PrebuildSetup(typeof(StairwellAuthoredAssetsSetup))]
+        public IEnumerator ApartmentPassage_OpensOntoLiveLanding()
+        {
+            bool capture = Environment.GetEnvironmentVariable("BP_APARTMENT_FRAMES") == "1";
+            float savedDelta = Time.captureDeltaTime;
+            try
+            {
+                if (capture) Assert.That(AudioListener.volume, Is.Zero);
+                Time.captureDeltaTime = 1f / 30f;
+                yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior);
+                float worstGrip = 0f, worstDrift = 0f, fastestPan = 0f, closestFeet = float.PositiveInfinity;
+                for (int trip = 0; trip < 6; ++trip)
+                {
+                    bool inward = trip % 2 == 1;
+                    if (trip == 4) GameSessionState.CommitHomeSleepAppearance();
+                    HomeInteriorRoot home = UnityEngine.Object.FindAnyObjectByType<HomeInteriorRoot>();
+                    StairwellInteriorRoot stairs = UnityEngine.Object.FindAnyObjectByType<StairwellInteriorRoot>();
+                    var actor = inward ? stairs.Player : home.Player;
+                    Component target = inward ? stairs.ApartmentEntrance : home.Exit;
+                    PlacePlayerAtDoor(actor, target);
+                    (inward ? stairs.CameraFollow : home.CameraFollow).Snap();
+                    yield return null;
+                    long startBytes = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong();
+                    long peakBytes = startBytes;
+                    float started = Time.realtimeSinceStartup, frame = started, longest = 0;
+                    ((IInteractable)target).Interact(actor.Interactor);
+                    Assert.That(SceneTransitionService.IsTransitioning, Is.True, $"trip {trip}");
+                    var shot = UnityEngine.Object.FindAnyObjectByType<ApartmentPassage>();
+                    Assert.That(shot, Is.Not.Null);
+                    int phase = 0;
+                    PlayerMotor crossing = null;
+                    ApartmentStrideProbe stride = null;
+                    float lastSwing = 0f, openingTravel = 0f, closingTravel = 0f;
+                    Vector3 previousRoot = default;
+                    float gripDistance = 0f;
+                    Vector3 closedEye = default;
+                    while (SceneTransitionService.IsTransitioning)
+                    {
+                        yield return null;
+                        float now = Time.realtimeSinceStartup;
+                        longest = Mathf.Max(longest, now - frame);
+                        frame = now;
+                        peakBytes = Math.Max(peakBytes, UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong());
+                        Assert.That(now - started, Is.LessThan(30f), $"trip {trip} phase {phase}");
+                        Assert.That(SceneManager.GetSceneByName(SceneIds.DoorTransition).isLoaded, Is.False);
+                        if (!shot || !shot.Joined || !SceneTransitionService.IsTransitioning) continue;
+                        Camera camera = Camera.main;
+                        if (phase == 0)
+                        {
+                            crossing = UnityEngine.Object.FindAnyObjectByType<PlayerMotor>();
+                            stride = crossing.gameObject.AddComponent<ApartmentStrideProbe>();
+                            stride.Shot = shot;
+                            stride.View = camera.transform;
+                        }
+                        Vector3 boom = camera.transform.position - crossing.transform.position;
+                        float distance = new Vector2(boom.x, boom.z).magnitude;
+                        if (phase == 0) gripDistance = distance;
+                        float travel = phase == 0 ? 0f : Vector3.Distance(previousRoot, crossing.transform.position);
+                        previousRoot = crossing.transform.position;
+                        if (shot.Swing > 0f)
+                        {
+                            Assert.That(shot.ContactWeight, Is.EqualTo(1f), $"Released before latch, trip {trip}");
+                            if (shot.GripError > worstGrip)
+                            {
+                                worstGrip = shot.GripError;
+                                if (capture) Debug.Log($"Apartment grip {worstGrip:F4} trip {trip} close {shot.Closing} swing {shot.Swing:F3}");
+                            }
+                        }
+                        if (shot.Swing > lastSwing) openingTravel += travel;
+                        if (shot.Swing < lastSwing) closingTravel += travel;
+                        lastSwing = shot.Swing;
+                        if (shot.Through > .2f && shot.Through < .75f)
+                        {
+                            Assert.That(distance, Is.InRange(.55f, 1.03f), $"shoulder trip {trip}");
+                            Assert.That(distance, Is.LessThan(gripDistance - .15f), $"push in trip {trip}");
+                            Assert.That(boom.y, Is.InRange(1.45f, 1.72f));
+                        }
+                        if (!(phase == 0 || phase == 1 && shot.Swing > .35f ||
+                            phase == 2 && shot.Swing > .80f || phase == 3 && shot.Through > .77f ||
+                            phase == 4 && shot.Closing || phase == 5 && shot.Swing < .7f ||
+                            phase == 6 && shot.Swing < .36f || phase == 7 && shot.Swing == 0f ||
+                            phase == 8 && shot.ContactWeight == 0f)) continue;
+                        Assert.That(UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude),
+                            Has.Length.EqualTo(1));
+                        Assert.That(UnityEngine.Object.FindObjectsByType<PlayerMotor>(FindObjectsInactive.Exclude),
+                            Has.Length.EqualTo(1));
+                        if (inward && trip < 4)
+                        {
+                            Transform leaf = shot.MovingLeaf;
+                            Transform peephole = leaf.Find("Apartment Door Peephole");
+                            Assert.That(peephole && peephole.gameObject.activeInHierarchy, Is.True);
+                            Vector3 mount = leaf.position + leaf.rotation * new Vector3(-.073f, .40f, 0);
+                            Assert.That(Vector3.Distance(peephole.position, mount), Is.LessThan(.001f));
+                            if (phase == 0) closedEye = peephole.position;
+                            if (phase == 2)
+                                Assert.That(Vector3.Distance(peephole.position, closedEye), Is.GreaterThan(.65f));
+                        }
+                        if (capture && trip / 2 != 1)
+                        {
+                            shot.RefreshHandContact();
+                            AreaCaptureFixture.CaptureCurrentCamera(camera, "ApartmentPassageReview",
+                                $"trip{trip}-{phase}", 800, 450);
+                            frame = Time.realtimeSinceStartup;
+                        }
+                        ++phase;
+                    }
+                    Assert.That(phase, Is.EqualTo(9), $"trip {trip}");
+                    Debug.Log($"Apartment stride {trip} plants {stride.Plants} drift {stride.Drift:F4}m " +
+                        $"lift {stride.Lift:F3}m spacing {stride.Spacing:F3}m pan {stride.PeakPan:F1} deg/s");
+                    closestFeet = Mathf.Min(closestFeet, stride.Spacing);
+                    worstDrift = Mathf.Max(worstDrift, stride.Drift);
+                    fastestPan = Mathf.Max(fastestPan, stride.PeakPan);
+                    Assert.That(stride.Plants, Is.GreaterThan(10));
+                    Assert.That(stride.Lift, Is.GreaterThan(.045f));
+                    UnityEngine.Object.Destroy(stride);
+                    Assert.That(openingTravel, Is.GreaterThan(.15f), $"step while opening trip {trip}");
+                    Assert.That(closingTravel, Is.GreaterThan(.15f), $"step while closing trip {trip}");
+                    home = UnityEngine.Object.FindAnyObjectByType<HomeInteriorRoot>();
+                    stairs = UnityEngine.Object.FindAnyObjectByType<StairwellInteriorRoot>();
+                    Assert.That(inward ? home && home.IsInitialized : stairs && stairs.IsInitialized, Is.True);
+                    if (!inward)
+                    {
+                        Assert.That(stairs.Layout.IsCorrupted, Is.EqualTo(trip == 4));
+                        Assert.That(stairs.Arrival, Is.EqualTo(StairwellArrivalKind.ApartmentDoor));
+                        Assert.That(stairs.World.ApartmentDoor.gameObject.activeInHierarchy, Is.True);
+                    }
+                    else Assert.That(home.Room.Find("Home Entrance Door/Home Exit Door")
+                        .GetComponent<BoxCollider>().enabled, Is.True);
+                    Assert.That(SceneManager.GetSceneByName(inward ? SceneIds.StairwellInterior :
+                        SceneIds.HomeInterior).isLoaded, Is.False);
+                    var arrived = inward ? home.Player : stairs.Player;
+                    Assert.That(arrived.Motor.InputEnabled && arrived.Interactor.InputEnabled, Is.True);
+                    Assert.That(SessionCheckpointService.CheckpointScene, Is.EqualTo(inward ?
+                        SceneIds.HomeInterior : SceneIds.StairwellInterior));
+                    Vector3 end = arrived.GameObject.transform.position;
+                    Vector3 expected = inward ? home.Layout.PlayerSpawn : stairs.Layout.PassageExit;
+                    expected.y = PlayerFactory.GroundedRootOffset + (inward ? 0 : stairs.Layout.ApartmentElevation);
+                    Debug.Log($"Apartment trip {trip} end {end} max frame {longest:F3}s allocated MB " +
+                        $"{startBytes >> 20}/{peakBytes >> 20}/{UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() >> 20}");
+                    Assert.That(Vector3.Distance(expected, end), Is.LessThan(.04f), $"trip {trip} end {end}");
+                }
+                Assert.That(worstGrip, Is.LessThan(.025f), "Palm missed the moving door");
+                Assert.That(worstDrift, Is.LessThan(.025f), "Support foot slid during the pivot");
+                Assert.That(closestFeet, Is.GreaterThan(.10f), "Ankles crossed during the turn");
+                Assert.That(fastestPan, Is.LessThan(140f), "Camera turned too quickly");
+            }
+            finally { Time.captureDeltaTime = savedDelta; }
+        }
+
         private static void PlacePlayerAtDoor(
             PlayerRuntime player,
             Component door)
@@ -2811,6 +2941,48 @@ namespace BarPromenade.Tests.PlayMode
             }
 
             return false;
+        }
+    }
+
+    // Sample the completed world pose, after the graph and door contact pass.
+    [DefaultExecutionOrder(990)]
+    internal sealed class ApartmentStrideProbe : MonoBehaviour
+    {
+        internal ApartmentPassage Shot;
+        internal Transform View;
+        internal float Drift, Lift, PeakPan;
+        internal float Spacing = float.PositiveInfinity;
+        internal int Plants;
+        private Transform support, other;
+        private Vector3 planted;
+        private Quaternion previous;
+        private bool sampled;
+
+        private void LateUpdate()
+        {
+            if (!Shot || !View) return;
+            if (sampled && Time.deltaTime > 0f)
+                PeakPan = Mathf.Max(PeakPan, Quaternion.Angle(previous, View.rotation) / Time.deltaTime);
+            previous = View.rotation;
+            sampled = true;
+
+            Transform foot = Shot.SupportFoot;
+            if (!foot) return;
+            if (foot != support)
+            {
+                other = support;
+                support = foot;
+                planted = foot.position;
+                Plants++;
+            }
+            Vector3 slide = foot.position - planted;
+            slide.y = 0f;
+            Drift = Mathf.Max(Drift, slide.magnitude);
+            if (!other) return;
+            Vector3 separation = other.position - foot.position;
+            Lift = Mathf.Max(Lift, separation.y);
+            separation.y = 0f;
+            Spacing = Mathf.Min(Spacing, separation.magnitude);
         }
     }
 }

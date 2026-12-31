@@ -7,7 +7,7 @@ using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace BarPromenade
 {
-    public sealed class SceneTransitionService : MonoBehaviour
+    public sealed partial class SceneTransitionService : MonoBehaviour
     {
         private static SceneTransitionService instance;
         private static long operationSequence;
@@ -946,6 +946,8 @@ namespace BarPromenade
             activeSourceScene = string.Empty;
             activeTargetScene = string.Empty;
             EndingShot = null;
+            passageActor = null;
+            PreparedPassage = null;
             activeMode = string.Empty;
             activeDirection = string.Empty;
             activeArrival = null;

@@ -186,7 +186,7 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(
                 surface + heroCrown,
                 Is.LessThan(blocker.min.y),
-                "The upper-flight debris hangs into the head clearance " +
+                "The locked grille hangs into the head clearance " +
                 "of a hero descending the lower flight.");
         }
 
@@ -227,8 +227,7 @@ namespace BarPromenade.Tests.EditMode
                 Assert.That(blockerRenderer.enabled, Is.False);
                 Assert.That(
                     world.Root.Find(
-                        "Stairwell Dressing/" +
-                        "Impassable Upper Debris"),
+                        "Walkup Locked grille"),
                     Is.Not.Null);
             }
             finally
@@ -256,67 +255,25 @@ namespace BarPromenade.Tests.EditMode
                     (StairwellArrivalKind)99));
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void FixedCameraSelector_UsesHeightBandsWithHysteresis(bool corrupted)
+        [Test]
+        public void CorruptedFixedCameraSelector_UsesHeightBandsWithHysteresis()
         {
             StairwellLayoutPlan plan =
-                StairwellLayoutPlanner.Generate(corrupted);
+                StairwellLayoutPlanner.Generate(true);
             var selector = new StairwellCameraShotSelector(
                 StairwellFixedCameraController
                     .CreateDefaultShots(plan));
 
-            if (corrupted)
-            {
-                AssertShot(selector, plan.ApartmentSpawn, StairwellCameraShotKind.ApartmentLanding);
-                AssertShot(selector, new Vector3(-1.45f, 4.30f, -.5f), StairwellCameraShotKind.ApartmentLanding);
-                AssertShot(selector, new Vector3(-1.45f, 4.34f, -.4f), StairwellCameraShotKind.UpperFlight);
-                AssertShot(selector, new Vector3(-1.45f, 4.84f, 1.02f), StairwellCameraShotKind.UpperFlight);
-                AssertShot(selector, new Vector3(-1.45f, 4.84f, 1.10f), StairwellCameraShotKind.UpperLanding);
-                AssertShot(selector, new Vector3(-1.45f, 4.84f, .90f), StairwellCameraShotKind.UpperLanding);
-                AssertShot(selector, new Vector3(-1.45f, 4.80f, .72f), StairwellCameraShotKind.UpperFlight);
-                AssertShot(selector, new Vector3(-1.45f, 4.20f, -.74f), StairwellCameraShotKind.UpperFlight);
-                AssertShot(selector, new Vector3(-1.45f, 4.16f, -.83f), StairwellCameraShotKind.ApartmentLanding);
-                AssertShot(selector, plan.ApartmentDoorActionRoot, StairwellCameraShotKind.ApartmentLanding);
-                return;
-            }
-
-            AssertShot(
-                selector,
-                plan.StreetSpawn,
-                StairwellCameraShotKind.GroundFlight);
-            AssertShot(
-                selector,
-                new Vector3(0f, 1.54f, 0f),
-                StairwellCameraShotKind.GroundFlight);
-            AssertShot(
-                selector,
-                new Vector3(0f, 1.58f, 0f),
-                StairwellCameraShotKind.MiddleFlight);
-            AssertShot(
-                selector,
-                new Vector3(0f, 3.12f, 0f),
-                StairwellCameraShotKind.MiddleFlight);
-            AssertShot(
-                selector,
-                new Vector3(0f, 3.16f, 0f),
-                StairwellCameraShotKind.ApartmentLanding);
-            AssertShot(
-                selector,
-                new Vector3(0f, 3.04f, 0f),
-                StairwellCameraShotKind.ApartmentLanding);
-            AssertShot(
-                selector,
-                new Vector3(0f, 3.00f, 0f),
-                StairwellCameraShotKind.MiddleFlight);
-            AssertShot(
-                selector,
-                new Vector3(0f, 1.46f, 0f),
-                StairwellCameraShotKind.MiddleFlight);
-            AssertShot(
-                selector,
-                new Vector3(0f, 1.42f, 0f),
-                StairwellCameraShotKind.GroundFlight);
+            AssertShot(selector, plan.ApartmentSpawn, StairwellCameraShotKind.ApartmentLanding);
+            AssertShot(selector, new Vector3(-1.45f, 4.30f, -.5f), StairwellCameraShotKind.ApartmentLanding);
+            AssertShot(selector, new Vector3(-1.45f, 4.34f, -.4f), StairwellCameraShotKind.UpperFlight);
+            AssertShot(selector, new Vector3(-1.45f, 4.84f, 1.02f), StairwellCameraShotKind.UpperFlight);
+            AssertShot(selector, new Vector3(-1.45f, 4.84f, 1.10f), StairwellCameraShotKind.UpperLanding);
+            AssertShot(selector, new Vector3(-1.45f, 4.84f, .90f), StairwellCameraShotKind.UpperLanding);
+            AssertShot(selector, new Vector3(-1.45f, 4.80f, .72f), StairwellCameraShotKind.UpperFlight);
+            AssertShot(selector, new Vector3(-1.45f, 4.20f, -.74f), StairwellCameraShotKind.UpperFlight);
+            AssertShot(selector, new Vector3(-1.45f, 4.16f, -.83f), StairwellCameraShotKind.ApartmentLanding);
+            AssertShot(selector, plan.ApartmentDoorActionRoot, StairwellCameraShotKind.ApartmentLanding);
         }
 
         [TestCase(16f / 9f)]

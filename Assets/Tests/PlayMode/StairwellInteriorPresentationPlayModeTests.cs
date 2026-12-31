@@ -141,7 +141,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 root.Atmosphere.GetComponentsInChildren<
                     StairwellLightFlicker>(),
-                Has.Length.EqualTo(3));
+                Has.Length.EqualTo(1));
             AssertPracticalSources(root);
             AssertAuthoredStairwell(root);
             Assert.That(root.Ambience, Is.Not.Null);
@@ -195,14 +195,12 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(root.Cat.Renderer, Is.Not.Null);
             Assert.That(root.Cat.Anchors, Is.Not.Null);
             Assert.That(root.Cat.Anchors.IsBound, Is.True);
-            // The Cheshire grin exists in the scene but not on the
-            // screen: hidden by default until a script asks for it.
-            Assert.That(root.CatGrin, Is.Not.Null);
-            Assert.That(root.CatGrin.IsGrinVisible, Is.False);
-            Assert.That(root.CatGrin.GrinProgress, Is.Zero);
-            Assert.That(
-                root.Cat.Anchors.GrinRenderer.enabled,
-                Is.False);
+            Assert.That(root.Cat.Anchors.IsFaust, Is.True);
+            Assert.That(root.Cat.Grin, Is.Null);
+            Assert.That(root.Cat.Anchors.GrinRenderer, Is.Null);
+            Assert.That(root.Cat.Anchors.Renderers.Count, Is.EqualTo(3));
+            Assert.That(root.Cat.Renderer.bounds.min.y,
+                Is.EqualTo(root.Cat.transform.position.y).Within(.003f));
             Assert.That(root.CatInteraction, Is.Not.Null);
             Assert.That(
                 root.CatInteraction.IsInitialized,
@@ -218,24 +216,9 @@ namespace BarPromenade.Tests.PlayMode
                     root.transform.TransformPoint(
                         root.CatPlan.InteractionLocalPosition)));
             Assert.That(root.CameraFollow, Is.Not.Null);
-            Assert.That(root.FixedCamera, Is.Not.Null);
-            Assert.That(
-                root.FixedCamera.IsInitialized,
-                Is.True);
-            Assert.That(
-                root.CameraFollow.FixedPoseActive,
-                Is.True);
-            Assert.That(
-                root.FixedCamera.ActiveShotKind,
-                Is.EqualTo(
-                    StairwellCameraShotKind
-                        .ApartmentLanding));
-            AssertEmitterVisible(
-                Camera.main,
-                root.World.Root.Find(
-                    "Stairwell Dressing/" +
-                    "Apartment Fluorescent Tube"));
-            AssertCatVisible(Camera.main, root.Cat);
+            Assert.That(root.FixedCamera, Is.Null);
+            Assert.That(root.CameraFollow.FixedPoseActive, Is.False);
+            Assert.That(root.CameraFollow.FollowFieldOfView, Is.EqualTo(62f));
             Assert.That(
                 UnityEngine.Object.FindObjectsByType<Camera>(
                     FindObjectsInactive.Exclude),
@@ -285,11 +268,7 @@ namespace BarPromenade.Tests.PlayMode
                 "Stairwell root did not initialize.");
             yield return null;
 
-            Assert.That(
-                root.FixedCamera.ActiveShotKind,
-                Is.EqualTo(
-                    StairwellCameraShotKind.GroundFlight));
-            AssertCatVisible(Camera.main, root.Cat);
+            Assert.That(root.CameraFollow.FixedPoseActive, Is.False);
             Vector3 start =
                 root.Player.GameObject.transform.position;
             inputFixture.Press(
@@ -323,7 +302,7 @@ namespace BarPromenade.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator
-            Scene_PlayerMotorDescendsLowerFlightAcrossCameraCut()
+            Scene_PlayerMotorDescendsLowerFlightWithShoulderView()
         {
             GameSessionState.PrepareStairwellArrival(
                 StairwellArrivalKind.ApartmentDoor);
@@ -337,16 +316,13 @@ namespace BarPromenade.Tests.PlayMode
 
             GameSessionState.TryCompleteQuest(QuestId.FeedTheCat);
             root.Player.Motor.Teleport(
-                new Vector3(-1.45f, 1.74f, 1.30f));
+                new Vector3(-1.05f, 1.74f, 1.30f));
             // Tank controls walk the hero's own forward axis, so the
             // descent aims him down the lower flight before W is held.
             root.Player.GameObject.transform.rotation =
                 Quaternion.Euler(0f, 180f, 0f);
             yield return null;
-            Assert.That(
-                root.FixedCamera.ActiveShotKind,
-                Is.EqualTo(
-                    StairwellCameraShotKind.MiddleFlight));
+            Assert.That(root.CameraFollow.FixedPoseActive, Is.False);
 
             // Pin the frame step so the eight seconds below are eight
             // seconds of walking rather than however many frames the
@@ -390,17 +366,13 @@ namespace BarPromenade.Tests.PlayMode
                 position.y,
                 Is.LessThanOrEqualTo(0.30f),
                 "The player stalled while descending the lower " +
-                $"flight; final position {position}, active shot " +
-                $"{root.FixedCamera.ActiveShotKind}.");
-            Assert.That(
-                root.FixedCamera.ActiveShotKind,
-                Is.EqualTo(
-                    StairwellCameraShotKind.GroundFlight));
+                $"flight; final position {position}.");
+            Assert.That(root.CameraFollow.FixedPoseActive, Is.False);
         }
 
         [UnityTest]
         public IEnumerator
-            Scene_PlayerClimbsToApartmentButUpperDebrisBlocks()
+            Scene_PlayerClimbsToApartmentButGrilleBlocks()
         {
             GameSessionState.PrepareStairwellArrival(
                 StairwellArrivalKind.StreetDoor);
@@ -418,41 +390,27 @@ namespace BarPromenade.Tests.PlayMode
                 root.Player.GameObject.GetComponent<
                     CharacterController>();
             Assert.That(controller, Is.Not.Null);
-            AssertEmitterVisible(
-                Camera.main,
-                root.World.Root.Find(
-                    "Stairwell Dressing/" +
-                    "Ground Fluorescent Tube"));
 
             yield return MoveControllerTo(
                 controller,
-                new Vector2(-1.45f, -2.92f));
+                new Vector2(-1.05f, -2.92f));
             yield return MoveControllerTo(
                 controller,
-                new Vector2(-1.45f, 0.70f));
+                new Vector2(-1.05f, 1.36f));
             Assert.That(
                 controller.transform.position.y,
                 Is.GreaterThan(1.42f));
 
             yield return MoveControllerTo(
                 controller,
-                new Vector2(1.45f, 1.28f));
-            Assert.That(
-                root.FixedCamera.ActiveShotKind,
-                Is.EqualTo(
-                    StairwellCameraShotKind.MiddleFlight));
-            AssertCatVisible(Camera.main, root.Cat);
-            AssertEmitterVisible(
-                Camera.main,
-                root.World.Root.Find(
-                    "Stairwell Dressing/" +
-                    "Middle Fluorescent Tube"));
+                new Vector2(1.05f, 1.36f));
+            Assert.That(root.CameraFollow.FixedPoseActive, Is.False);
             yield return MoveControllerTo(
                 controller,
-                new Vector2(1.45f, 0.70f));
+                new Vector2(1.05f, 0.70f));
             yield return MoveControllerTo(
                 controller,
-                new Vector2(1.45f, -2.92f));
+                new Vector2(1.05f, -2.92f));
             Assert.That(
                 controller.transform.position.y,
                 Is.GreaterThan(3.0f));
@@ -460,17 +418,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return MoveControllerTo(
                 controller,
                 new Vector2(3.12f, -3.52f));
-            Assert.That(
-                root.FixedCamera.ActiveShotKind,
-                Is.EqualTo(
-                    StairwellCameraShotKind
-                        .ApartmentLanding));
-            AssertCatVisible(Camera.main, root.Cat);
-            AssertEmitterVisible(
-                Camera.main,
-                root.World.Root.Find(
-                    "Stairwell Dressing/" +
-                    "Apartment Fluorescent Tube"));
+            Assert.That(root.CameraFollow.FixedPoseActive, Is.False);
             Assert.That(
                 Vector2.Distance(
                     new Vector2(
@@ -481,10 +429,10 @@ namespace BarPromenade.Tests.PlayMode
 
             yield return MoveControllerTo(
                 controller,
-                new Vector2(-1.45f, -3.52f));
+                new Vector2(-1.05f, -3.52f));
             yield return MoveControllerTo(
                 controller,
-                new Vector2(-1.45f, -2.96f));
+                new Vector2(-1.05f, -2.96f));
             for (int index = 0; index < 90; index++)
             {
                 controller.Move(
@@ -500,7 +448,7 @@ namespace BarPromenade.Tests.PlayMode
                     blocker.min.z -
                     controller.radius +
                     0.08f),
-                "The player squeezed through the upper debris.");
+                "The player squeezed through the locked grille.");
         }
 
         [UnityTest]
@@ -834,10 +782,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 root.CatInteraction.FeedingCanProp.gameObject.activeSelf,
                 Is.False);
-            Assert.That(
-                root.FixedCamera.ActiveShotKind,
-                Is.EqualTo(
-                    StairwellCameraShotKind.MiddleFlight));
+            Assert.That(root.CameraFollow.FixedPoseActive, Is.False);
 
             yield return WaitUntil(
                 () => root.AnimatedInteraction.Phase ==
@@ -888,6 +833,12 @@ namespace BarPromenade.Tests.PlayMode
                     0,
                     StairwellCatFeedingTimeline
                         .FrameCount - 1));
+            if (Environment.GetEnvironmentVariable("BP_CAPTURE_STAIRWELL_FEED") == "1")
+            {
+                yield return null;
+                AreaCaptureFixture.CaptureCurrentCamera(Camera.main, SceneIds.StairwellInterior,
+                    "walkup-feeding", 1104, 621);
+            }
             Bounds heldCanBounds = ComputeRendererBounds(
                 root.CatInteraction.FeedingCanProp);
             Assert.That(
@@ -955,11 +906,11 @@ namespace BarPromenade.Tests.PlayMode
         {
             StairwellInteriorModelLibrary library = StairwellInteriorModelLibrary.Load();
             Assert.That(library.BuildSignature, Has.Length.EqualTo(64));
-            Assert.That(library.Parts.Count, Is.LessThanOrEqualTo(128));
+            Assert.That(library.Parts.Count, Is.LessThanOrEqualTo(152));
             int visibleCount = 0;
             foreach (MeshRenderer renderer in root.World.Root.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (!renderer.enabled) continue; // Hidden plan-owned ramp/safety proxies.
+                if (!renderer.enabled || renderer.GetComponent<TMPro.TextMeshPro>()) continue; // Hidden plan-owned ramp/safety proxies.
                 MeshFilter filter = renderer.GetComponent<MeshFilter>();
                 Assert.That(filter, Is.Not.Null, renderer.name);
                 Assert.That(filter.sharedMesh.name, Does.StartWith("StairwellPart_"), renderer.name);
@@ -977,7 +928,7 @@ namespace BarPromenade.Tests.PlayMode
                 Is.EqualTo(root.Layout.RoomSize.x).Within(.001f));
             Assert.That(floor.GetComponent<Renderer>().bounds.size.z,
                 Is.EqualTo(root.Layout.RoomSize.y).Within(.001f));
-            Transform tread = root.World.Root.Find("Lower Stair 16");
+            Transform tread = root.World.Root.Find("Lower Stair 10");
             Assert.That(tread.GetComponent<Renderer>().bounds.max.y,
                 Is.EqualTo(root.Layout.MiddleElevation).Within(.001f));
             Assert.That(tread.Find(FootProbeSurface.ProbeChildName).GetComponent<BoxCollider>().size,
@@ -1014,55 +965,22 @@ namespace BarPromenade.Tests.PlayMode
                 // bounds and odd/even rays cannot prove these union contacts.
                 Assert.That(Math.Abs(angle), Is.GreaterThan(Math.PI * 2), contact);
             }
-            string[] labels = { "Lower", "Apartment", "Upper" };
-            StairwellFlightPlan[] flights = { root.Layout.LowerFlight, root.Layout.ApartmentFlight, root.Layout.UpperFlight };
-            for (int f = 0; f < flights.Length; f++)
+            var model = root.World.Root;
+            var steel = model.Find("Walkup Steel");
+            foreach (var flight in new[] { root.Layout.LowerFlight, root.Layout.ApartmentFlight,
+                root.Layout.UpperFlight, root.Layout.ThirdFloorFlight })
             {
-                StairwellFlightPlan flight = flights[f];
-                float rise = flight.TopElevation - flight.BaseElevation;
-                float cosine = flight.RunLength / Mathf.Sqrt(flight.RunLength * flight.RunLength + rise * rise);
-                foreach (int side in new[] { -1, 1 })
-                {
-                    string suffix = side < 0 ? "A" : "B";
-                    Transform wood = root.World.Root.Find(labels[f] + " Handrail " + suffix);
-                    Transform supports = root.World.Root.Find(labels[f] + " Handrail " + suffix + " Supports");
-                    Vector2 lateral = new Vector2(-flight.Direction.y, flight.Direction.x) *
-                        (flight.Width * .5f + .055f) * side;
-                    for (int i = 0; i < flight.StepCount; i++)
-                        foreach (int end in new[] { -1, 1 })
-                        {
-                            float along = (i + .5f) * flight.StepDepth + end * .095f;
-                            Vector2 planar = flight.Start + flight.Direction * along + lateral;
-                            Vector3 foot = new Vector3(planar.x,
-                                flight.BaseElevation + (i + 1) * flight.StepRise + .68f - .015f, planar.y);
-                            Vector3 head = new Vector3(planar.x,
-                                flight.BaseElevation + 1.02f + rise / flight.RunLength * along - .0475f / cosine + .006f, planar.y);
-                            foot = root.World.Root.TransformPoint(foot); head = root.World.Root.TransformPoint(head);
-                            Transform metal = root.World.Root.Find(labels[f] + " Rail Curb " + (i + 1).ToString("00") + " " + suffix);
-                            string contact = labels[f] + " " + suffix + " post " + i + "/" + end;
-                            Contains(metal, foot, contact + " metal");
-                            Contains(supports, foot, contact + " support foot");
-                            Contains(supports, head, contact + " support head");
-                            Contains(wood, head, contact + " wood");
-                        }
-                }
+                float x = .237f * Mathf.Sign(flight.Start.x);
+                var point = model.TransformPoint(new Vector3(x, flight.BaseElevation + 1.716f, -.8f));
+                Contains(steel, point, flight.Id + " steel stringer");
+                var rail = Array.Find(model.GetComponentsInChildren<StairwellHandrail>(),
+                    r => (r.transform.position - point).sqrMagnitude < .01f);
+                Assert.That(rail, Is.Not.Null);
+                Contains(rail.transform, point, flight.Id + " timber");
             }
-            foreach (string name in new[] { "Middle Landing Back Rail", "Apartment Landing Center Rail",
-                "Apartment Landing Right Rail", "Apartment Landing Left Edge" })
-            {
-                Transform metal = root.World.Root.Find(name);
-                Transform cap = root.World.Root.Find(name + " Top");
-                Vector3 size = metal.localScale;
-                foreach (int side in new[] { -1, 1 })
-                {
-                    Vector3 local = size.x > size.z
-                        ? new Vector3(side * (.5f - .0225f / size.x), .5f - .02f / size.y, 0f)
-                        : new Vector3(0f, .5f - .02f / size.y, side * (.5f - .0225f / size.z));
-                    Vector3 point = metal.TransformPoint(local);
-                    Contains(metal, point, name + " post");
-                    Contains(cap, point, name + " wood cap");
-                }
-            }
+            Contains(model.Find("Middle Landing Back Rail Top"), root.Cat.transform.position - .02f*Vector3.up, "Faust perch");
+            Contains(model.Find("Walkup Joinery"), root.Cat.transform.position - .02f*Vector3.up - .08f*Vector3.forward,
+                "Faust forepaws");
             foreach (string name in new[] { "Street", "Apartment" })
             {
                 Transform door = name == "Street" ? root.World.StreetDoor : root.World.ApartmentDoor;
@@ -1072,10 +990,6 @@ namespace BarPromenade.Tests.PlayMode
                 Contains(door.Find(name + " Door Leaf"), point, name + " backplate into leaf");
                 Assert.That(hardware.GetComponent<Collider>(), Is.Null);
             }
-            Transform pull = root.World.Root.Find("Stairwell Dressing/Electrical Cabinet Pull");
-            Vector3 pullContact = pull.position + pull.rotation * new Vector3(0f, 0f, -.0165f);
-            Contains(pull, pullContact, "Cabinet pull");
-            Contains(root.World.Root.Find("Stairwell Dressing/Ground Electrical Cabinet Door"), pullContact, "Cabinet pull into leaf");
         }
 
         private static Bounds ComputeRendererBounds(Transform root)
@@ -1136,7 +1050,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(light.enabled, Is.True);
                 Assert.That(
                     light.type,
-                    Is.EqualTo(LightType.Point));
+                    Is.EqualTo(LightType.Spot));
                 Assert.That(
                     light.intensity,
                     Is.GreaterThanOrEqualTo(4.0f));
@@ -1149,23 +1063,6 @@ namespace BarPromenade.Tests.PlayMode
                         tube.position),
                     Is.LessThan(0.22f));
             }
-        }
-
-        private static void AssertEmitterVisible(
-            Camera camera,
-            Transform emitter)
-        {
-            Assert.That(camera, Is.Not.Null);
-            Assert.That(emitter, Is.Not.Null);
-            Vector3 viewport =
-                camera.WorldToViewportPoint(emitter.position);
-            Assert.That(viewport.z, Is.GreaterThan(0f));
-            Assert.That(
-                viewport.x,
-                Is.InRange(0.05f, 0.95f));
-            Assert.That(
-                viewport.y,
-                Is.InRange(0.05f, 0.95f));
         }
 
         private static void AssertCatVisible(
@@ -1201,7 +1098,7 @@ namespace BarPromenade.Tests.PlayMode
                 Is.False,
                 occluded && hit.collider != null
                     ? $"Cat is hidden by {hit.collider.name}."
-                    : "Cat is hidden in its fixed-camera shot.");
+                    : "Cat is hidden during the offer.");
         }
 
         private static void AssertRigRendererState(

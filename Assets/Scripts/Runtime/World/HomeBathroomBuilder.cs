@@ -466,12 +466,8 @@ namespace BarPromenade
                 new Vector3(0.035f, sideRailLength * 0.5f, 0.035f),
                 new Vector3(90f, 0f, 0f)));
 
-            // The curtain: an empty pivot at the left front corner, its
-            // localScale.x the gathered fraction of the rail. It starts
-            // closed; the shower action opens it only with the hand at
-            // its leading edge, leaving the front-right walking opening.
-            // Four overlapping fold strips alternate depth and tint so
-            // the folds read in the low-poly silhouette.
+            // The clip drives the fraction of the rail occupied by the rings.
+            // Keep each authored patch's finish and ownership on the moving cloth.
             var curtainGroup = new GameObject(
                 "Home Bathroom Shower Curtain");
             curtainGroup.transform.SetParent(room, false);
@@ -503,10 +499,7 @@ namespace BarPromenade
                 1f,
                 1f);
 
-            // Five authored folds overlap from the entrance rail into the
-            // tile. The tray ends before that wall, so its depth cannot
-            // determine the curtain's coverage. Match the generator's
-            // measured fixed-metre pieces; never stretch their meshes.
+            // The return runs all the way to the tap wall beyond the tray.
             const int sideFoldCount = 5;
             const float sideFoldWidth = 0.32f;
             const float sideEndOverlap = 0.012f;
@@ -528,6 +521,9 @@ namespace BarPromenade
                     SurfaceProjection.BoxZY,
                     false));
             }
+
+            curtainGroup.AddComponent<HomeShowerCurtainCloth>().Build(
+                curtainParts, foldOffsets.Length, leftX, sideRailLength);
 
             // The plumbing faces the hero on the back tile, between his
             // braced palms. Keep the hand and water targets in the same plan.

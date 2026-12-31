@@ -8,12 +8,15 @@ namespace BarPromenade
     public readonly struct HeroOutfit
     {
         public readonly string Jacket, Shirt, Trousers, Boots;
-        public HeroOutfit(string jacket, string shirt, string trousers, string boots)
+        // Both slippers and bare feet expose the rig's toes. Only street shoes use a boot mesh.
+        public readonly bool Slippers;
+        public HeroOutfit(string jacket, string shirt, string trousers, string boots, bool slippers = false)
         {
             Jacket = jacket;
             Shirt = shirt;
             Trousers = trousers;
             Boots = boots;
+            Slippers = slippers && boots == null;
         }
 
         public const string Sneakers = "hero_sneakers", Martens = "hero_boots";
@@ -79,6 +82,7 @@ namespace BarPromenade
 
         internal event System.Action FootwearChanged;
         private HeroFootwear footwear;
+        internal bool SlippersSelected { get; private set; }
         internal bool InSneakers => footwear != null && footwear.Worn;
         internal Texture2D GarmentAtlas(Renderer surface, Texture2D standard) =>
             footwear == null ? standard : footwear.TextureFor(surface, standard);
@@ -99,6 +103,14 @@ namespace BarPromenade
             Wear(GameSessionState.Outfit);
         }
 
+        // A resident scene can wake with a different footwear choice.
+        private Player3DCharacterPresentation travelHero;
+        internal void BindTravelFootwear(Player3DCharacterPresentation hero)
+        {
+            travelHero = hero;
+            if (SlippersSelected) travelHero.EnsureWornSlippers();
+        }
+
         internal void RestoreSessionWhenAvailable()
         {
             pendingRestore = HasAppearanceLease || IsVisibilityLocked;
@@ -110,9 +122,11 @@ namespace BarPromenade
             RequireAvailable();
             string[] next = outfit.Selection();
             ValidateSelection(next);
+            SlippersSelected = outfit.Slippers;
             ChooseFootwear(outfit.Boots == HeroOutfit.Sneakers);
             equippedItems = next;
             ApplyVisibility();
+            if (SlippersSelected && travelHero) travelHero.EnsureWornSlippers();
         }
 
         private void CacheSleeves()

@@ -699,6 +699,111 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Shower_ClothYieldsOnBothRailsAndFollowsGrip()
+        {
+            yield return LoadHome();
+            using var focusedInput = new FocusedInputScope();
+            Time.captureDeltaTime = 1f / 30f;
+            bool capture = System.Environment.GetEnvironmentVariable("BARGAME_CAPTURE_CLOTH") == "1";
+            var motor = home.Player.Motor;
+            var shower = home.ShowerScene;
+            GameSessionState.UpdateNeeds(0, 50);
+            // Sample before approaching the shower, outside the solver's contact zone.
+            motor.Teleport(home.Layout.PlayerSpawn);
+            yield return null;
+            Transform curtain = home.Room.Find("Home Bathroom Shower Curtain");
+            MeshFilter front = curtain.Find("Home Bathroom Shower Curtain Fold 3").GetComponent<MeshFilter>();
+            MeshFilter side = home.Room.Find("Home Bathroom Shower Curtain Side 3").GetComponent<MeshFilter>();
+            MeshFilter edge = curtain.Find("Home Bathroom Shower Curtain Fold 4").GetComponent<MeshFilter>();
+            Vector3[] flatFront = front.sharedMesh.vertices, flatSide = side.sharedMesh.vertices;
+            void Inspect(string label)
+            {
+                if (!capture) return;
+                home.PlayerOcclusion.ClearOcclusion();
+                CaptureWitness(label, new Vector3(2.62f, 1.48f, .78f),
+                    new Vector3(3.80f, 1.29f, 2.68f), 57f, "ClothCheck");
+                home.PlayerOcclusion.ReevaluateImmediately();
+            }
+            static float Deflection(MeshFilter patch, Vector3[] rest, Vector3 normal)
+            {
+                float max = 0f;
+                Vector3[] moved = patch.sharedMesh.vertices;
+                for (int i = 0; i < moved.Length; i++)
+                {
+                    Vector3 delta = patch.transform.TransformVector(moved[i] - rest[i]);
+                    if (patch.transform.TransformPoint(rest[i]).y > 2.2f)
+                        Assert.That(delta.sqrMagnitude, Is.LessThan(.000001f), "The rail must hold");
+                    max = Mathf.Max(max, Mathf.Abs(Vector3.Dot(normal, delta)));
+                }
+                return max;
+            }
+            Inspect("rest");
+            motor.Teleport(new Vector3(3.96f, .21f, 2.28f));
+            motor.transform.rotation = Quaternion.identity;
+            for (int i = 0; i < 8; i++) yield return null;
+            Inspect("front");
+            float pressed = Deflection(front, flatFront, Vector3.forward);
+            float undisturbed = Deflection(side, flatSide, Vector3.right);
+            Vector3 frontContact = motor.transform.position;
+            using (GameTimeScaleRuntime.AcquirePause())
+            {
+                yield return null;
+                yield return null;
+                Assert.That(Deflection(front, flatFront, Vector3.forward), Is.EqualTo(pressed).Within(.0001f));
+            }
+            motor.Teleport(new Vector3(3.25f, .21f, 3.12f));
+            motor.transform.rotation = Quaternion.Euler(0, 90, 0);
+            yield return null;
+            Assert.That(Deflection(front, flatFront, Vector3.forward), Is.GreaterThan(.01f),
+                "The cloth should retain motion on release");
+            for (int i = 0; i < 8; i++) yield return null;
+            Inspect("side");
+            float sideways = Deflection(side, flatSide, Vector3.right);
+            Vector3 sideContact = motor.transform.position;
+            motor.Teleport(home.Layout.PlayerSpawn);
+            for (int i = 0; i < 88; i++) yield return null;
+            float settledFront = Deflection(front, flatFront, Vector3.forward);
+            float settledSide = Deflection(side, flatSide, Vector3.right);
+            TestContext.WriteLine($"Front {frontContact} moved {pressed:F4}, return {undisturbed:F4}. " +
+                $"Side {sideContact} moved {sideways:F4}. Settled {settledFront:F4}, {settledSide:F4}.");
+
+            yield return WalkToAndActivate(shower, new Vector3(3.30f, .12f, 2.35f));
+            foreach (var phase in new[] { HomeShowerScenePhase.OpenCurtain, HomeShowerScenePhase.CloseCurtain })
+            {
+                yield return WaitUntil(() => shower.Timeline.Phase == phase &&
+                    shower.Timeline.GestureNormalized >= .45f, $"Missing {phase}");
+                yield return AtPresentation(() =>
+                {
+                    Inspect(phase.ToString());
+                    Assert.That(shower.CurtainPose.IsInContact, Is.True);
+                    Vector3 target = shower.CurtainPose.GripTarget;
+                    float error = float.PositiveInfinity;
+                    foreach (Vector3 vertex in edge.sharedMesh.vertices)
+                    {
+                        Vector3 v = edge.transform.TransformPoint(vertex);
+                        if (Mathf.Abs(v.y - target.y) < .05f)
+                            error = Mathf.Min(error, Vector2.Distance(new Vector2(v.x, v.z), new Vector2(target.x, target.z)));
+                    }
+                    Assert.That(error, Is.LessThan(.003f), "Fabric left the gripping hand");
+                });
+                if (phase == HomeShowerScenePhase.OpenCurtain)
+                {
+                    yield return WaitUntil(() => shower.Timeline.Phase == HomeShowerScenePhase.StepIn, "No passage");
+                    Assert.That(edge.GetComponent<Renderer>().bounds.max.x,
+                        Is.LessThan(HomeShowerCameraPath.BeforeCurtain.x - .025f), "Clear the camera");
+                }
+            }
+            shower.enabled = false;
+            Assert.That(curtain.localScale.x, Is.EqualTo(HomeShowerInteraction.ClosedCurtainScale));
+            Assert.That(Deflection(front, flatFront, Vector3.forward), Is.LessThan(.001f));
+            Assert.That(pressed, Is.GreaterThan(.04f), $"Front contact at {frontContact}");
+            Assert.That(undisturbed, Is.LessThan(.005f), "Contact on the front must stay local");
+            Assert.That(sideways, Is.GreaterThan(.04f), $"Side contact at {sideContact}");
+            Assert.That(settledFront, Is.LessThan(.01f));
+            Assert.That(settledSide, Is.LessThan(.01f));
+        }
+
+        [UnityTest]
         public IEnumerator Shower_FirstPersonNakedWashDripsAndRestores()
         {
             yield return LoadHome();
@@ -722,12 +827,12 @@ namespace BarPromenade.Tests.PlayMode
             for (int fold = 1; fold <= 5; fold++)
             {
                 Transform side = home.Room.Find("Home Bathroom Shower Curtain Side " + fold);
-                Assert.That(side, Is.Not.Null, "Five overlapping folds must reach the tap wall.");
+                Assert.That(side, Is.Not.Null, "Five connected fabric patches must reach the tap wall.");
                 Bounds bounds = side.GetComponentInChildren<Renderer>().bounds;
                 if (fold == 1)
-                    Assert.That(home.Room.InverseTransformPoint(bounds.min).z, Is.LessThan(2.384f), "The side curtain overlaps the front curtain.");
+                    Assert.That(home.Room.InverseTransformPoint(bounds.min).z, Is.EqualTo(curtain.localPosition.z).Within(.001f), "The return starts on the same corner as the front.");
                 else
-                    Assert.That(previousSideFold.max.z - bounds.min.z, Is.GreaterThan(0.01f), "Adjacent authored folds leave no visible slit.");
+                    Assert.That(previousSideFold.max.z, Is.EqualTo(bounds.min.z).Within(.001f), "Adjacent patches share their seam.");
                 if (fold == 5)
                     Assert.That(home.Room.InverseTransformPoint(bounds.max).z, Is.GreaterThan(HomeShowerFraming.WallZ), "The final fold overlaps the actual tile wall.");
                 previousSideFold = bounds;

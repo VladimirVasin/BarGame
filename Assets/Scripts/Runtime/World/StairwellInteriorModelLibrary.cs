@@ -53,7 +53,7 @@ namespace BarPromenade
 
         public void Configure(StairwellAuthoredPart[] imported, string signature)
         {
-            if (imported == null || imported.Length == 0 || imported.Length > 128)
+            if (imported == null || imported.Length == 0 || imported.Length > 152)
                 throw new ArgumentException("Invalid bounded Stairwell mesh library.", nameof(imported));
             parts = imported;
             buildSignature = signature;

@@ -44,13 +44,7 @@ namespace BarPromenade
                 string group = null;
                 if (zone is "LeftSlipper" or "RightSlipper")
                 {
-                    Transform shoe = dressing.transform.Find(zone);
-                    if (!shoe)
-                    {
-                        shoe = new GameObject(zone).transform;
-                        shoe.SetParent(dressing.transform, false);
-                    }
-                    renderer.transform.SetParent(shoe, true);
+                    renderer.transform.SetParent(SlipperRoot(dressing.transform, zone), true);
                 }
                 else if (zone == "Fridge")
                 {
@@ -72,22 +66,63 @@ namespace BarPromenade
                         FootstepGroundKind.Carpet, new[] { new RuntimeOrientedBox(
                             rug.center, Quaternion.identity, rug.size) });
                 }
-                var (kind, tint, chart) = Finish(key);
-                // The film exposes these finishes to an active CRT. At home they
-                // are seen in grazing window light even on the darkest day.
-                if (key is "Velour" or "Seat" or "Veneer" or "WalnutCase" or "Paper")
-                    tint = new Color(tint.r * 1.23f, tint.g * 1.23f, tint.b * 1.23f);
-                HomeSurfaceAppearance.Apply(renderer, kind, SurfaceProjection.BoxXY, tint);
-                renderer.GetPropertyBlock(block);
-                float scale = 1f / HomeSurfaceAppearance.GetRecipe(kind).MetersPerTile;
-                block.SetVector("_BaseMap_ST", new Vector4(scale, scale, 0f, 0f));
-                if (key is "Green" or "Amber" or "Glass")
-                    block.SetFloat("_Smoothness", key == "Glass" ? .76f : .61f);
-                renderer.SetPropertyBlock(block);
+                var (kind, chart) = ApplyFinish(renderer, key, block);
                 if (key is not ("Green" or "Amber" or "Glass" or "Brass"))
                     dressing.RegisterSurface(renderer, kind, split != 2 || day == 1, chart);
                 dressing.RegisterRange(renderer.gameObject, day, last);
             }
+        }
+
+        // The household FBX stores each sole, footbed and strap in sole-local
+        // metres. Instantiate only those pieces when leaving home in slippers.
+        internal static Transform CreateWornSlippers(Transform player)
+        {
+            var pair = new GameObject("Worn Slippers").transform;
+            pair.SetParent(player, false);
+            var block = new MaterialPropertyBlock();
+            var household = Resources.Load<GameObject>("Home/Household");
+            foreach (var part in household.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                string name = part.name;
+                if (!name.StartsWith("D17LeftSlipper_", StringComparison.Ordinal) &&
+                    !name.StartsWith("D17RightSlipper_", StringComparison.Ordinal)) continue;
+                int split = name.IndexOf('_');
+                string zone = name.Substring(3, split - 3);
+                var copy = UnityEngine.Object.Instantiate(part, SlipperRoot(pair, zone), false);
+                // As at home, bake the imported parent axes into each part before
+                // rotating the sole. The resource itself lives at world origin.
+                copy.transform.SetLocalPositionAndRotation(part.transform.position, part.transform.rotation);
+                copy.transform.localScale = part.transform.lossyScale;
+                string key = name.Substring(split + 1, name.IndexOf("__", StringComparison.Ordinal) - split - 1);
+                ApplyFinish(copy, key, block);
+            }
+            return pair;
+        }
+
+        private static Transform SlipperRoot(Transform parent, string zone)
+        {
+            Transform shoe = parent.Find(zone);
+            if (shoe) return shoe;
+            shoe = new GameObject(zone).transform;
+            shoe.SetParent(parent, false);
+            return shoe;
+        }
+
+        private static (Surface, string) ApplyFinish(MeshRenderer renderer, string key, MaterialPropertyBlock block)
+        {
+            var (kind, tint, chart) = Finish(key);
+            // The film exposes these finishes to an active CRT. At home they
+            // are seen in grazing window light even on the darkest day.
+            if (key is "Velour" or "Seat" or "Veneer" or "WalnutCase" or "Paper")
+                tint = new Color(tint.r * 1.23f, tint.g * 1.23f, tint.b * 1.23f);
+            HomeSurfaceAppearance.Apply(renderer, kind, SurfaceProjection.BoxXY, tint);
+            renderer.GetPropertyBlock(block);
+            float scale = 1f / HomeSurfaceAppearance.GetRecipe(kind).MetersPerTile;
+            block.SetVector("_BaseMap_ST", new Vector4(scale, scale, 0f, 0f));
+            if (key is "Green" or "Amber" or "Glass")
+                block.SetFloat("_Smoothness", key == "Glass" ? .76f : .61f);
+            renderer.SetPropertyBlock(block);
+            return (kind, chart);
         }
 
         internal static (Surface, Color, string) Finish(string key) => key switch

@@ -4,14 +4,9 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>
-    /// The 3D stairwell cat: the last sprite conversion. The visual
-    /// is the passive authored prefab; this actor adopts its meshes
-    /// under the exported pivot empties (the wheelchair mechanism
-    /// pattern) and articulates them from the untouched pure
-    /// timelines - StairwellCatIdleModel keeps every second of the
-    /// old sprite's breathing, tail flicks, ear twitches and
-    /// grooming, and StairwellCatFeedingTimeline keeps the feeding
-    /// contract the player clips are paired to.
+    /// Drives the seated cat from the same idle and feeding timelines
+    /// on both rigs. Faust has a single curled tail and ears integrated
+    /// in the head mesh.
     ///
     /// All pose writes are deltas over rest poses cached at
     /// initialization, about the model's own world axes - never
@@ -85,7 +80,7 @@ namespace BarPromenade
             Camera camera,
             Transform playerTransform,
             StairwellCatRigAnchors rigAnchors,
-            StairwellCatGrinController grinController)
+            StairwellCatGrinController grinController = null)
         {
             if (IsInitialized)
             {
@@ -117,7 +112,7 @@ namespace BarPromenade
                     nameof(rigAnchors));
             }
 
-            if (grinController == null)
+            if (grinController == null && !rigAnchors.IsFaust)
             {
                 throw new ArgumentNullException(
                     nameof(grinController));
@@ -129,7 +124,7 @@ namespace BarPromenade
             Grin = grinController;
             Renderer = anchors.BodyRenderer;
 
-            BindArticulation();
+            if (!anchors.IsFaust) BindArticulation();
             CaptureRestPoses();
 
             idleModel = new StairwellCatIdleModel();
@@ -233,7 +228,7 @@ namespace BarPromenade
             }
 
             bool brush = false;
-            Grin.Advance(deltaTime);
+            if (Grin != null) Grin.Advance(deltaTime);
             if (IsFeeding)
             {
                 feedingTimeline.Advance(deltaTime);
@@ -256,7 +251,7 @@ namespace BarPromenade
             }
 
             ApplyCurrentPose();
-            if (brush && Grin.HeadTurnWeight <= 0f && player != null &&
+            if (brush && !anchors.IsFaust && Grin.HeadTurnWeight <= 0f && player != null &&
                 (player.position - anchors.HeadPivot.position).sqrMagnitude < 25f)
                 RetroAudio.PlayAt(RetroSfxId.FurBrush, anchors.HeadPivot.position);
         }
@@ -337,9 +332,12 @@ namespace BarPromenade
         {
             chestRest = RestPose.Capture(anchors.ChestPivot);
             headRest = RestPose.Capture(anchors.HeadPivot);
-            earLeftRest = RestPose.Capture(anchors.EarLeftPivot);
-            earRightRest = RestPose.Capture(anchors.EarRightPivot);
-            for (int index = 0; index < tailRest.Length; index++)
+            if (!anchors.IsFaust)
+            {
+                earLeftRest = RestPose.Capture(anchors.EarLeftPivot);
+                earRightRest = RestPose.Capture(anchors.EarRightPivot);
+            }
+            for (int index = 0; index < anchors.TailPivots.Count; index++)
             {
                 tailRest[index] =
                     RestPose.Capture(anchors.TailPivots[index]);
@@ -370,15 +368,12 @@ namespace BarPromenade
         }
 
         /// <summary>
-        /// The direction the cat's muzzle faces at rest. The FBX
-        /// geometry faces model-local -Z (Blender -Y through the
-        /// axis bake) and the prefab's inner half turn aims the
-        /// PREFAB at +Z, so the live geometry always faces the
-        /// negation of the model root's axes.
+        /// Faust faces his seat's +Z. The Cheshire FBX has a baked
+        /// half turn relative to its model root.
         /// </summary>
-        private Vector3 CatForward => -anchors.ModelRoot.forward;
+        private Vector3 CatForward => anchors.IsFaust ? anchors.ModelRoot.forward : -anchors.ModelRoot.forward;
 
-        private Vector3 CatRight => -anchors.ModelRoot.right;
+        private Vector3 CatRight => anchors.IsFaust ? anchors.ModelRoot.right : -anchors.ModelRoot.right;
 
         private float ComputeYawToward(Vector3 worldTarget)
         {
@@ -405,7 +400,9 @@ namespace BarPromenade
             Vector3 catRight = CatRight;
 
             Transform chest = anchors.ChestPivot;
-            chest.localScale = chestRest.Scale * pose.ChestScale;
+            chest.localScale = anchors.IsFaust
+                ? Vector3.Scale(chestRest.Scale, new Vector3(1f, pose.ChestScale, 1f))
+                : chestRest.Scale * pose.ChestScale;
 
             Transform head = anchors.HeadPivot;
             Quaternion headDelta =
@@ -427,6 +424,18 @@ namespace BarPromenade
                 ParentSpaceVector(
                     head,
                     Vector3.up * pose.HeadLiftMeters);
+
+            if (anchors.IsFaust)
+            {
+                // The tip curls in front of the paws. Lift it off the
+                // wood on both strokes, with a smaller return gesture.
+                float swing = pose.TailSwing01Degrees;
+                anchors.TailPivots[0].localRotation =
+                    Quaternion.Euler(-Mathf.Abs(swing) * .4f, swing * .35f, 0f) * tailRest[0].Rotation;
+                if (pose.EarLeftTiltDegrees != pose.EarRightTiltDegrees)
+                    head.localRotation *= Quaternion.Euler(0f, 0f, pose.EarLeftTiltDegrees * .15f);
+                return;
+            }
 
             anchors.EarLeftPivot.localRotation =
                 ParentSpaceRotation(

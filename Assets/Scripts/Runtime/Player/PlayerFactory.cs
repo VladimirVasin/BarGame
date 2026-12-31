@@ -105,8 +105,10 @@ namespace BarPromenade
                     Player3DCharacterPresentation>();
             }
 
-            registry.GetComponent<PlayerWardrobe>().BindSession();
+            var wardrobe = registry.GetComponent<PlayerWardrobe>();
+            wardrobe.BindSession();
             visual.Initialize(player.transform, registry);
+            if (player.scene.name != SceneIds.HomeInterior) wardrobe.BindTravelFootwear(visual);
 
             Player3DRagdollController ragdoll =
                 player.AddComponent<Player3DRagdollController>();

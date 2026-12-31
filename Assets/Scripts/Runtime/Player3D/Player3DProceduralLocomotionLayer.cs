@@ -994,7 +994,10 @@ namespace BarPromenade
 
             ApplyBodyPose(input);
             CommitStreetSupport(clampedDelta, input);
-            ApplyLegs(input, clampedDelta);
+            if (guidedStepFrame == Time.frameCount)
+                ApplyGuidedStep();
+            else
+                ApplyLegs(input, clampedDelta);
             ApplyArmReaches(input);
         }
 
@@ -1513,6 +1516,41 @@ namespace BarPromenade
 
             Vector3 target = input.StepWorldPosition + Vector3.up * (leg.StandingAnkleHeight + input.StepLift);
             SolveRiseAnkle(leg, target, input.StepWeight);
+        }
+
+        // The doorway has a known level floor. Its two world ankle targets
+        // replace ground probing only for this frame, including late resamples.
+        private int guidedStepFrame = -1;
+        private Pose guidedLeft, guidedRight;
+
+        internal void GuideFeet(Pose left, Pose right)
+        {
+            guidedLeft = left;
+            guidedRight = right;
+            guidedStepFrame = Time.frameCount;
+        }
+
+        private void ApplyGuidedStep()
+        {
+            // Yield at the hips before locking a knee on a long stride.
+            float drop = Mathf.Max(RequiredDrop(legs[0], guidedLeft.position),
+                RequiredDrop(legs[1], guidedRight.position));
+            lastPelvisDrop = -Mathf.Clamp(drop, 0f, .085f);
+            pelvis.position += Vector3.up * lastPelvisDrop;
+            for (int i = 0; i < legs.Length; i++)
+            {
+                Leg leg = legs[i];
+                Pose goal = i == 0 ? guidedLeft : guidedRight;
+                leg.Foot.rotation = goal.rotation;
+                SolveRiseAnkle(leg, goal.position, 1f, keepBootRotation: true);
+            }
+        }
+
+        private static float RequiredDrop(Leg leg, Vector3 target)
+        {
+            Vector3 offset = leg.Thigh.position - target;
+            float reach = leg.Length * .985f;
+            return offset.y - Mathf.Sqrt(Mathf.Max(0f, reach * reach - offset.x * offset.x - offset.z * offset.z));
         }
 
         internal void SolveLandingFoot(FootSide side, Vector3 target, float floor, float weight, bool grounded)

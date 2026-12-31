@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -26,6 +27,14 @@ namespace BarPromenade
             Transform parent,
             StairwellLayoutPlan plan)
         {
+            StairwellWorldResult result = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, plan, world => result = world));
+            return result;
+        }
+
+        internal static IEnumerator BuildSteps(Transform parent, StairwellLayoutPlan plan,
+            System.Action<StairwellWorldResult> ready)
+        {
             StairwellLayoutValidator.ValidateOrThrow(plan);
             Transform root =
                 new GameObject("Apartment Stairwell").transform;
@@ -34,10 +43,42 @@ namespace BarPromenade
             // poured concrete, so the root answers for every one of them.
             FootstepGround.Stamp(root, FootstepGroundKind.Concrete);
 
-            if (plan.IsCorrupted) return BuildCorruptedWorld(root, plan);
-
-            BuildShell(root, plan);
             var stairColliders = new List<Collider>();
+            BuildLandings(root, plan);
+            Transform apartmentDoor = BuildApartmentDoor(root, plan);
+            yield return new CompositionStep("landing", .1f);
+            if (plan.IsCorrupted) BuildCorruptedShell(root, plan);
+            else BuildShell(root, plan);
+            yield return new CompositionStep("shell", .3f);
+
+            if (plan.IsCorrupted)
+            {
+                // The familiar lower stairwell survives beneath a displaced,
+                // broken roof. Its descent remains sealed at the apartment floor.
+                BuildFlight(root, plan.LowerFlight, "Lower", stairColliders);
+                BuildFlight(root, plan.ApartmentFlight, "Apartment", stairColliders);
+                BuildFlight(root, plan.UpperFlight, "Upper", stairColliders);
+                BuildRailings(root, plan);
+                BuildRailSegment(root, "Corrupted Apartment Back Rail",
+                    new Vector3(plan.ApartmentLandingBounds.center.x, plan.ApartmentElevation + .58f, -4.45f),
+                    new Vector3(6.45f, 1.16f, .10f), StairwellSurfaceProjection.BoxXY);
+                BuildCorruptedRoute(root, plan, out Collider descentWall, out Collider upperLanding);
+                Transform relief = CreateSurfaceBox("Corrupted Cat Stone Relief", root,
+                    StairwellLayoutPlan.CatReliefPosition, StairwellLayoutPlan.CatReliefSize,
+                    new Color(.33f, .34f, .30f), StairwellSurfaceKind.Concrete,
+                    StairwellSurfaceProjection.BoxXY, false).transform;
+                yield return new CompositionStep("rails", .6f);
+                StairwellDressingBuilder.BuildCorrupted(root, plan);
+                ApplyCorruptedSurfaces(root);
+                yield return new CompositionStep("broken_stair", .7f);
+                Transform warehouseDoor = null;
+                yield return StairwellLabyrinthWorldBuilder.BuildSteps(root, plan.Labyrinth,
+                    stairColliders, door => warehouseDoor = door);
+                ready(new StairwellWorldResult(root, stairColliders.AsReadOnly(), null,
+                    null, apartmentDoor, descentWall, upperLanding, relief, warehouseDoor));
+                yield break;
+            }
+
             BuildFlight(
                 root,
                 plan.LowerFlight,
@@ -53,48 +94,24 @@ namespace BarPromenade
                 plan.UpperFlight,
                 "Upper",
                 stairColliders, floorColumn: 2);
-            BuildLandings(root, plan);
-            BuildRailings(root, plan);
-            BuildUnderStairGrille(root);
+
+            BuildFlight(root, plan.ThirdFloorFlight, "Third", null);
+            CreateLanding("High Landing", root, plan.UpperLandingBounds, plan.UpperFlight.TopElevation, null);
+            CreateLanding("Third Floor", root, plan.ApartmentLandingBounds, plan.ThirdFloorFlight.TopElevation, null);
+            yield return new CompositionStep("flights", .48f);
+            BuildResidentialRails(root, plan);
 
             Transform streetDoor = BuildStreetDoor(root, plan);
-            Transform apartmentDoor =
-                BuildApartmentDoor(root, plan);
+
             Collider blocker = BuildUpperBlocker(root, plan);
+            yield return new CompositionStep("rails", .6f);
             StairwellDressingBuilder.Build(root, plan);
-            return new StairwellWorldResult(
+            ready(new StairwellWorldResult(
                 root,
                 stairColliders.AsReadOnly(),
                 blocker,
                 streetDoor,
-                apartmentDoor);
-        }
-
-        private static StairwellWorldResult BuildCorruptedWorld(Transform root, StairwellLayoutPlan plan)
-        {
-            // The familiar lower stairwell survives beneath a displaced,
-            // broken roof. Its descent remains sealed at the apartment floor.
-            BuildCorruptedShell(root, plan);
-            BuildLandings(root, plan);
-            Transform apartmentDoor = BuildApartmentDoor(root, plan);
-            var stairColliders = new List<Collider>(6);
-            BuildFlight(root, plan.LowerFlight, "Lower", stairColliders);
-            BuildFlight(root, plan.ApartmentFlight, "Apartment", stairColliders);
-            BuildFlight(root, plan.UpperFlight, "Upper", stairColliders);
-            BuildRailings(root, plan);
-            BuildRailSegment(root, "Corrupted Apartment Back Rail",
-                new Vector3(plan.ApartmentLandingBounds.center.x, plan.ApartmentElevation + .58f, -4.45f),
-                new Vector3(6.45f, 1.16f, .10f), StairwellSurfaceProjection.BoxXY);
-            BuildCorruptedRoute(root, plan, out Collider descentWall, out Collider upperLanding);
-            Transform relief = CreateSurfaceBox("Corrupted Cat Stone Relief", root,
-                StairwellLayoutPlan.CatReliefPosition, StairwellLayoutPlan.CatReliefSize,
-                new Color(.33f, .34f, .30f), StairwellSurfaceKind.Concrete,
-                StairwellSurfaceProjection.BoxXY, false).transform;
-            StairwellDressingBuilder.BuildCorrupted(root, plan);
-            ApplyCorruptedSurfaces(root);
-            Transform warehouseDoor = StairwellLabyrinthWorldBuilder.Build(root, plan.Labyrinth, stairColliders);
-            return new StairwellWorldResult(root, stairColliders.AsReadOnly(), null,
-                null, apartmentDoor, descentWall, upperLanding, relief, warehouseDoor);
+                apartmentDoor));
         }
 
         private static void BuildCorruptedShell(Transform root, StairwellLayoutPlan plan)
@@ -214,44 +231,123 @@ namespace BarPromenade
                 root,
                 new Vector3(0f, height + 0.10f, 0f),
                 new Vector3(width, 0.20f, depth),
-                new Color(0.075f, 0.085f, 0.077f),
+                new Color(.38f,.393f,.357f),
                 StairwellSurfaceKind.Concrete,
                 StairwellSurfaceProjection.BoxXZ);
-            CreateSurfaceBox(
-                "Stairwell Back Wall",
-                root,
-                new Vector3(0f, height * 0.5f, depth * 0.5f),
-                new Vector3(width, height, wallThickness),
-                Wall,
-                StairwellSurfaceKind.WallPaint,
-                StairwellSurfaceProjection.BoxXY);
-            CreateSurfaceBox(
-                "Stairwell Front Wall",
-                root,
-                new Vector3(0f, height * 0.5f, -depth * 0.5f),
-                new Vector3(width, height, wallThickness),
-                Wall,
-                StairwellSurfaceKind.WallPaint,
-                StairwellSurfaceProjection.BoxXY);
-            CreateSurfaceBox(
-                "Stairwell Left Wall",
-                root,
-                new Vector3(-width * 0.5f, height * 0.5f, 0f),
-                new Vector3(wallThickness, height, depth),
-                Wall,
-                StairwellSurfaceKind.WallPaint,
-                StairwellSurfaceProjection.BoxZY);
-            CreateSurfaceBox(
-                "Stairwell Right Wall",
-                root,
-                new Vector3(width * 0.5f, height * 0.5f, 0f),
-                new Vector3(wallThickness, height, depth),
-                Wall,
-                StairwellSurfaceKind.WallPaint,
-                StairwellSurfaceProjection.BoxZY);
+            // The stair core is narrower than the entrance and the residential halls.
+            // Visual walls have reveals. Simple continuous proxies also stop the camera.
+            void Barrier(string name, Vector3 position, Vector3 size)
+            {
+                var host = new GameObject(name);
+                host.transform.SetParent(root, false);
+                host.transform.localPosition = position;
+                host.AddComponent<BoxCollider>().size = size;
+            }
+            Barrier("Street wall", new(0, height/2, -4.8f), new(width, height, wallThickness));
+            Barrier("Window wall", new(0, height/2, 3.37f), new(4, height, wallThickness));
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Barrier("Flats", new(side*4.3f, height/2, -3.5f), new(.24f, height, 2.4f));
+                Barrier("Hall return", new(side*3.04f, height/2, -2.21f), new(2.28f, height, .18f));
+                Barrier("Flight wall", new(side*1.99f, height/2, .5f), new(.18f, height, 5.6f));
+                for (int level = 0; level < 3; ++level)
+                {
+                    var number = new GameObject("Flat number");
+                    number.transform.SetParent(root, false);
+                    number.transform.localPosition = new Vector3(side*4.028f, 2.37f + level*3.2f,
+                        side < 0 ? -3.50f : -3.72f);
+                    number.transform.localRotation = Quaternion.LookRotation(Vector3.right * side);
+                    var label = number.AddComponent<TMPro.TextMeshPro>();
+                    label.font = CemeteryPlaqueFont.Get();
+                    label.text = (level*2 + (side < 0 ? 1 : 2)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    label.fontSize = 1.12f;
+                    label.alignment = TMPro.TextAlignmentOptions.Center;
+                    label.rectTransform.sizeDelta = new Vector2(.21f,.14f);
+                    label.color = new Color(.74f,.71f,.57f);
+                    label.renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+            }
+            Barrier("Postal bank", new(.97f,1.3f,-4.54f), new(2.48f,1.06f,.3f));
+            Barrier("Utility closet", new(.83f,1.31f,-2.245f), new(2.16f,2.62f,.17f));
+            Barrier("Fuses", new(-2.87f,3.2f,-2.407f), new(1.04f,6.4f,.216f));
+            // These groups use metre UVs on every face rather than unit-box UVs.
+            void Finish(string name, StairwellSurfaceKind kind, Color tint)
+            {
+                var part = StairwellAuthoredVisualFactory.CreateAnchoredPart("Walkup " + name, root,
+                    Vector3.zero, Quaternion.identity, tint);
+                var renderer = part.GetComponent<Renderer>();
+                StairwellSurfaceAppearance.Apply(renderer, kind, StairwellSurfaceProjection.BoxXY, tint);
+                float tile = 1f / StairwellSurfaceAppearance.GetRecipe(kind).MetersPerTile;
+                var block = new MaterialPropertyBlock();
+                renderer.GetPropertyBlock(block);
+                block.SetVector("_BaseMap_ST", new Vector4(tile, tile, .5f, .5f));
+                renderer.SetPropertyBlock(block);
+            }
+            Finish("Limewash", StairwellSurfaceKind.WallPaint, new(.57f,.546f,.46f));
+            Finish("Dado", StairwellSurfaceKind.WallPaint, new(.26f,.34f,.29f));
+            Finish("Iron", StairwellSurfaceKind.CorrodedMetal, new(.092f,.105f,.095f));
+            Finish("Grime", StairwellSurfaceKind.Damage, new(.217f,.26f,.205f));
+            Finish("Repair", StairwellSurfaceKind.WallPaint, new(.32f,.37f,.31f));
+            Finish("Soffits", StairwellSurfaceKind.Concrete, new(.32f,.33f,.29f));
+            Finish("Steel", StairwellSurfaceKind.CorrodedMetal, new(.18f,.236f,.207f));
+            Finish("Oxide", StairwellSurfaceKind.CorrodedMetal, new(.34f,.19f,.116f));
+            Finish("Joinery", StairwellSurfaceKind.DirtyWood, new(.26f,.17f,.11f));
+            Finish("Ivory", StairwellSurfaceKind.DoorPaint, new(.56f,.54f,.445f));
+            Finish("Door", StairwellSurfaceKind.DoorPaint, new(.16f,.216f,.218f));
+            Finish("Brass", StairwellSurfaceKind.CorrodedMetal, new(.51f,.358f,.187f));
+            Finish("Mat", StairwellSurfaceKind.Debris, new(.173f,.136f,.092f));
+            Finish("Leather", StairwellSurfaceKind.Debris, new(.252f,.121f,.072f));
+            Finish("Locked grille", StairwellSurfaceKind.CorrodedMetal, new(.123f,.176f,.15f));
+            Finish("Paper", StairwellSurfaceKind.Debris, new(.518f,.482f,.355f));
+            var windowMap = Resources.Load<Texture2D>("PlayerHome/ExteriorTextures/PlayerHomeExteriorWindowGlassAlbedo");
+            foreach (string glass in new[] { "Walkup Glass", "Walkup High glass" })
+            {
+                var part = StairwellInteriorModelLibrary.Load().UniqueBinding(glass, "Box");
+                var pane = StairwellAuthoredVisualFactory.CreateBox(glass, root, StairwellAuthoredPart.Vector(part.position),
+                    part.Size, glass == "Walkup Glass" ? new Color(2.82f,2.67f,2.54f) : new Color(1.85f,1.83f,1.79f),
+                    CityNightResources.EmissiveMaterial, false).GetComponent<Renderer>();
+                var surface = new MaterialPropertyBlock();
+                pane.GetPropertyBlock(surface);
+                surface.SetTexture("_BaseMap", windowMap);
+                surface.SetVector("_BaseMap_ST", new Vector4(1f/part.Size.x,1f/part.Size.y,.5f,.5f));
+                pane.SetPropertyBlock(surface);
+            }
+        }
 
-            BuildLowerWallBand(root, plan);
-            BuildStructuralColumns(root, plan);
+        private static void BuildResidentialRails(Transform root, StairwellLayoutPlan plan)
+        {
+            foreach (var flight in new[] { plan.LowerFlight, plan.ApartmentFlight, plan.UpperFlight, plan.ThirdFloorFlight })
+            {
+                float side = Mathf.Sign(flight.Start.x);
+                Vector3 axis = new Vector3(0f, flight.TopElevation-flight.BaseElevation, flight.Direction.y*flight.RunLength);
+                Quaternion rot = Quaternion.LookRotation(axis);
+                Vector3 center = new Vector3(0f, flight.BaseElevation, flight.Start.y) + axis*.5f;
+                foreach (float x in new[] { .237f, 1.75f })
+                {
+                    var cap = CreateSurfaceBox("Walkup Rail Cap", root, center + new Vector3(x*side,.953f,0f),
+                        new Vector3(.087f,.087f,axis.magnitude), new Color(.30f,.18f,.107f),
+                        StairwellSurfaceKind.DirtyWood, StairwellSurfaceProjection.BoxZY);
+                    cap.transform.localRotation = rot;
+                    StairwellRailFinish.Apply(cap.GetComponent<Renderer>(), true, true);
+                    StairwellHandrail.Bind(cap.transform, true);
+                }
+                var guard = new GameObject("Flight guard");
+                guard.transform.SetParent(root, false);
+                guard.transform.SetLocalPositionAndRotation(center + new Vector3(side*.237f,.45f,0f),rot);
+                guard.AddComponent<BoxCollider>().size = new Vector3(.06f,.87f,axis.magnitude-.27f);
+            }
+            foreach (float y in new[] { plan.MiddleElevation, plan.UpperFlight.TopElevation })
+            {
+                var rail = new GameObject("Middle Landing Back Rail");
+                rail.transform.SetParent(root, false);
+                rail.transform.localPosition = new Vector3(0f,y+.55f,plan.MiddleLandingBounds.yMax+.07f);
+                rail.AddComponent<BoxCollider>().size = new Vector3(3.8f,1.1f,.09f);
+                var top = CreateSurfaceBox("Middle Landing Back Rail Top", root, rail.transform.localPosition+Vector3.up*.567f,
+                    new Vector3(3.8f,.086f,.1f), new Color(.30f,.18f,.107f),
+                    StairwellSurfaceKind.DirtyWood, StairwellSurfaceProjection.BoxXY);
+                StairwellRailFinish.Apply(top.GetComponent<Renderer>(), true, false);
+                StairwellHandrail.Bind(top.transform, false);
+            }
         }
 
         private static void BuildLowerWallBand(
@@ -348,11 +444,18 @@ namespace BarPromenade
                  index < flight.StepCount;
                  index++)
             {
+                Vector3 center = flight.GetStepCenter(index);
+                Vector3 size = flight.GetStepSize(index);
+                if (floorColumn >= 0 || colliders == null)
+                {
+                    // A thin riser sits on the sloping slab, leaving headroom below.
+                    center.y += (size.y - flight.StepRise) * .5f;
+                    size.y = flight.StepRise;
+                }
                 GameObject step = CreateSurfaceBox(
                     $"{label} Stair {index + 1:00}",
                     root,
-                    flight.GetStepCenter(index),
-                    flight.GetStepSize(index),
+                    center, size,
                     Stair,
                     StairwellSurfaceKind.StairConcrete,
                     StairwellSurfaceProjection.BoxXZ,
@@ -363,11 +466,10 @@ namespace BarPromenade
                     Quaternion.Euler(0f, yaw, 0f);
                 // The controller walks the hidden ramp below; the tread
                 // itself is a surface only the hero's foot probes see.
-                FootProbeSurface.AddTreadCollider(step, flight.StepDepth);
+                if (colliders != null) FootProbeSurface.AddTreadCollider(step, flight.StepDepth);
             }
 
-            colliders.Add(
-                BuildFlightRamp(root, flight, label));
+            colliders?.Add(BuildFlightRamp(root, flight, label));
         }
 
         private static Collider BuildFlightRamp(
@@ -621,36 +723,6 @@ namespace BarPromenade
             StairwellHandrail.Bind(cap.transform, alongZ);
         }
 
-        private static void BuildUnderStairGrille(Transform root)
-        {
-            Transform grille =
-                new GameObject("Under Stair Grille").transform;
-            grille.SetParent(root, false);
-            CreateSurfaceBox(
-                "Under Stair Grille Blocker",
-                grille,
-                new Vector3(1.45f, 0.92f, -2.95f),
-                new Vector3(1.78f, 1.84f, 0.10f),
-                Metal,
-                StairwellSurfaceKind.CorrodedMetal,
-                StairwellSurfaceProjection.BoxXY);
-            for (int index = 0; index < 7; index++)
-            {
-                CreateSurfaceBox(
-                    $"Under Stair Grille Bar {index + 1}",
-                    grille,
-                    new Vector3(
-                        0.67f + index * 0.26f,
-                        0.92f,
-                        -3.01f),
-                    new Vector3(0.045f, 1.84f, 0.045f),
-                    Rust,
-                    StairwellSurfaceKind.CorrodedMetal,
-                    StairwellSurfaceProjection.BoxXY,
-                    false);
-            }
-        }
-
         private static Transform BuildStreetDoor(
             Transform root,
             StairwellLayoutPlan plan)
@@ -693,7 +765,7 @@ namespace BarPromenade
                     plan.RoomSize.x * 0.5f - 0.13f,
                     plan.ApartmentElevation,
                     plan.ApartmentEntrancePosition.z);
-            CreateSurfaceBox(
+            var leaf = CreateSurfaceBox(
                 "Apartment Door Leaf",
                 door,
                 new Vector3(0f, 1.16f, 0f),
@@ -708,6 +780,15 @@ namespace BarPromenade
                 Quaternion.Euler(0f, 90f, 0f),
                 1.24f,
                 2.32f);
+            if (!plan.IsCorrupted)
+            {
+                // Preserve the original iron fitting's measured position and scale.
+                // It belongs to the moving leaf, never the fixed walkup batch.
+                var eye = CreateSurfaceBox("Apartment Door Peephole", door, new Vector3(-.073f, 1.56f, 0f),
+                    new Vector3(.034f, .045f, .045f), new Color(.092f, .105f, .095f),
+                    StairwellSurfaceKind.CorrodedMetal, StairwellSurfaceProjection.BoxZY, false);
+                eye.transform.SetParent(leaf.transform, true);
+            }
             BuildDoorHardware(door, "Apartment Door Hardware", plan.ApartmentDoorHardwareLocal, plan.ApartmentDoorHardwareRotation);
             return door;
         }
@@ -765,7 +846,7 @@ namespace BarPromenade
         {
             Bounds bounds = plan.UpperBlockerBounds;
             GameObject blocker = RuntimePrimitiveFactory.CreateBox(
-                "Upper Stair Debris Safety Blocker",
+                "Locked grille collision",
                 root,
                 bounds.center,
                 bounds.size,

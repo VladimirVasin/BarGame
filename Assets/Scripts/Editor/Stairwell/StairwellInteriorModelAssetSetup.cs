@@ -69,7 +69,7 @@ namespace BarPromenade.Editor
             {
                 StairwellAuthoredManifest manifest = JsonUtility.FromJson<StairwellAuthoredManifest>(File.ReadAllText(ManifestPath));
                 if (manifest == null || manifest.design_id != "stairwell_interior_v1" ||
-                    manifest.parts == null || manifest.parts.Length > 128 || manifest.parts.Sum(part => part.triangles) > 16000)
+                    manifest.parts == null || manifest.parts.Length > 152 || manifest.parts.Sum(part => part.triangles) > 48000)
                     throw new InvalidOperationException("Invalid Stairwell Blender manifest.");
                 GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
                 if (model == null) throw new InvalidOperationException("Stairwell FBX has not imported.");

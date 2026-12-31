@@ -36,16 +36,10 @@ namespace BarPromenade.Tests.EditMode
             var walkable = new RoadWalkableArea(
                 stairwell.WalkableRectangles);
 
-            // The 3D origin is the rail-contact point: rail top, not
-            // the old sprite pivot that floated 7 cm above it.
-            Assert.That(
-                plan.VisualLocalPosition,
-                Is.EqualTo(
-                    new Vector3(-1.70f, 2.76f, 2.32f)));
-            Assert.That(
-                plan.InteractionLocalPosition,
-                Is.EqualTo(
-                    new Vector3(-1.55f, 1.64f, 1.78f)));
+            Assert.That(Vector3.Distance(plan.VisualLocalPosition,
+                new Vector3(-.54f, 2.76f, 2.67f)), Is.LessThan(.0001f));
+            Assert.That(Vector3.Distance(plan.InteractionLocalPosition,
+                new Vector3(-.39f, 1.64f, 2.13f)), Is.LessThan(.0001f));
             Assert.That(
                 walkable.Contains(
                     plan.InteractionLocalPosition,
@@ -56,8 +50,6 @@ namespace BarPromenade.Tests.EditMode
                     plan.VisualLocalPosition,
                     plan.InteractionLocalPosition),
                 Is.LessThan(1.65f));
-            // The trigger volume compensates the visual drop so the
-            // world-space interaction stays where the sprite's was.
             Assert.That(
                 plan.TriggerLocalCenter,
                 Is.EqualTo(
@@ -70,6 +62,38 @@ namespace BarPromenade.Tests.EditMode
                 plan.VisualLocalPosition.y +
                 plan.TriggerLocalCenter.y,
                 Is.EqualTo(2.28f).Within(0.0001f));
+        }
+
+        [Test]
+        public void Faust_SitsOnCapAndDipsHisMuzzleToTheOfferWithoutAGrin()
+        {
+            var host = CreateGameObject("Perch");
+            var player = CreateGameObject("Player").transform;
+            player.position = new Vector3(.15f, -1.12f, -.54f);
+            var camera = CreateGameObject("Camera").AddComponent<Camera>();
+            var rig = StairwellCatFactory.CreateVisual(host.transform);
+            var cat = host.AddComponent<StairwellCatActor>();
+            cat.Initialize(camera, player, rig);
+
+            Assert.That(rig.IsFaust && rig.IsBound, Is.True);
+            Assert.That(rig.GrinRenderer, Is.Null);
+            Assert.That(cat.Grin, Is.Null);
+            Assert.That(rig.Renderers.Count, Is.EqualTo(3));
+            var skin = Resources.Load<Texture2D>("NewYearSet/SphynxLap");
+            Assert.That(skin, Is.Not.Null);
+            foreach (Renderer part in rig.Renderers)
+            {
+                Assert.That(part.sharedMaterial, Is.SameAs(cat.Renderer.sharedMaterial));
+                Assert.That(part.sharedMaterial.GetTexture("_BaseMap"), Is.SameAs(skin));
+            }
+            Assert.That(cat.Renderer.bounds.min.y, Is.EqualTo(0).Within(.003f));
+            Assert.That(rig.MuzzleAnchor.position.z, Is.LessThan(-.07f));
+            cat.AdvancePresentation(1f);
+            Assert.That(Mathf.Abs(cat.HeadYawDegrees), Is.GreaterThan(1f));
+            Assert.That(cat.BeginFeeding(), Is.True);
+            cat.AdvancePresentation(.85f);
+            Assert.That(rig.MuzzleAnchor.position.y, Is.InRange(.16f, .18f));
+            Assert.That(cat.Renderer.bounds.min.y, Is.EqualTo(0).Within(.003f));
         }
 
         [Test]
@@ -147,9 +171,6 @@ namespace BarPromenade.Tests.EditMode
                     cat);
             var walkable = new RoadWalkableArea(
                 stairwell.WalkableRectangles);
-            var selector = new StairwellCameraShotSelector(
-                StairwellFixedCameraController
-                    .CreateDefaultShots(stairwell));
 
             Assert.That(
                 feeding.EntryRootLocalPosition,
@@ -169,18 +190,6 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(
                 feeding.ExitRootLocalPosition,
                 Is.EqualTo(feeding.EntryRootLocalPosition));
-            Assert.That(
-                selector.Select(
-                    feeding.EntryRootLocalPosition).Kind,
-                Is.EqualTo(
-                    StairwellCatFeedingPlan
-                        .RequiredCameraShotKind));
-            Assert.That(
-                selector.Select(
-                    feeding.ExitRootLocalPosition).Kind,
-                Is.EqualTo(
-                    StairwellCatFeedingPlan
-                        .RequiredCameraShotKind));
             Assert.That(
                 feeding.EntryHipLocalPosition,
                 Is.EqualTo(feeding.ActionHipLocalPosition));
@@ -848,9 +857,8 @@ namespace BarPromenade.Tests.EditMode
 
             StairwellCatRigAnchors anchors =
                 StairwellCatTestRig.Create(cat);
-            // The cat faces host -Z; put the camera behind the
-            // cat's back, above, like the MiddleFlight shot, and
-            // the player on the landing in front.
+            // The cat faces host -Z. Place the camera behind its back
+            // and the player on the landing in front.
             cameraObject.transform.position =
                 cat.transform.position +
                 new Vector3(-1.5f, 2f, 1.6f);

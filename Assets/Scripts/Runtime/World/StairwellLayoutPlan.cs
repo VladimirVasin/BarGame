@@ -66,8 +66,7 @@ namespace BarPromenade
                     lowerFlightBounds,
                     middleLandingBounds,
                     apartmentFlightBounds,
-                    apartmentLandingBounds,
-                    upperFlightBounds
+                    apartmentLandingBounds
                 };
             if (Labyrinth != null)
             {
@@ -93,6 +92,8 @@ namespace BarPromenade
         public StairwellFlightPlan UpperFlight { get; }
         public Vector3 StreetSpawn { get; }
         public Vector3 ApartmentSpawn { get; }
+        // A live opening needs space for the free corner to swing past the capsule.
+        internal Vector3 PassageExit => ApartmentSpawn + Vector3.left * .52f;
         public Vector3 StreetExitPosition { get; }
         public Vector3 StreetExitTriggerSize { get; }
         public Vector3 ApartmentEntrancePosition { get; }
@@ -103,7 +104,11 @@ namespace BarPromenade
         public const int CorruptedDistantModules = 3;
         public static readonly Vector3 CatReliefPosition = new Vector3(1.45f, 4.65f, -3.135f);
         public static readonly Vector3 CatReliefSize = new Vector3(.80f, .56f, .25f);
-        public Rect UpperLandingBounds => new Rect(-2.225f, .8f, 1.55f, 1.45f);
+        public Rect UpperLandingBounds => IsCorrupted
+            ? new Rect(-2.225f, .8f, 1.55f, 1.45f) : MiddleLandingBounds;
+        public StairwellFlightPlan ThirdFloorFlight => new StairwellFlightPlan(
+            "third-floor-return", ApartmentFlight.Start, ApartmentFlight.Direction, UpperFlight.TopElevation,
+            ApartmentFlight.StepCount, ApartmentFlight.StepRise, ApartmentFlight.StepDepth, ApartmentFlight.Width);
         public Bounds DescentWallBounds => new Bounds(
             new Vector3(1.45f, 5.25f, -2.88f), new Vector3(2.05f, 4.10f, .30f));
         public IReadOnlyList<Rect> WalkableRectangles =>

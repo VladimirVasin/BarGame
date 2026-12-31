@@ -78,8 +78,8 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(vignette.active, Is.True);
                     Assert.That(vignette.intensity.value, Is.EqualTo(StairwellInteriorAtmosphere.VignetteIntensity));
                     Assert.That(vignette.smoothness.value, Is.EqualTo(.56f));
-                    StairwellCameraShot pose = StairwellFixedCameraController.CreateDefaultShots(stair.Layout)[1];
-                    Vector3 aim = pose.Position + pose.Rotation * Vector3.forward;
+                    Shot pose = StairwellAuthoredShots(stair)[1];
+                    Vector3 aim = pose.Target;
                     Shot[] grain = PostProcessingGrainPair(profile, "Test stairwell", .19f,
                         StairwellInteriorAtmosphere.FilmGrainIntensity, FilmGrainLookup.Thin2, .78f,
                         pose.Position, aim, pose.FieldOfView);

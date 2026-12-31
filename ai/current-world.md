@@ -1548,7 +1548,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   `1.75 m`:31 body bones/55 actions. Sculpted face, stubble to beard.
   Olive M-65/four pocket flaps/right repair; oxblood 1460s/welt/ankle flex.
   `PlayerWardrobe`:Home UI/session/checkpoint. Shirt/jacket/jeans+belt/boots.
-  Story/Debug Home in briefs. E wakes Debug. Wardrobe offers bare feet, home-only slippers and owned street shoes. Pistol belt, both shoulder straps and compact holster over shirt or on skin after first equip. Stowing keeps pistol inside. Jacket hides gear. Mirrors follow. Left wrist ink. Swept hair/12 bones.
+  Story/Debug Home in briefs. E wakes Debug. The session outfit keeps bare feet, slippers or owned street shoes across doors and checkpoints. Pistol belt, both shoulder straps and compact holster over shirt or on skin after first equip. Stowing keeps pistol inside. Jacket hides gear. Mirrors follow. Left wrist ink. Swept hair/12 bones.
   Rigged elbow folds, pocket bulge, rain hunch. No live or baked cloth.
   Editor authoring/scarf-sling policy stay;garment folds/joint volume.
   Hair:bounded motion/contacts/pause-reset/mirrors;arms copy jacket;hair→scarf.
@@ -1919,8 +1919,10 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   camera initializes, so the leaf is behind him and the first outdoor frame
   is already an over-shoulder view. This covers bar, home, supermarket,
   church and the mother's house without encoding geometry in transition enums;
-- `DoorTransition` plays a separate Blender door, grip motion, swing and camera
-  for each approach. The unscaled 1.6 s shot opens onto black during destination
+- `ApartmentPassage` stages Home or the ordinary/broken landing on approach.
+  The lens holds for the swing, then crosses the actual sill. The old scene
+  unloads behind its entrance fragment. Other doors use `DoorTransition`
+  with a separate Blender door, grip motion, swing and camera. The unscaled 1.6 s shot opens onto black during destination
   preload. Activation waits for blackout;
 - `StairwellInterior`:sleep keeps lower shell,breaks roof/seals descent.
   Domestic→shaft/machines/loops/abyss;gravity/3P,fixed below. E:weave/delivery/birds/mounted levers;hero hidden,
@@ -1949,25 +1951,15 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Stone-head E Cut leases hero/shadow;liveCat/grant/quest unchanged. Single
   load retains session/fish/key/ambush/entry seal;story lamp/equip retained,
   Debug seeds;warehouse retry HP,story preparation/layout blocked;
-- Fixed-metre `interior_kit` shell:openings/panelled leaves/steel necks-saddles
-  meet wooden rails/door-cabinet handles. Docks align right-hand lever clip,
-  plates/latch stile. Concrete/rust/pipes/grilles/cabinets/radiators/damp damage/
-  litter retained;upper junk ordinary-only. Corrupted unique charts;
-  WallPaint/Damage neutral512 micro/ochre-gray-rust-brown/bounded bindings.
-  Eight RGB ImageGen sheets `Resources/Stairwell/Textures`:wall/concrete/stairs/
-  metal/door/damage/wood/debris;wall-door-metal stronger macro contrast.
-  `StairwellSurfaceAppearance`:cached recipes/nativeUV `_BaseMap_ST`,smoothness/
-  metallic/compensated tint via MPBs/shared `RuntimePrimitiveLit`. Applies to
-  shell/dressing/nonemissive fixtures;excludes ramps/upper blocker/tubes/halos/
-  hero/cat/dust/VFX. Ordinary SCGI; three height-based shots/lower-middle-apartment,
-  visible suspended HDR tube/halo;three flickering pools/green desaturated
-  Bloom-vignette-grain/≤14dust. Concrete bed/spatial vent-electrical/rare industrial
-  cues/long dark reverb/moderate echo/optional `stairwell_theme`;
-- ordinary mode's clickable 3D near-black cat sits
-  back-to-camera on `Middle Landing Back Rail`. Pivot empties/no armature;
-  deterministic breath/tail/ears/groom36s, head-yaw65°/hysteresis. Default-hidden
-  wide tooth crescent uses arc-length centre-out reveal with head turn;
-  `StairwellInteriorRoot.CatGrin` awaits a story trigger. Shared `IInteractable`
+- Ordinary stairwell: single street door, mail, opposed flats, concrete switchbacks,
+  cold windows and rads. Locked grille on second floor, two visible flights
+  to third. Shoulder follows slopes and turns. Metered Blender finishes,
+  rail wear, floor charts and grip docks. Three suspended tubes (one flickers),
+  two window spots, SCGI, green grade, bounded dust. Window wind, electrical
+  loop and occasional pipe/door cues, reverb, echo and `stairwell_theme`.
+  Post-sleep retains the original run, damaged shell and cameras.
+- Seated Faust from NewYearSpecial with the same skin and no hat at the first window, breath, head tracking and tail.
+  No grin. Paired feeding uses the hero’s left hand. Shared `IInteractable`
   menu only for active day-two `FeedTheCat`: default-Talk/silent reply,
   default-No feed confirmation/missing-item feedback. `OpenStewCan` remains
   reserved until quest completion, including day one;
@@ -2339,9 +2331,9 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Gaussian depth 10.5–21 m. Fixed views ignore orbit, retain action handoffs,
   tank movement and quarter-strength intoxication/balance/fall rotation.
   Pendant/light `Y=2.35`, dust below ceiling;
-- a lived-in bathroom: a rebuilt shower stall (hand-operated entrance curtain on an
-  L-rail, mixer, rusty pipe, tilted head, soap shelf); the green hose segments
-  alongside the pipe are removed. Its red/blue cross valves share the sink's
+- Shower stall with two cloth panels on an L-rail. Both yield to body contact.
+  The hero draws the front edge by hand. Rusty pipe, tilted head and soap shelf.
+  The mixer's red/blue cross valves share the sink's
   authored wheel and stand on top of the mixer; the right hand follows the
   hot wheel's turning grip. The bathroom lamp sits above the curtain rail,
   with its practical light and crackle source raised alongside it. The plumbing

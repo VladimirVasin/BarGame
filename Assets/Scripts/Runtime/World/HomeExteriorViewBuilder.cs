@@ -49,7 +49,18 @@ namespace BarPromenade
             HomeExteriorContextPlan context,
             out CityNightWorldResult night)
         {
-            night = null;
+            Transform result = null;
+            CityNightWorldResult lights = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, balcony, context, false,
+                (view, fixtures) => { result = view; lights = fixtures; }));
+            night = lights;
+            return result;
+        }
+
+        internal static System.Collections.IEnumerator BuildSteps(Transform parent,
+            HomeBalconyLayoutPlan balcony, HomeExteriorContextPlan context, bool background,
+            Action<Transform, CityNightWorldResult> ready)
+        {
             if (parent == null)
             {
                 throw new ArgumentNullException(nameof(parent));
@@ -72,8 +83,10 @@ namespace BarPromenade
 
             BuildTerminalEnvironment(root, balcony, context);
             BuildRoads(root, context);
-            BuildBuildings(root, context);
-            if (context.Layout.HasSummitHome) ground.RegisterGrassScenery(BuildSummitNeighborhood(root, context));
+            yield return new CompositionStep("street", .52f);
+            yield return BuildBuildings(root, context);
+            if (context.Layout.HasSummitHome)
+                yield return BuildSummitNeighborhood(root, context, ground);
             BuildKiosks(root, context);
             CityDistrictPointOfInterestWorldBuilder
                 .BuildHomeExterior(root, context);
@@ -81,6 +94,7 @@ namespace BarPromenade
                 root,
                 context,
                 context.NearbyDecorations);
+            yield return new CompositionStep("decoration", .58f);
             CityCoastalInfrastructureWorldBuilder.BuildHomeExterior(root, context);
             CityWaterNetworkWorld.Build(root, CityWaterNetwork.ForLayout(context.Layout), home: context);
             CityLaundryWorldBuilder.BuildHomeExterior(root, context);
@@ -89,7 +103,8 @@ namespace BarPromenade
             CityResidentialCourtyardWorldBuilder.BuildHomeExterior(root, courtyards, context);
             CityResidentialEntranceLighting.Build(root);
             var poles = BuildHomeBusStop(root, context);
-            night = BuildNightFixtures(root, context);
+            yield return new CompositionStep("courtyard", .62f);
+            var night = BuildNightFixtures(root, context);
             night.BusStopPoles = poles;
             ground.SetBuildingPerimeters(CityBuildingPerimeterPlan.ForLayout(context.Layout), context);
             ground.SetResidentialCourtyards(courtyards, context);
@@ -99,25 +114,31 @@ namespace BarPromenade
             foreach (CityPlaygroundLandscapePlan.Site site in playgrounds.Sites)
                 CityPlaygroundSwingBuilder.BuildBalanceStation(root, site.Balance, context);
             ground.SetGrassContext(context.Layout, home: context);
-            ground.FinalizeSurface();
-            ground.BuildSoilTreesAndLeaves(lower: !context.Layout.HasSummitHome, ridge: context.Layout.HasSummitHome);
+            yield return ground.FinalizeSurfaceSteps(background);
+            yield return ground.BuildSoilTreesAndLeavesSteps(lower: !context.Layout.HasSummitHome,
+                ridge: context.Layout.HasSummitHome);
             // The retained exterior is presentation only. Shared fixture
             // builders and imported kits may carry collision components;
             // this owner keeps the entire view passive.
             foreach (Collider collider in root.GetComponentsInChildren<Collider>(true))
                 collider.enabled = false;
-            return root;
+            ready(root, night);
         }
 
-        private static Transform BuildSummitNeighborhood(Transform parent, HomeExteriorContextPlan context)
+        private static System.Collections.IEnumerator BuildSummitNeighborhood(Transform parent,
+            HomeExteriorContextPlan context, CityGroundSurfaceSystem ground)
         {
             // The same terrain cuts, stairs and domestic frontages seen outside the
             // apartment. Assemble in the city's frame, then place under the balcony.
             var frame = new GameObject("Summit street from home").transform;
+            // Staging can cross rendered frames. Keep the frame owned by the
+            // hidden destination even before its final city-to-room transform.
+            if (!parent.gameObject.activeInHierarchy) frame.SetParent(parent.parent, false);
             var home = context.PlayerHome;
             float radius = HomeExteriorContextPlanner.ViewRadius;
             var window = new Rect(home.DoorPosition.x - radius, home.DoorPosition.z - radius, radius * 2f, radius * 2f);
             CityHillsideQuarterGround.Build(frame, context.Layout, window);
+            yield return new CompositionStep("hillside", .53f);
             foreach (var grid in CityHillsideGroundGrid.ForSurface(context.Layout))
                 if (window.Overlaps(CityHillsideNeighborhoodPlan.TerrainBounds(grid.Road)))
                     CityHillsideNeighborhoodWorld.BuildGround(frame, grid, window);
@@ -130,9 +151,11 @@ namespace BarPromenade
                     CityHillsideNeighborhoodWorld.BuildHouse(frame, context.Layout, house);
                 if (district.SharedCourtBuildings.Contains(house))
                     CityHillsideHousePresentation.BuildApron(frame, paving, house);
+                yield return new CompositionStep("frontage", .54f);
             }
             CityTerracePilotWorld.BuildHillsideShortcuts(frame, CityHillsideAccessPlan.ForLayout(context.Layout), window);
             RidgeRavineWorld.Build(frame, context.Layout, window: window);
+            yield return new CompositionStep("ravine", .55f);
             CityHillsideSiteDetails.Build(frame, context.Layout, window);
             CityRidgeVegetationPlan.ForLayout(context.Layout).Build(frame, window);
             CityHillsideFurnitureWorld.Build(frame, context.Layout, window);
@@ -145,12 +168,13 @@ namespace BarPromenade
             CityPigeonLoftWorld.Build(frame, context.Layout, false, window);
             if (CityPawnshopPlan.TryCreate(context.Layout, out var pawnshop) && window.Overlaps(pawnshop.Bounds))
                 CityPawnshopWorld.Build(frame, pawnshop, false);
+            yield return new CompositionStep("ridge", .56f);
             HomeSummitOutlook.Build(frame, context, window);
             CityWatchKit.BuildOutlook(frame, context.Layout, window);
             frame.SetParent(parent, false);
             frame.localPosition = PlayerHomeBalconyGeometry.ToHomeLocal(home, Vector3.zero);
             frame.localRotation = Quaternion.LookRotation(PlayerHomeBalconyGeometry.ToHomeLocalDirection(home, Vector3.forward));
-            return frame;
+            ground.RegisterGrassScenery(frame);
         }
 
         private static void BuildKiosks(Transform parent, HomeExteriorContextPlan context)
@@ -410,7 +434,7 @@ namespace BarPromenade
             return false;
         }
 
-        private static void BuildBuildings(
+        private static System.Collections.IEnumerator BuildBuildings(
             Transform parent,
             HomeExteriorContextPlan context)
         {
@@ -423,6 +447,7 @@ namespace BarPromenade
                  index < context.NearbyLots.Count;
                  index++)
             {
+                yield return new CompositionStep("neighbour", .53f);
                 BuildingLot lot =
                     context.NearbyLots[index];
                 if (lot.IsPlayerHome)

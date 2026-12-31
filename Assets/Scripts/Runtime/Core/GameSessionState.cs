@@ -1818,7 +1818,7 @@ namespace BarPromenade
             }
 
             if (arrival != HomeArrivalKind.Normal)
-                Outfit = default;
+                Outfit = new HeroOutfit(null, null, null, null, slippers: true);
             HomeArrival = arrival;
             GameLog.Info(
                 "session",

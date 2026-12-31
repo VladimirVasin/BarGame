@@ -120,7 +120,18 @@ namespace BarPromenade
             HomeExteriorContextPlan exterior,
             out CityNightWorldResult exteriorNight)
         {
-            exteriorNight = null;
+            Transform result = null;
+            CityNightWorldResult night = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, plan, balcony, exterior,
+                (built, lights) => { result = built; night = lights; }));
+            exteriorNight = night;
+            return result;
+        }
+
+        internal static System.Collections.IEnumerator BuildSteps(Transform parent, HomeInteriorLayoutPlan plan,
+            HomeBalconyLayoutPlan balcony, HomeExteriorContextPlan exterior, Action<Transform, CityNightWorldResult> ready)
+        {
+            CityNightWorldResult exteriorNight = null;
             if (parent == null)
             {
                 throw new ArgumentNullException(nameof(parent));
@@ -152,6 +163,7 @@ namespace BarPromenade
                 room.gameObject.AddComponent<HomeOcclusionRegistry>();
             BuildShell(room, plan, balcony);
             BuildPracticalFixtures(room);
+            yield return new CompositionStep("entry", .1f);
             for (int index = 0;
                  index < plan.Furniture.Count;
                  index++)
@@ -170,6 +182,7 @@ namespace BarPromenade
                     plan.Furniture[index],
                     refrigeratorPlan,
                     occlusionRegistry);
+                yield return new CompositionStep("furniture", .3f);
             }
 
             HomeBathroomBuilder.Build(
@@ -177,6 +190,7 @@ namespace BarPromenade
                 plan,
                 occlusionRegistry);
             HomeBathroomMirrorOpeningBuilder.Build(room);
+            yield return new CompositionStep("bathroom", .5f);
             if (balcony != null)
             {
                 HomeBalconyWorldBuilder.Build(
@@ -188,13 +202,11 @@ namespace BarPromenade
 
             if (exterior != null)
             {
-                HomeExteriorViewBuilder.Build(
-                    room,
-                    balcony,
-                    exterior,
-                    out exteriorNight);
+                yield return HomeExteriorViewBuilder.BuildSteps(room, balcony, exterior,
+                    !parent.gameObject.activeInHierarchy, (_, lights) => exteriorNight = lights);
             }
 
+            yield return new CompositionStep("exterior", .7f);
             dressing.Build(plan, balcony, occlusionRegistry);
 
             Transform kitchenDiffuser = room.Find("Home Kitchen Task Diffuser");
@@ -206,7 +218,7 @@ namespace BarPromenade
                 taskRenderer.receiveShadows = false;
             }
 
-            return room;
+            ready(room, exteriorNight);
         }
 
         private static void BuildShell(

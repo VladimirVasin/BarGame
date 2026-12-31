@@ -4,11 +4,8 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>
-    /// Instantiates the one authored stairwell cat under the actor's
-    /// GameObject. The prefab is validated passive - no collider,
-    /// light, audio, physics or camera anywhere in it; the trigger,
-    /// the interaction and the grin controller are components the
-    /// stairwell root adds beside it, so the art stays art.
+    /// Only the seated Faust meshes and skin are needed in the stairwell.
+    /// The actor owns the trigger and interaction.
     /// </summary>
     public static class StairwellCatFactory
     {
@@ -17,7 +14,19 @@ namespace BarPromenade
         public static StairwellCatRigAnchors CreateVisual(
             Transform parent)
         {
-            return CreateVisual(parent, StairwellCatProvider.Load());
+            if (parent == null) throw new ArgumentNullException(nameof(parent));
+            // The front paws extend 124 mm and the haunches 48 mm in the
+            // other direction. Centre the complete footprint on the cap.
+            var seat = new GameObject(ModelInstanceName).transform;
+            seat.SetParent(parent, false);
+            seat.SetLocalPositionAndRotation(new Vector3(0, 0, .038f), Quaternion.Euler(0, 180, 0));
+            var anchors = seat.gameObject.AddComponent<StairwellCatRigAnchors>();
+            var instance = anchors.CreateSeatedFaust();
+            ValidatePassivePresentation(instance.gameObject);
+            Transform Joint(string name) => NewYearArt.CatJoint(instance, name, seat);
+            anchors.ConfigureFaust(instance.GetComponentsInChildren<Renderer>(true),
+                Joint("Body"), Joint("Head"), Joint("Tail"));
+            return anchors;
         }
 
         public static StairwellCatRigAnchors CreateVisual(

@@ -98,6 +98,10 @@ restoration. The wristwatch uses this path with a reversible timeline.
 
 ## Scene doors
 
+Apartment ↔ landing (user 2026-12-31) keeps DoorUseLoop at handoff.
+Track the shoulder. Walk both swings with palm on levers and latch edge.
+All other doors follow the exception below.
+
 User exception 2026-12-24 (architecture notes). Bind each side separately
 with `BindTravel` and a unique `DoorView` in `build-door-shots-3d-model.py`.
 Match leaf, hinge, finish, light and hardware. Add a visible handle if absent.

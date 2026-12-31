@@ -5,14 +5,10 @@ namespace BarPromenade
 {
     /// <summary>
     /// Stairwell-local staging for the paired player/cat feeding sequence.
-    /// Docking at this point keeps the player inside the middle landing and
-    /// therefore under its existing fixed-camera shot.
     /// </summary>
     public readonly struct StairwellCatFeedingPlan
     {
         public const float UprightVisualOffset = 0.005f;
-        public const StairwellCameraShotKind RequiredCameraShotKind =
-            StairwellCameraShotKind.MiddleFlight;
 
         private StairwellCatFeedingPlan(
             Vector3 entryRootLocalPosition,
@@ -82,21 +78,6 @@ namespace BarPromenade
                     "The cat feeding entry and exit docks must preserve " +
                     "player " +
                     "clearance on the middle landing.");
-            }
-
-            var shotSelector =
-                new StairwellCameraShotSelector(
-                    StairwellFixedCameraController
-                        .CreateDefaultShots(stairwell));
-            if (shotSelector.Select(entryRoot).Kind !=
-                    RequiredCameraShotKind ||
-                shotSelector.Select(exitRoot).Kind !=
-                    RequiredCameraShotKind)
-            {
-                throw new InvalidOperationException(
-                    "The cat feeding entry and exit docks must select " +
-                    "the middle " +
-                    "stairwell camera shot.");
             }
 
             Vector3 entryFacing = CreateFacingDirection(

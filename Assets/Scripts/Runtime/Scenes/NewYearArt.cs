@@ -160,7 +160,7 @@ namespace BarPromenade
 
         internal static Transform Pom(Transform hat) => hat.Find("Pom");
 
-        // Faust has two rigs, but the same bare skin and little cap in every set.
+        // Both rigs share the skin. The film adds the cap separately.
         internal Transform Faust(Transform parent, bool dancing)
         {
             const string skin = "NewYearSet/SphynxLap";
@@ -264,7 +264,10 @@ namespace BarPromenade
         public void Dispose()
         {
             foreach (var material in finishes.Values)
-                Object.Destroy(material);
+            {
+                if (Application.isPlaying) Object.Destroy(material);
+                else Object.DestroyImmediate(material);
+            }
             finishes.Clear();
             templates.Clear();
         }

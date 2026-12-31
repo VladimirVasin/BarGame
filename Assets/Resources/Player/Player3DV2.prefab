@@ -1240,7 +1240,7 @@ MonoBehaviour:
   sourceGeneratorVersion: 2.0.0
   sourcePose: apose
   sourceTriangleCount: 12882
-  buildSignature: 2d8112ea14ebc28b743db3890785acba
+  buildSignature: e9cbf947d43baccb820a5ca0592c3c71
   faceAtlas:
     renderer: {fileID: 5003129424709676154}
     texture: {fileID: 2800000, guid: d6f6d740cb0367244abd513c4b15dbea, type: 3}

@@ -16,6 +16,29 @@ namespace BarPromenade.Tests.PlayMode
             new List<GameObject>();
 
 
+        [Test]
+        public void StairwellOrbit_LeadsTheFlightWithoutFollowingTreadHeightsOrTheFloorAbove()
+        {
+            StairwellLayoutPlan plan = StairwellLayoutPlanner.Generate();
+            foreach (var flight in new[] { plan.LowerFlight, plan.ApartmentFlight })
+            {
+                Vector3 up = new Vector3(flight.Direction.x, 0f, flight.Direction.y);
+                Vector3 start = new Vector3(flight.Start.x, flight.BaseElevation, flight.Start.y);
+                Vector3 middle = start + up * (flight.RunLength * .5f)
+                    + Vector3.up * ((flight.TopElevation - flight.BaseElevation) * .5f);
+                float ascent = PlayerCameraFollow.StairPitchOffset(flight, middle, up);
+                Assert.That(ascent, Is.InRange(-22f, -14f));
+                Assert.That(PlayerCameraFollow.StairPitchOffset(flight, middle, -up),
+                    Is.EqualTo(-ascent).Within(.01f));
+                Assert.That(PlayerCameraFollow.StairPitchOffset(flight,
+                    middle + Vector3.up * flight.StepRise, up), Is.EqualTo(ascent));
+                Assert.That(PlayerCameraFollow.StairPitchOffset(flight, middle, Vector3.right), Is.Zero);
+                Assert.That(PlayerCameraFollow.StairPitchOffset(flight, start - up * .25f, up), Is.Negative);
+                Assert.That(PlayerCameraFollow.StairPitchOffset(flight,
+                    start + Vector3.up * plan.ApartmentElevation, up), Is.Zero);
+            }
+        }
+
         [UnityTest]
         public IEnumerator ExteriorCamera_RotateYawPreservesPlayerHeadingAndAim()
         {

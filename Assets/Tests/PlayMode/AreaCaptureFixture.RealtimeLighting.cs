@@ -65,23 +65,23 @@ namespace BarPromenade.Tests.PlayMode
                 const int width = 960, height = 540;
                 var target = new RenderTexture(width, height, 24);
                 RenderTexture previousTarget = camera.targetTexture;
-                stairwell.FixedCamera.enabled = false;
                 camera.targetTexture = target;
                 RenderPipelineManager.endCameraRendering += ObserveCamera;
                 try
                 {
-                    foreach (var shot in StairwellFixedCameraController.CreateDefaultShots(stairwell.Layout))
+                    foreach (var shot in StairwellAuthoredShots(stairwell).Take(3))
                     {
-                        stairwell.CameraFollow.SetFixedPose(stairwell.transform.TransformPoint(shot.Position),
-                            stairwell.transform.rotation * shot.Rotation, shot.FieldOfView);
+                        stairwell.CameraFollow.SetFixedPose(shot.Position,
+                            Quaternion.LookRotation(shot.Target - shot.Position), shot.FieldOfView);
                         for (int frame = 0; frame < 16; frame++) yield return null;
-                        AreaCaptureFixture.CaptureCurrentCamera(camera, "SurfaceCacheGiStairwell", shot.Kind.ToString(), width, height);
+                        AreaCaptureFixture.CaptureCurrentCamera(camera, "SurfaceCacheGiStairwell", shot.Name, width, height);
                     }
                     Assert.That(renderedGi, Is.True, "The native GI pass must produce the lighting on the gameplay camera.");
                 }
                 finally
                 {
                     RenderPipelineManager.endCameraRendering -= ObserveCamera;
+                    stairwell.CameraFollow.ClearFixedPose();
                     camera.targetTexture = previousTarget;
                     Object.DestroyImmediate(target);
                 }

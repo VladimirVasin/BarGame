@@ -232,67 +232,8 @@ namespace BarPromenade
                 throw new ArgumentNullException(nameof(plan));
             }
 
-            if (plan.IsCorrupted)
-            {
-                return CreateCorruptedShots(plan);
-            }
+            if (!plan.IsCorrupted) return Array.Empty<StairwellCameraShot>();
 
-            float roomHalfWidth = plan.RoomSize.x * 0.5f;
-            float roomHalfDepth = plan.RoomSize.y * 0.5f;
-            var shots = new List<StairwellCameraShot>
-            {
-                new StairwellCameraShot(
-                    StairwellCameraShotKind.GroundFlight,
-                    CreateZone(
-                        roomHalfWidth - 0.25f,
-                        roomHalfDepth - 0.30f,
-                        -0.10f,
-                        1.52f),
-                    CreateZone(
-                        roomHalfWidth - 0.15f,
-                        roomHalfDepth - 0.25f,
-                        -0.10f,
-                        1.56f),
-                    new Vector3(-3.72f, 2.62f, -4.18f),
-                    new Vector3(24f, 38f, 0f),
-                    68f),
-                new StairwellCameraShot(
-                    StairwellCameraShotKind.MiddleFlight,
-                    CreateZone(
-                        roomHalfWidth - 0.25f,
-                        roomHalfDepth - 0.30f,
-                        1.50f,
-                        3.10f),
-                    CreateZone(
-                        roomHalfWidth - 0.15f,
-                        roomHalfDepth - 0.25f,
-                        1.44f,
-                        3.14f),
-                    new Vector3(-3.68f, 4.78f, 4.22f),
-                    new Vector3(19f, 136f, 0f),
-                    68f),
-                new StairwellCameraShot(
-                    StairwellCameraShotKind.ApartmentLanding,
-                    CreateZone(
-                        roomHalfWidth - 0.25f,
-                        roomHalfDepth - 0.30f,
-                        3.08f,
-                        5.95f),
-                    CreateZone(
-                        roomHalfWidth - 0.15f,
-                        roomHalfDepth - 0.25f,
-                        3.02f,
-                        6.10f),
-                    new Vector3(-3.70f, 5.45f, -4.18f),
-                    new Vector3(18f, 56f, 0f),
-                    72f)
-            };
-            return shots;
-        }
-
-        private static IReadOnlyList<StairwellCameraShot> CreateCorruptedShots(
-            StairwellLayoutPlan plan)
-        {
             float halfWidth = plan.RoomSize.x * 0.5f;
             float halfDepth = plan.RoomSize.y * 0.5f;
             Bounds flightActivation = CreateZone(halfWidth - .25f, halfDepth - .30f, 4.26f, 6.9f);

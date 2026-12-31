@@ -211,11 +211,12 @@ namespace BarPromenade
             settlingShoulder = true;
         }
 
-        private float FollowDistance => ApartmentOrbit ? Mathf.Lerp(1.1f, .87f, DoorApproach) : isInterior ? interiorDistance : exteriorDistance;
+        private bool CloseOrbit => ApartmentOrbit || stairwell != null;
+        private float FollowDistance => CloseOrbit ? Mathf.Lerp(1.1f, .87f, DoorApproach) : isInterior ? interiorDistance : exteriorDistance;
         // Follow the damped last step down to a quiet breathing hold.
         private float ShoulderMotionWeight => Mathf.SmoothStep(.16f, 1f, movementSpeedWeight / .35f);
-        private float FollowHeight => ApartmentOrbit ? 1.45f : isInterior ? interiorFocusHeight : exteriorFocusHeight;
-        public float FollowFieldOfView => ApartmentOrbit ? 62f : isInterior
+        private float FollowHeight => CloseOrbit ? 1.45f : isInterior ? interiorFocusHeight : exteriorFocusHeight;
+        public float FollowFieldOfView => CloseOrbit ? 62f : isInterior
             ? interiorFieldOfView
             : exteriorFieldOfView;
 
@@ -251,7 +252,8 @@ namespace BarPromenade
             minimumOrbitPitch,
             maximumOrbitPitch);
 
-        public void Initialize(Camera camera, Transform target, bool interior, bool apartmentOrbit = false)
+        public void Initialize(Camera camera, Transform target, bool interior, bool apartmentOrbit = false,
+            StairwellInteriorRoot stairwell = null)
         {
             mouseLookResetPending = true;
             ClearFreeAim(freeAimOwner);
@@ -265,6 +267,8 @@ namespace BarPromenade
             followCombatActor = target != null ? target.GetComponent<CombatActor>() : null;
             isInterior = interior;
             ApartmentOrbit = interior && apartmentOrbit;
+            this.stairwell = stairwell && !stairwell.Layout.IsCorrupted ? stairwell : null;
+            manualStairLook = 0f;
             DoorApproach = 0f;
             collisionMask =
                 collisionMask.value &
@@ -819,7 +823,7 @@ namespace BarPromenade
                 return;
             }
 
-            if (ApartmentOrbit && (GameTimeScaleRuntime.IsPaused || PauseMenuController.IsAnyPaused)) return;
+            if (CloseOrbit && (GameTimeScaleRuntime.IsPaused || PauseMenuController.IsAnyPaused)) return;
             // The capsule, pose and follow spring must advance on the same clock.
             // Cinematic and UI cameras keep their independent time domain.
             float deltaTime = WalkingView ? Time.deltaTime : Time.unscaledDeltaTime;
@@ -905,7 +909,7 @@ namespace BarPromenade
             // Composition is downstream of the movement basis. Turning the
             // shoulders must never steer the next frame of held input.
             if (WalkingView) desiredRotation = Quaternion.AngleAxis(gaitView.Yaw, Vector3.up) * desiredRotation;
-            if (ApartmentOrbit)
+            if (CloseOrbit)
             {
                 // Shoulders lag a pan, then settle when the mouse stops.
                 float lean = Mathf.Clamp(yawVelocity * .009f, -1.6f, 1.6f);
@@ -1174,13 +1178,13 @@ namespace BarPromenade
             {
                 // Carry most of the root instantly. The existing focus spring
                 // absorbs the remainder, especially vertical kerb corrections.
-                currentFocusPoint += ApartmentOrbit && CinematicMotionEnabled
+                currentFocusPoint += CloseOrbit && CinematicMotionEnabled
                     ? new Vector3(displacement.x * .38f, displacement.y * .22f, displacement.z * .38f)
                     : gaitView.Carry(displacement);
             }
             else currentFocusPoint += displacement * (1f - FocusOverrideWeight);
             // The operator's last step follows the spring after the capsule stops.
-            if (walking && ApartmentOrbit)
+            if (walking && CloseOrbit)
                 displacement = displacement * .55f + focusVelocity * (.75f * deltaTime);
             gaitView.Advance(walking ? walkingMotor : null, deltaTime);
             displacement.y = 0f;
@@ -1221,7 +1225,7 @@ namespace BarPromenade
                     deltaTime);
 
             Vector3 lag = targetFocusPoint - currentFocusPoint;
-            float limit = ApartmentOrbit ? (CinematicMotionEnabled ? .19f : .085f) : WalkingView ? Mathf.Min(maximumFocusLag, .31f) : maximumFocusLag;
+            float limit = CloseOrbit ? (CinematicMotionEnabled ? .19f : .085f) : WalkingView ? Mathf.Min(maximumFocusLag, .31f) : maximumFocusLag;
             if (limit > 0f && lag.sqrMagnitude > limit * limit)
             {
                 currentFocusPoint =
@@ -1274,13 +1278,13 @@ namespace BarPromenade
             float walkLateral = Mathf.Sin(walkPhase);
             float walkPitch = Mathf.Sin(walkPhase * 2f + 0.4f);
             float walkRoll = Mathf.Sin(walkPhase + 0.2f);
-            if (ApartmentOrbit)
+            if (CloseOrbit)
             {
                 // Weight shifts outlast a change of stride. Keep the horizon quiet at the sill.
                 walkRoll = walkRoll * (1f - .7f * DoorApproach) + .35f * Mathf.Sin(walkPhase + idleLateral);
                 walkLateral *= 1.7f;
             }
-            float shoulder = ApartmentOrbit ? ShoulderMotionWeight : 1f;
+            float shoulder = CloseOrbit ? ShoulderMotionWeight : 1f;
             float idleWeight = (1f - movementSpeedWeight * 0.35f) * shoulder;
             float weight = cinematicMotionWeight;
 
@@ -1309,7 +1313,7 @@ namespace BarPromenade
                  movementSpeedWeight) *
                 weight;
 
-            if (ApartmentOrbit)
+            if (CloseOrbit)
             {
                 Vector3 drift = ShoulderMotion(cinematicTime, out Vector3 angles);
                 float step = movementSpeedWeight * weight;
@@ -1361,12 +1365,12 @@ namespace BarPromenade
             Quaternion rotation,
             out Vector3 cameraPivot, bool recovering = false)
         {
-            // The apartment draws the shoulder in closer than the firearm pose.
+            // The close orbit draws the shoulder in closer than the firearm pose.
             // Sweep the lateral path before the backward arm so its pivot
             // cannot start on the far side of a wall beside the hero.
             Vector3 right = rotation * Vector3.right;
             cameraPivot = focusPoint + right * GetCameraClearance(
-                focusPoint, right, ApartmentOrbit ? Mathf.Lerp(.29f, .12f, DoorApproach) : RightShoulderOffset);
+                focusPoint, right, CloseOrbit ? Mathf.Lerp(.29f, .12f, DoorApproach) : RightShoulderOffset);
             float idealDistance = FollowDistance;
             // The sweep reaches as far as a full pull-out would, so the
             // one cast that shortens the ordinary arm also measures the
@@ -1377,13 +1381,13 @@ namespace BarPromenade
             // If the wall leaves less than a head's depth behind the shoulder,
             // lift the lens above the crown. Never extend the arm through the wall.
             float clearance = recovering ? Mathf.Min(currentDistance, obstruction) : obstruction;
-            if (ApartmentOrbit && clearance < .64f)
+            if (CloseOrbit && clearance < .64f)
             {
                 float lift = .64f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.64f, .29f, clearance));
                 cameraPivot += Vector3.up * GetCameraClearance(cameraPivot, Vector3.up, lift);
                 obstruction = Mathf.Min(obstruction, GetCameraClearance(cameraPivot, direction, reach));
             }
-            // The visible ceiling has no movement collider. Limit even a drunk pull-out.
+            // Only the apartment ceiling lacks a movement collider. Limit even a drunk pull-out.
             if (ApartmentOrbit && direction.y > .001f)
                 obstruction = Mathf.Min(obstruction, Mathf.Max(.01f, (2.86f - collisionRadius - cameraPivot.y) / direction.y));
             dollyClearance = Mathf.Min(reach, obstruction);
@@ -1461,6 +1465,7 @@ namespace BarPromenade
         {
             Vector2 input = SampleOrbitInputDegrees(deltaTime);
             gaitView.Orbit(input, deltaTime);
+            if (stairwell) AdvanceStairwellOrbit(input, deltaTime);
             RotateYaw(input.x);
             RotatePitch(input.y);
         }
@@ -1631,6 +1636,9 @@ namespace BarPromenade
             if (WalkingView && currentIntoxication <= .001f && targetIntoxication <= .001f &&
                 releaseWeight <= .001f && CinematicMotionEnabled)
                 baseFieldOfView += gaitView.Lens;
+            if (stairwell)
+                baseFieldOfView = Mathf.Min(70f, baseFieldOfView + 8f *
+                    Mathf.InverseLerp(1f, .42f, currentDistance));
             float exponent = Mathf.Clamp(
                 (dollyZoom != null ? dollyZoom.Exponent : 0f) *
                 dollyWeight +

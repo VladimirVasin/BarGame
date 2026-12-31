@@ -13,7 +13,8 @@ namespace BarPromenade
     [DisallowMultipleComponent]
     public sealed class StairwellInteriorAtmosphere : MonoBehaviour
     {
-        public const int MaximumPracticalLights = 3;
+        private const int Tubes = 3;
+        public const int MaximumPracticalLights = Tubes + 2; // One window on each half-landing.
         public const int MaximumDustParticles = 14;
         public const int MaximumActiveLabyrinthLights = 8;
         public const int MaximumLabyrinthShadowLights = 2;
@@ -28,17 +29,16 @@ namespace BarPromenade
         public static readonly Vector3 UpperGlowPosition = new Vector3(-1.45f, 8.7f, 9.45f);
         public static readonly Color CorruptedFogColor = new Color(.13f, .17f, .14f);
 
-        internal static readonly Vector3 GroundEmitterPosition =
+        // Identical 24 cm hangers fastened to the concrete slab above each landing.
+        internal const float TubeDrop = .18f + .24f;
+        internal static readonly Vector3 GroundEmitterPosition = new(-1.05f, 2.96f - TubeDrop, -3.43f);
+        internal static readonly Vector3 MiddleEmitterPosition = new(-.35f, 4.56f - TubeDrop, 1.55f);
+        internal static readonly Vector3 ApartmentEmitterPosition = new(.95f, 6.16f - TubeDrop, -3.35f);
+        internal static readonly Vector3 CorruptedGroundEmitterPosition =
             new Vector3(-1.45f, 2.70f, -3.40f);
-        // The middle pendant must hang low over the middle landing
-        // (elevation 1.6) and lean toward the back rail, or the cat
-        // perch reads as pure black: at the old ceiling height the
-        // inverse-square falloff left the landing unlit.
-        internal static readonly Vector3 MiddleEmitterPosition =
-            new Vector3(-0.45f, 4.15f, 1.62f);
         internal static readonly Vector3 CorruptedMiddleEmitterPosition =
             new Vector3(1.55f, 4.15f, 1.62f);
-        internal static readonly Vector3 ApartmentEmitterPosition =
+        internal static readonly Vector3 CorruptedApartmentEmitterPosition =
             new Vector3(2.48f, 5.78f, -3.20f);
 
         private readonly List<Light> practicalLights =
@@ -299,8 +299,8 @@ namespace BarPromenade
 
         private void CacheFixturePresentation(Transform space)
         {
-            lowerEmitters = new Renderer[MaximumPracticalLights];
-            lowerHalos = new CityLightHalo[MaximumPracticalLights];
+            lowerEmitters = new Renderer[Tubes];
+            lowerHalos = new CityLightHalo[Tubes];
             foreach (Renderer renderer in space.GetComponentsInChildren<Renderer>(true))
             {
                 if (renderer.name.EndsWith(" Fluorescent Tube", StringComparison.Ordinal))
@@ -507,38 +507,68 @@ namespace BarPromenade
                     new Vector3(1.4f, 5f, -4.05f), new Color(.79f, .65f, .46f),
                     2f, 4f, 0f, false, flicker: false);
                 apartmentBounce.bounceIntensity = 0f;
+                practicalLights.Add(CreatePracticalLight("Ground Entrance Light",
+                    CorruptedGroundEmitterPosition + Vector3.down * .16f,
+                    new Color(.50f, .70f, .55f), 6f, 7f, .2f, false));
+                practicalLights.Add(CreatePracticalLight("Middle Flickering Light",
+                    CorruptedMiddleEmitterPosition + Vector3.down * .16f,
+                    new Color(.46f, .67f, .59f), 10f, 9.5f, 1.7f, true));
+                practicalLights.Add(CreatePracticalLight("Apartment Landing Light",
+                    CorruptedApartmentEmitterPosition + Vector3.down * .16f,
+                    new Color(.82f, .58f, .29f), 6f, 7f, 3.1f, false));
             }
-            practicalLights.Add(
-                CreatePracticalLight(
-                    "Ground Entrance Light",
-                    GroundEmitterPosition + Vector3.down * 0.16f,
-                    new Color(0.50f, 0.70f, 0.55f),
-                    6.00f,
-                    7.0f,
-                    0.2f,
-                    false));
-            practicalLights.Add(
-                CreatePracticalLight(
-                    "Middle Flickering Light",
-                    (corrupted ? CorruptedMiddleEmitterPosition : MiddleEmitterPosition) + Vector3.down * 0.16f,
-                    new Color(0.46f, 0.67f, 0.59f),
-                    10.00f,
-                    9.5f,
-                    1.7f,
-                    true));
-            practicalLights.Add(
-                CreatePracticalLight(
-                    "Apartment Landing Light",
-                    ApartmentEmitterPosition + Vector3.down * 0.16f,
-                    new Color(0.82f, 0.58f, 0.29f),
-                    6.00f,
-                    7.0f,
-                    3.1f,
-                    false));
+            else
+            {
+                // Keep the door heads readable above the cut-off of the troughs.
+                SceneAmbientLight.Apply(new Color(.211f,.233f,.216f));
+                AddTube("Ground Entrance Light", GroundEmitterPosition, new Color(.58f, .72f, .60f), 6.4f, true);
+                AddTube("Middle Landing Light", MiddleEmitterPosition, new Color(.60f, .72f, .69f), 6.8f);
+                AddTube("Apartment Landing Light", ApartmentEmitterPosition, new Color(.89f, .72f, .47f), 6.8f);
+                AddWindow("Middle Landing Window", 3.61f, 5.6f, true);
+                AddWindow("Upper Landing Window", 6.81f, 5.1f, false);
+            }
             CreatePostProcessVolume();
             CreateDust();
             PracticalDust.Bind(transform, practicalLights.ToArray());
             IsInitialized = true;
+        }
+
+        private void AddTube(string label, Vector3 emitter, Color tint, float intensity, bool worn = false)
+        {
+            // The open trough throws its light down, never up through the next landing.
+            Light light = CreatePracticalLight(label, emitter + Vector3.down * .16f, tint,
+                intensity, 5.9f, 0f, false, flicker: false);
+            light.transform.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+            light.type = LightType.Spot;
+            light.spotAngle = 171f;
+            light.innerSpotAngle = 144f;
+            if (worn)
+                light.gameObject.AddComponent<StairwellLightFlicker>().Initialize(intensity, 0f, false, intermittent: true);
+            practicalLights.Add(light);
+        }
+
+        private void AddWindow(string label, float height, float intensity, bool castShadows)
+        {
+            // Diffuse spill from the dirty glass. Only the occupied landing needs
+            // a shadow map for the rail, the cat and people crossing in front.
+            Light light = CreatePracticalLight(label, new Vector3(0f, height, 3.12f),
+                new Color(.61f, .75f, .86f), intensity, 5.3f, 0f, false, flicker: false);
+            light.type = LightType.Spot;
+            light.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, -.61f, -1f));
+            light.spotAngle = 115f;
+            light.innerSpotAngle = 72f;
+            if (castShadows)
+            {
+                light.shadows = LightShadows.Hard;
+                light.shadowStrength = .56f;
+                light.shadowBias = .035f;
+                light.shadowNormalBias = .14f;
+                var data = light.GetUniversalAdditionalLightData();
+                data.usePipelineSettings = false;
+                if (Application.isPlaying)
+                    data.additionalLightsShadowResolutionTier = UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierMedium;
+            }
+            practicalLights.Add(light);
         }
 
         public void ConfigureCorruptedDepthHaze(Transform world)
@@ -761,7 +791,7 @@ namespace BarPromenade
             ColorAdjustments color =
                 runtimeProfile.Add<ColorAdjustments>(true);
             color.postExposure.Override(corrupted ? -.04f : -.12f);
-            color.contrast.Override(12f);
+            color.contrast.Override(corrupted ? 12f : 6f);
             if (!corrupted)
                 Rendering.WorldTonalGrade.Configure(runtimeProfile, shadowGain: 1.55f, midtoneGain: 1.24f, highlightGain: .92f);
             color.saturation.Override(corrupted ? -18f : -28f);
@@ -821,7 +851,7 @@ namespace BarPromenade
 
             ParticleSystem.ShapeModule shape = Dust.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(7.4f, 5.2f, 7.8f);
+            shape.scale = corrupted ? new Vector3(7.4f, 5.2f, 7.8f) : new Vector3(3.45f, 4.4f, 6.2f);
 
             ParticleSystem.VelocityOverLifetimeModule velocity =
                 Dust.velocityOverLifetime;
@@ -890,14 +920,17 @@ namespace BarPromenade
         private float baseIntensity;
         private float phase;
         private float flickerStrength;
+        private bool intermittent;
 
         public float CurrentFactor { get; private set; } = 1f;
 
         public void Initialize(
             float intensity,
             float phaseOffset,
-            bool strongerFlicker)
+            bool strongerFlicker,
+            bool intermittent = false)
         {
+            this.intermittent = intermittent;
             controlledLight = GetComponent<Light>();
             baseIntensity = Mathf.Max(0f, intensity);
             phase = phaseOffset;
@@ -912,6 +945,19 @@ namespace BarPromenade
                 return;
             }
 
+            if (intermittent)
+            {
+                if (GameTimeScaleRuntime.IsPaused) return;
+                float pulse = Mathf.Repeat(Time.time + 3.1f, 17.7f);
+                if (pulse >= .39f)
+                {
+                    if (CurrentFactor != 1f) Apply(1f);
+                    return;
+                }
+                Apply(1f - .14f * Mathf.Clamp01(1f - Mathf.Abs(pulse - .08f) / .08f)
+                         - .08f * Mathf.Clamp01(1f - Mathf.Abs(pulse - .31f) / .08f));
+                return;
+            }
             float time = Time.unscaledTime + phase;
             float wobble =
                 Mathf.Sin(time * 7.3f) * 0.45f +

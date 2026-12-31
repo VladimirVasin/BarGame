@@ -10,7 +10,8 @@ namespace BarPromenade
             Vector3 pipeKnock,
             Vector3 metalStress,
             Vector3 distantWater,
-            Vector3 distantMovement)
+            Vector3 distantMovement,
+            bool windowDraft = false)
         {
             Ventilation = ventilation;
             Electrical = electrical;
@@ -18,6 +19,7 @@ namespace BarPromenade
             MetalStress = metalStress;
             DistantWater = distantWater;
             DistantMovement = distantMovement;
+            WindowDraft = windowDraft;
         }
 
         public Vector3 Ventilation { get; }
@@ -26,6 +28,7 @@ namespace BarPromenade
         public Vector3 MetalStress { get; }
         public Vector3 DistantWater { get; }
         public Vector3 DistantMovement { get; }
+        public bool WindowDraft { get; }
     }
 
     [DisallowMultipleComponent]
@@ -248,9 +251,16 @@ namespace BarPromenade
             int seed,
             StairwellSoundscapeAnchors worldAnchors)
         {
+            // One air loop per scene. The broken shaft replaces the draught
+            // through the sash with the existing mechanical ventilation.
+            if (anchors.WindowDraft != worldAnchors.WindowDraft && ventilationClip != null)
+            {
+                StopAndClear(ventilationSource);
+                DestroyRuntimeClip(ref ventilationClip);
+            }
+            anchors = worldAnchors;
             EnsureRuntimeObjects();
             deterministicSeed = seed;
-            anchors = worldAnchors;
             ventilationSource.transform.position =
                 anchors.Ventilation;
             electricalSource.transform.position =
@@ -313,7 +323,8 @@ namespace BarPromenade
 
         private void Update()
         {
-            if (ventilationSource) ventilationSource.volume = VentilationVolume * CityPowerGrid.Room;
+            if (ventilationSource && !anchors.WindowDraft)
+                ventilationSource.volume = VentilationVolume * CityPowerGrid.Room;
             if (electricalSource) electricalSource.volume = ElectricalVolume * CityPowerGrid.Room;
             AdvanceSoundscape(Time.unscaledDeltaTime);
         }
@@ -475,7 +486,7 @@ namespace BarPromenade
             ventilationFilter = EnsureFilter(
                 ventilationSource,
                 ventilationFilter);
-            ventilationFilter.cutoffFrequency = 2350f;
+            ventilationFilter.cutoffFrequency = anchors.WindowDraft ? 720f : 2350f;
             ventilationFilter.lowpassResonanceQ = 1.1f;
         }
 
@@ -559,9 +570,10 @@ namespace BarPromenade
         {
             if (ventilationClip == null)
             {
-                ventilationClip = CreateClip(
-                    "StairwellSoundscape_Ventilation",
-                    RecordedFoley.Ventilation());
+                ventilationClip = anchors.WindowDraft
+                    ? CreateClip("StairwellSoundscape_WindowDraft",
+                        RecordedFoley.Read("WindowWind", rate: SampleRate) ?? RecordedFoley.Ventilation())
+                    : CreateClip("StairwellSoundscape_Ventilation", RecordedFoley.Ventilation());
             }
 
             if (electricalClip == null)

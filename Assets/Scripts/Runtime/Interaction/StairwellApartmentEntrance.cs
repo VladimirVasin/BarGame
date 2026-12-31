@@ -25,39 +25,7 @@ namespace BarPromenade
                 return;
             }
 
-            PlayerDoorActionTarget doorAction =
-                GetComponent<PlayerDoorActionTarget>();
-            doorAction.TryBegin(
-                interactor,
-                () => CompleteDoorAction(interactor));
-        }
-
-        private static void CompleteDoorAction(
-            PlayerInteractor interactor)
-        {
-            PlayerMotor motor = interactor == null
-                ? null
-                : interactor.GetComponent<PlayerMotor>();
-            motor?.SetInputEnabled(false);
-            bool accepted = SceneTransitionService.RequestDoorLoad(
-                SceneIds.HomeInterior,
-                DoorTransitionDirection.EnterApartment,
-                out string operationId);
-            if (!accepted)
-            {
-                motor?.SetInputEnabled(true);
-            }
-
-            GameLog.Info(
-                "interaction",
-                "apartment_enter_result",
-                GameLog.Field("accepted", accepted),
-                GameLog.Field("operation_id", operationId),
-                GameLog.Field(
-                    "reason",
-                    accepted
-                        ? "accepted"
-                        : "transition_rejected"));
+            SceneTransitionService.BeginApartmentPassage(GetComponent<PlayerDoorActionTarget>(), interactor);
         }
     }
 }

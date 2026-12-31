@@ -22,13 +22,6 @@ namespace BarPromenade
             Transform dressing =
                 new GameObject("Stairwell Dressing").transform;
             dressing.SetParent(root, false);
-            BuildPipes(dressing, plan);
-            BuildVentilation(dressing, plan);
-            BuildElectricalCabinets(dressing, plan);
-            BuildRadiator(dressing);
-            BuildWallDamage(dressing, plan);
-            BuildLooseTrash(dressing, plan);
-            if (!plan.IsCorrupted) BuildUpperDebris(dressing, plan);
             BuildPracticalFixtures(dressing, plan);
         }
 
@@ -42,11 +35,11 @@ namespace BarPromenade
             BuildRadiator(dressing);
             BuildWallDamage(dressing, plan);
             BuildLooseTrash(dressing, plan);
-            BuildFluorescentFixture(dressing, "Ground", StairwellInteriorAtmosphere.GroundEmitterPosition,
+            BuildFluorescentFixture(dressing, "Ground", StairwellInteriorAtmosphere.CorruptedGroundEmitterPosition,
                 3.12f, new Color(2.20f, 3.20f, 2.20f));
             BuildFluorescentFixture(dressing, "Middle", StairwellInteriorAtmosphere.CorruptedMiddleEmitterPosition,
                 6.12f, new Color(1.65f, 2.85f, 2.35f));
-            BuildFluorescentFixture(dressing, "Apartment", StairwellInteriorAtmosphere.ApartmentEmitterPosition,
+            BuildFluorescentFixture(dressing, "Apartment", StairwellInteriorAtmosphere.CorruptedApartmentEmitterPosition,
                 6.12f, new Color(3.40f, 2.15f, 0.72f));
         }
 
@@ -370,125 +363,28 @@ namespace BarPromenade
                 Quaternion.Euler(0f, 0f, 78f);
         }
 
-        private static void BuildUpperDebris(
-            Transform root,
-            StairwellLayoutPlan plan)
-        {
-            Bounds blocker = plan.UpperBlockerBounds;
-            Transform debris =
-                new GameObject("Impassable Upper Debris").transform;
-            debris.SetParent(root, false);
-
-            GameObject wardrobe = CreateSurfaceBox(
-                "Collapsed Wardrobe",
-                debris,
-                blocker.center +
-                new Vector3(-0.30f, 0.06f, -0.06f),
-                new Vector3(1.18f, 1.72f, 0.42f),
-                new Color(0.16f, 0.075f, 0.038f),
-                StairwellSurfaceKind.DirtyWood,
-                StairwellSurfaceProjection.BoxXY,
-                false);
-            wardrobe.transform.localRotation =
-                Quaternion.Euler(8f, 18f, 63f);
-
-            GameObject mattress = CreateSurfaceBox(
-                "Mouldy Mattress",
-                debris,
-                blocker.center +
-                new Vector3(0.28f, -0.08f, 0.10f),
-                new Vector3(1.42f, 0.26f, 1.82f),
-                new Color(0.24f, 0.22f, 0.16f),
-                StairwellSurfaceKind.Debris,
-                StairwellSurfaceProjection.BoxXZ,
-                false);
-            mattress.transform.localRotation =
-                Quaternion.Euler(72f, -10f, 13f);
-
-            CreateSurfaceBox(
-                "Broken Metal Cabinet",
-                debris,
-                blocker.center +
-                new Vector3(0.38f, -0.28f, -0.15f),
-                new Vector3(0.72f, 1.05f, 0.56f),
-                DarkMetal,
-                StairwellSurfaceKind.CorrodedMetal,
-                StairwellSurfaceProjection.BoxXY,
-                false).transform.localRotation =
-                Quaternion.Euler(6f, -21f, -18f);
-            CreateSurfaceBox(
-                "Wire Mesh Sheet",
-                debris,
-                blocker.center +
-                new Vector3(0f, 0.18f, -0.42f),
-                new Vector3(1.66f, 1.28f, 0.055f),
-                Rust,
-                StairwellSurfaceKind.CorrodedMetal,
-                StairwellSurfaceProjection.BoxXY,
-                false).transform.localRotation =
-                Quaternion.Euler(0f, 8f, 11f);
-
-            for (int index = 0; index < 5; index++)
-            {
-                GameObject plank = CreateSurfaceBox(
-                    $"Debris Plank {index + 1}",
-                    debris,
-                    blocker.center +
-                    new Vector3(
-                        -0.50f + index * 0.25f,
-                        -0.58f + (index % 2) * 0.28f,
-                        -0.42f + (index % 3) * 0.20f),
-                    new Vector3(0.16f, 1.48f, 0.10f),
-                    new Color(0.19f, 0.105f, 0.052f),
-                    StairwellSurfaceKind.DirtyWood,
-                    StairwellSurfaceProjection.BoxXY,
-                    false);
-                plank.transform.localRotation =
-                    Quaternion.Euler(
-                        22f,
-                        index * 19f,
-                        -48f + index * 17f);
-            }
-
-            for (int index = 0; index < 3; index++)
-            {
-                CreateSurfaceBox(
-                    $"Debris Sack {index + 1}",
-                    debris,
-                    blocker.center +
-                    new Vector3(
-                        -0.44f + index * 0.42f,
-                        -0.78f,
-                        -0.14f + index * 0.16f),
-                    new Vector3(0.55f, 0.42f, 0.58f),
-                    new Color(0.105f, 0.11f, 0.085f),
-                    StairwellSurfaceKind.Debris,
-                    StairwellSurfaceProjection.BoxXZ,
-                    false);
-            }
-        }
-
         private static void BuildPracticalFixtures(
             Transform root, StairwellLayoutPlan plan)
         {
+            float soffit = plan.ApartmentElevation - .24f;
             BuildFluorescentFixture(
                 root,
                 "Ground",
                 StairwellInteriorAtmosphere.GroundEmitterPosition,
-                3.12f,
-                new Color(2.20f, 3.20f, 2.20f));
+                soffit,
+                new Color(2.10f, 2.70f, 2.20f));
             BuildFluorescentFixture(
                 root,
                 "Middle",
                 StairwellInteriorAtmosphere.MiddleEmitterPosition,
-                plan.RoomHeight - .13f,
-                new Color(1.65f, 2.85f, 2.35f));
+                soffit + plan.MiddleElevation,
+                new Color(2.00f, 2.55f, 2.40f));
             BuildFluorescentFixture(
                 root,
                 "Apartment",
                 StairwellInteriorAtmosphere.ApartmentEmitterPosition,
-                plan.RoomHeight - .13f,
-                new Color(3.40f, 2.15f, 0.72f));
+                soffit + plan.ApartmentElevation,
+                new Color(2.80f, 2.20f, 1.35f));
         }
 
         private static void BuildFluorescentFixture(

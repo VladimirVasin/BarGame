@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "design_id": "stairwell_interior_v1",
-  "generator_version": "2.1.0",
-  "signature": "69b109e7afceebc217e3bda008b72eec7548bd44c4452311b7740af288faaeb2",
+  "generator_version": "3.0.1",
+  "signature": "ce3404b11b18336e5dd81e35f74d77cdcf4715931e7fc58f4d487145708e0998",
   "report": {
-    "meshes": 114,
-    "triangles": 15980,
-    "bindings": 306,
-    "maximum_meshes": 128,
-    "maximum_triangles": 16000,
+    "meshes": 138,
+    "triangles": 42436,
+    "bindings": 375,
+    "maximum_meshes": 152,
+    "maximum_triangles": 48000,
     "flight_support_necks": 192,
     "landing_cap_overlap_m": 0.05,
     "door_hardware_leaf_overlap_m": 0.002,
@@ -23,13 +23,15 @@
       8.6,
       9.6
     ],
-    "room_height": 6.25,
+    "room_height": 9.36,
     "elevations": [
       0,
       1.6,
-      3.2
+      3.2,
+      4.8,
+      6.4
     ],
-    "steps_per_flight": 16,
+    "steps_per_flight": 10,
     "street_door_floor": [
       -1.45,
       0,
@@ -41,9 +43,9 @@
       -3.72
     ],
     "cat_perch": [
-      -1.7,
+      -0.54,
       2.76,
-      2.32
+      2.67
     ],
     "collision": "existing runtime proxies and FootProbe unit boxes",
     "transition_door_pivot": [
@@ -57,7 +59,7 @@
       -0.105
     ],
     "effects": "retain all existing light/SSAO/grade/particles/post owners; no SSR/GI rollout",
-    "rail_supports": {
+    "corrupted_rail_supports": {
       "flights": 3,
       "sides": 2,
       "necks_per_side": 32,
@@ -2909,7 +2911,11 @@
       "name": "StairwellPart_081",
       "aliases": [
         "Ground Fluorescent Suspension Left",
-        "Ground Fluorescent Suspension Right"
+        "Ground Fluorescent Suspension Right",
+        "Middle Fluorescent Suspension Left",
+        "Middle Fluorescent Suspension Right",
+        "Apartment Fluorescent Suspension Left",
+        "Apartment Fluorescent Suspension Right"
       ],
       "size": [
         0.035,
@@ -3901,6 +3907,767 @@
         0.9
       ],
       "triangles": 24,
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "StairwellPart_114",
+      "aliases": [
+        "Walkup Limewash"
+      ],
+      "size": [
+        8.84,
+        9.6,
+        8.41
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -4.42,
+        -4.8,
+        -4.205
+      ],
+      "bounds_max": [
+        4.42,
+        4.8,
+        4.205
+      ],
+      "triangles": 1732,
+      "position": [
+        0.0,
+        4.8,
+        -0.6749999999999998
+      ]
+    },
+    {
+      "name": "StairwellPart_115",
+      "aliases": [
+        "Walkup Dado"
+      ],
+      "size": [
+        8.4,
+        7.770000000000001,
+        7.941
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -4.2,
+        -3.8850000000000007,
+        -3.9705
+      ],
+      "bounds_max": [
+        4.2,
+        3.8850000000000007,
+        3.9705
+      ],
+      "triangles": 448,
+      "position": [
+        0.0,
+        3.8850000000000007,
+        -0.7105000000000001
+      ]
+    },
+    {
+      "name": "StairwellPart_116",
+      "aliases": [
+        "Walkup Iron"
+      ],
+      "size": [
+        8.4,
+        9.360000000000001,
+        7.941
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -4.2,
+        -4.680000000000001,
+        -3.9705
+      ],
+      "bounds_max": [
+        4.2,
+        4.680000000000001,
+        3.9705
+      ],
+      "triangles": 4396,
+      "position": [
+        0.0,
+        4.680000000000001,
+        -0.7105000000000001
+      ]
+    },
+    {
+      "name": "StairwellPart_117",
+      "aliases": [
+        "Walkup Grime"
+      ],
+      "size": [
+        7.091789567602783,
+        7.4570335271938335,
+        7.9030000000000005
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -3.5458947838013914,
+        -3.7285167635969163,
+        -3.9515000000000002
+      ],
+      "bounds_max": [
+        3.5458947838013914,
+        3.7285167635969167,
+        3.9515000000000002
+      ],
+      "triangles": 3612,
+      "position": [
+        -0.04098014534841843,
+        3.8735167635969163,
+        -0.7160000000000002
+      ]
+    },
+    {
+      "name": "StairwellPart_118",
+      "aliases": [
+        "Walkup Repair"
+      ],
+      "size": [
+        8.13838966617632,
+        7.378202525969291,
+        5.254733997137383
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -4.06919483308816,
+        -3.689101262984646,
+        -2.6273669985686916
+      ],
+      "bounds_max": [
+        4.06919483308816,
+        3.6891012629846456,
+        2.627366998568691
+      ],
+      "triangles": 1512,
+      "position": [
+        0.07699115325172912,
+        3.902063818192194,
+        -2.040133001431309
+      ]
+    },
+    {
+      "name": "StairwellPart_119",
+      "aliases": [
+        "Walkup Soffits"
+      ],
+      "size": [
+        3.8,
+        6.640747508305648,
+        5.574999999999999
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -1.9,
+        -3.3203737541528247,
+        -2.7874999999999996
+      ],
+      "bounds_max": [
+        1.9,
+        3.320373754152824,
+        2.7874999999999996
+      ],
+      "triangles": 168,
+      "position": [
+        0.0,
+        3.0800000000000005,
+        0.48250000000000015
+      ]
+    },
+    {
+      "name": "StairwellPart_120",
+      "aliases": [
+        "Walkup Steel"
+      ],
+      "size": [
+        7.7139999999999995,
+        8.995873754152825,
+        7.943
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -3.8569999999999998,
+        -4.4979368770764125,
+        -3.9715
+      ],
+      "bounds_max": [
+        3.8569999999999998,
+        4.4979368770764125,
+        3.9715
+      ],
+      "triangles": 4204,
+      "position": [
+        0.0,
+        4.424563122923589,
+        -0.7115
+      ]
+    },
+    {
+      "name": "StairwellPart_121",
+      "aliases": [
+        "Walkup Oxide"
+      ],
+      "size": [
+        4.201848380803291,
+        8.502500000000001,
+        7.773991181757676
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -2.1009241904016456,
+        -4.251250000000001,
+        -3.886995590878838
+      ],
+      "bounds_max": [
+        2.1009241904016456,
+        4.251250000000001,
+        3.886995590878838
+      ],
+      "triangles": 2268,
+      "position": [
+        0.18442419040164548,
+        4.251250000000001,
+        -0.659495590878838
+      ]
+    },
+    {
+      "name": "StairwellPart_122",
+      "aliases": [
+        "Walkup Joinery"
+      ],
+      "size": [
+        8.485,
+        8.84,
+        7.67
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -4.2425,
+        -4.42,
+        -3.835
+      ],
+      "bounds_max": [
+        4.2425,
+        4.42,
+        3.835
+      ],
+      "triangles": 1148,
+      "position": [
+        0.0,
+        4.42,
+        -0.5975000000000001
+      ]
+    },
+    {
+      "name": "StairwellPart_123",
+      "aliases": [
+        "Walkup Ivory"
+      ],
+      "size": [
+        8.119,
+        9.36,
+        8.092500000000001
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -4.0595,
+        -4.68,
+        -4.046250000000001
+      ],
+      "bounds_max": [
+        4.0595,
+        4.68,
+        4.046250000000001
+      ],
+      "triangles": 1700,
+      "position": [
+        0.0,
+        4.68,
+        -0.5862500000000002
+      ]
+    },
+    {
+      "name": "StairwellPart_124",
+      "aliases": [
+        "Walkup Door"
+      ],
+      "size": [
+        8.515,
+        8.72,
+        7.586497199499155
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -4.2575,
+        -4.36,
+        -3.7932485997495773
+      ],
+      "bounds_max": [
+        4.2575,
+        4.36,
+        3.7932485997495773
+      ],
+      "triangles": 324,
+      "position": [
+        0.0,
+        4.36,
+        -0.6657514002504232
+      ]
+    },
+    {
+      "name": "StairwellPart_125",
+      "aliases": [
+        "Walkup Brass"
+      ],
+      "size": [
+        8.256,
+        7.686999999999999,
+        7.6419999999999995
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -4.128,
+        -3.8435,
+        -3.8209999999999997
+      ],
+      "bounds_max": [
+        4.128,
+        3.8434999999999997,
+        3.8209999999999997
+      ],
+      "triangles": 2524,
+      "position": [
+        -0.0019999999999997797,
+        4.729,
+        -0.5860000000000001
+      ]
+    },
+    {
+      "name": "StairwellPart_126",
+      "aliases": [
+        "Walkup Mat"
+      ],
+      "size": [
+        7.8,
+        5.216000000000001,
+        2.205
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -3.9,
+        -2.6080000000000005,
+        -1.1025
+      ],
+      "bounds_max": [
+        3.9,
+        2.6080000000000005,
+        1.1025
+      ],
+      "triangles": 136,
+      "position": [
+        0.0,
+        2.6080000000000005,
+        -3.4930000000000003
+      ]
+    },
+    {
+      "name": "StairwellPart_127",
+      "aliases": [
+        "Walkup Leather"
+      ],
+      "size": [
+        0.1349999999999998,
+        5.5200000000000005,
+        1.2400000000000002
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -0.0674999999999999,
+        -2.7600000000000007,
+        -0.6200000000000001
+      ],
+      "bounds_max": [
+        0.0674999999999999,
+        2.76,
+        0.6200000000000001
+      ],
+      "triangles": 56,
+      "position": [
+        -4.19,
+        5.960000000000001,
+        -3.5
+      ]
+    },
+    {
+      "name": "StairwellPart_128",
+      "aliases": [
+        "Walkup Glass"
+      ],
+      "size": [
+        2.54,
+        1.9400000000000004,
+        0.04499999999999993
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -1.27,
+        -0.9700000000000002,
+        -0.022499999999999964
+      ],
+      "bounds_max": [
+        1.27,
+        0.9700000000000002,
+        0.022499999999999964
+      ],
+      "triangles": 12,
+      "position": [
+        0.0,
+        3.39,
+        3.398
+      ]
+    },
+    {
+      "name": "StairwellPart_129",
+      "aliases": [
+        "Walkup High glass"
+      ],
+      "size": [
+        2.54,
+        1.9399999999999995,
+        0.04499999999999993
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -1.27,
+        -0.9699999999999998,
+        -0.022499999999999964
+      ],
+      "bounds_max": [
+        1.27,
+        0.9699999999999998,
+        0.022499999999999964
+      ],
+      "triangles": 12,
+      "position": [
+        0.0,
+        6.59,
+        3.398
+      ]
+    },
+    {
+      "name": "StairwellPart_130",
+      "aliases": [
+        "Walkup Locked grille"
+      ],
+      "size": [
+        2.1125,
+        2.9600000000000004,
+        0.08900000000000041
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -1.05625,
+        -1.48,
+        -0.044500000000000206
+      ],
+      "bounds_max": [
+        1.05625,
+        1.4800000000000004,
+        0.044500000000000206
+      ],
+      "triangles": 816,
+      "position": [
+        -0.84375,
+        4.68,
+        -2.36
+      ]
+    },
+    {
+      "name": "StairwellPart_131",
+      "aliases": [
+        "Walkup Paper"
+      ],
+      "size": [
+        3.6384645666651463,
+        5.099764243225364,
+        2.149099524783975
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -1.8192322833325731,
+        -2.549882121612682,
+        -1.0745497623919875
+      ],
+      "bounds_max": [
+        1.8192322833325731,
+        2.549882121612682,
+        1.0745497623919875
+      ],
+      "triangles": 1136,
+      "position": [
+        1.7022322833325731,
+        2.549882121612682,
+        -3.4830497623919876
+      ]
+    },
+    {
+      "name": "StairwellPart_132",
+      "aliases": [
+        "Lower Stair 01",
+        "Lower Stair 02",
+        "Lower Stair 03",
+        "Lower Stair 04",
+        "Lower Stair 05",
+        "Lower Stair 06",
+        "Lower Stair 07",
+        "Lower Stair 08",
+        "Lower Stair 09",
+        "Lower Stair 10",
+        "Apartment Stair 01",
+        "Apartment Stair 02",
+        "Apartment Stair 03",
+        "Apartment Stair 04",
+        "Apartment Stair 05",
+        "Apartment Stair 06",
+        "Apartment Stair 07",
+        "Apartment Stair 08",
+        "Apartment Stair 09",
+        "Apartment Stair 10",
+        "Upper Stair 01",
+        "Upper Stair 02",
+        "Upper Stair 03",
+        "Upper Stair 04",
+        "Upper Stair 05",
+        "Upper Stair 06",
+        "Upper Stair 07",
+        "Upper Stair 08",
+        "Upper Stair 09",
+        "Upper Stair 10",
+        "Third Stair 01",
+        "Third Stair 02",
+        "Third Stair 03",
+        "Third Stair 04",
+        "Third Stair 05",
+        "Third Stair 06",
+        "Third Stair 07",
+        "Third Stair 08",
+        "Third Stair 09",
+        "Third Stair 10"
+      ],
+      "size": [
+        1.65,
+        0.16,
+        0.315
+      ],
+      "kind": "Box",
+      "style": "tread",
+      "projection": "BoxXZ",
+      "bounds_min": [
+        -0.825,
+        -0.08000000000000002,
+        -0.15750000000000006
+      ],
+      "bounds_max": [
+        0.825,
+        0.08000000000000002,
+        0.15750000000000006
+      ],
+      "triangles": 56,
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "StairwellPart_133",
+      "aliases": [
+        "Middle Landing",
+        "High Landing"
+      ],
+      "size": [
+        3.8,
+        0.24,
+        1.9
+      ],
+      "kind": "Box",
+      "style": "tread",
+      "projection": "BoxXZ",
+      "bounds_min": [
+        -1.9,
+        -0.12,
+        -0.9500000000000001
+      ],
+      "bounds_max": [
+        1.9,
+        0.12,
+        0.9500000000000001
+      ],
+      "triangles": 56,
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "StairwellPart_134",
+      "aliases": [
+        "Apartment Landing",
+        "Third Floor"
+      ],
+      "size": [
+        8.36,
+        0.24,
+        2.38
+      ],
+      "kind": "Box",
+      "style": "tread",
+      "projection": "BoxXZ",
+      "bounds_min": [
+        -4.18,
+        -0.12,
+        -1.1900000000000002
+      ],
+      "bounds_max": [
+        4.18,
+        0.12,
+        1.1900000000000002
+      ],
+      "triangles": 56,
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "StairwellPart_135",
+      "aliases": [
+        "Walkup Rail Cap"
+      ],
+      "size": [
+        0.087,
+        0.087,
+        3.4
+      ],
+      "kind": "Box",
+      "style": "box",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -0.0435,
+        -0.0435,
+        -1.7
+      ],
+      "bounds_max": [
+        0.0435,
+        0.0435,
+        1.7
+      ],
+      "triangles": 28,
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "StairwellPart_136",
+      "aliases": [
+        "Middle Landing Back Rail Top"
+      ],
+      "size": [
+        3.8,
+        0.086,
+        0.1
+      ],
+      "kind": "Box",
+      "style": "box",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -1.9,
+        -0.043,
+        -0.05
+      ],
+      "bounds_max": [
+        1.9,
+        0.043,
+        0.05
+      ],
+      "triangles": 28,
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "StairwellPart_137",
+      "aliases": [
+        "Apartment Door Peephole"
+      ],
+      "size": [
+        0.034,
+        0.045,
+        0.045
+      ],
+      "kind": "Box",
+      "style": "box",
+      "projection": "BoxZY",
+      "bounds_min": [
+        -0.017,
+        -0.0225,
+        -0.0225
+      ],
+      "bounds_max": [
+        0.017,
+        0.0225,
+        0.0225
+      ],
+      "triangles": 28,
       "position": [
         0,
         0,

@@ -427,7 +427,7 @@ namespace BarPromenade.Tests.EditMode
                 var expectedTextures = new HashSet<Texture>();
                 foreach (StairwellSurfaceKind kind in AllSurfaceKinds())
                 {
-                    if (kind == StairwellSurfaceKind.StairConcrete) continue;
+
                     expectedTextures.Add(
                         StairwellSurfaceAppearance.GetTexture(kind));
                 }
@@ -444,13 +444,15 @@ namespace BarPromenade.Tests.EditMode
                         continue;
                     }
 
+                    if (renderer.GetComponent<TMPro.TextMeshPro>()) continue;
                     if (renderer.sharedMaterial !=
                         RuntimePrimitiveFactory.DefaultMaterial)
                     {
                         Assert.That(
                             renderer.gameObject.name,
                             Does.Contain("Fluorescent Tube")
-                                .Or.Contain("Fluorescent Halo"));
+                                .Or.Contain("Fluorescent Halo").Or.Contain("glass").Or.Contain("Glass")
+                                .Or.Contain("Rail Cap").Or.Contain("Back Rail Top"));
                         continue;
                     }
 

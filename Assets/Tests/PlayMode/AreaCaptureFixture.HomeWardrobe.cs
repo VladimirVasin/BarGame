@@ -48,7 +48,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(home.Arrival, Is.EqualTo(HomeArrivalKind.DebugSleep));
                 Assert.That(home.Opening, Is.Null);
                 Assert.That(GameSessionState.GameHour, Is.EqualTo(12));
-                Assert.That(GameSessionState.Outfit, Is.EqualTo(default(HeroOutfit)));
+                Assert.That(GameSessionState.Outfit, Is.EqualTo(new HeroOutfit(null, null, null, null, slippers: true)));
                 Assert.That(((IPlayerClipPresentation)home.Player.Visual).ActiveClipName, Is.EqualTo("BedSleepLoop"));
                 var registry = ((Player3DCharacterPresentation)home.Player.Visual).Registry;
                 var clothes = registry.GetComponent<PlayerWardrobe>();

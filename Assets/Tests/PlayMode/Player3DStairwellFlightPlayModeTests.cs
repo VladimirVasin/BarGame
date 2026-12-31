@@ -305,7 +305,9 @@ namespace BarPromenade.Tests.PlayMode
         {
             bool focus = GameInput.MovementFocused;
             int interval = OnDemandRendering.renderFrameInterval;
-            var descent = BuildFlight().ApartmentFlight;
+            var plan = BuildFlight();
+            var descent = plan.ApartmentFlight;
+            var ascent = plan.LowerFlight;
             var camera = cameraObject.GetComponent<Camera>();
             var follow = cameraObject.AddComponent<PlayerCameraFollow>();
             follow.enabled = false; // Production locomotion, independent inspection camera.
@@ -329,8 +331,10 @@ namespace BarPromenade.Tests.PlayMode
                     foreach (int load in new[] { 0, 20, 40, 60, 80, 100, 119 })
                     {
                         GameSessionState.UpdateDrinkingProgress(load, default, 0);
-                        CreateHero(new Vector3(up ? -1.45f : 1.45f,
-                            (up ? .1f : 3.1f) + PlayerFactory.GroundedRootOffset, -2.8f), 0f);
+                        var flight = up ? ascent : descent;
+                        float entry = up ? flight.StepRise : flight.TopElevation - flight.StepRise;
+                        CreateHero(new Vector3(flight.Start.x, entry + PlayerFactory.GroundedRootOffset,
+                            ascent.Start.y + flight.StepDepth), 0f);
                         follow.Initialize(camera, playerObject.transform, true);
                         camera.orthographic = true;
                         var profile = IntoxicationStageRules.Evaluate(load);
@@ -373,7 +377,7 @@ namespace BarPromenade.Tests.PlayMode
                         };
                         inputFixture.Press(keyboard.wKey, queueEventOnly: true);
                         const int sprintFrame = 60;
-                        for (int i = 0; i < 440 && playerObject.transform.position.z < 1.05f; i++)
+                        for (int i = 0; i < 440 && playerObject.transform.position.z < descent.Start.y + .25f; i++)
                         {
                             if (i == sprintFrame)
                             {
@@ -414,17 +418,21 @@ namespace BarPromenade.Tests.PlayMode
                         if (load == 0)
                         {
                             Debug.Log($"{prefix} walk {walkSpeed:F2} m/s, sprint peak {peak:F2} m/s, " +
-                                $"{.8f - sprintStart:F2} m in {sprintTime:F2} s, {contacts} footfalls");
-                            if (walkSpeed < .46f || walkSpeed > .70f ||
-                                peak < (up ? 1.35f : .91f) || peak > (up ? 1.72f : 1.22f) ||
-                                contacts < (up ? 6 : 11) || contacts > (up ? 11 : 18) ||
+                                $"{descent.Start.y - sprintStart:F2} m in {sprintTime:F2} s, {contacts} footfalls");
+                            // Cadence is measured per tread. The ordinary flight
+                            // has fewer and deeper treads than the broken shaft.
+                            float walk = flight.StepDepth * (up ? 2.25f : 2.4f);
+                            float run = Mathf.Min(up ? 1.85f : 1.45f, flight.StepDepth * (up ? 6.4f : 4.35f));
+                            if (Mathf.Abs(walkSpeed - walk) > .1f || Mathf.Abs(peak - run) > .16f ||
+                                contacts < (up ? flight.StepCount / 2 - 1 : flight.StepCount - 2) ||
+                                contacts > (up ? flight.StepCount / 2 + 3 : flight.StepCount) ||
                                 presentation.PlanarSpeed <= walkSpeed)
                                 failures.AppendLine($"{prefix} walk {walkSpeed} peak {peak} contacts {contacts} exit {presentation.PlanarSpeed}");
                         }
                         inputFixture.Release(keyboard.leftShiftKey, queueEventOnly: true);
                         inputFixture.Release(keyboard.wKey, queueEventOnly: true);
                         yield return null;
-                        if (seen != 7 || contacts < 2 || presentation.StairTravel || playerObject.transform.position.z < .8f)
+                        if (seen != 7 || contacts < 2 || presentation.StairTravel || playerObject.transform.position.z < descent.Start.y)
                             failures.AppendLine($"{prefix} load {load} paces {seen} contacts {contacts} peak {peak} end {playerObject.transform.position} {presentation.StreetAction}");
                         DestroyHero();
                         yield return null;
@@ -435,7 +443,8 @@ namespace BarPromenade.Tests.PlayMode
                 // Start partway up a flight, stop under load, then back down
                 // and turn across the stairs. No teleport between contacts.
                 GameSessionState.ResetDrinkingState();
-                CreateHero(new Vector3(-1.45f, .84f, -1.12f), 0f);
+                CreateHero(new Vector3(ascent.Start.x, .5f * ascent.TopElevation + PlayerFactory.GroundedRootOffset,
+                    ascent.Start.y + .5f * ascent.RunLength), 0f);
                 follow.Initialize(camera, playerObject.transform, true);
                 for (int i = 0; i < 18; ++i) yield return null;
                 inputFixture.Press(keyboard.wKey, queueEventOnly: true);
@@ -487,7 +496,8 @@ namespace BarPromenade.Tests.PlayMode
             // ---------- Descent: top of the apartment flight, facing +z ----------
             StairwellFlightPlan apartmentFlight = plan.ApartmentFlight;
             CreateHero(
-                new Vector3(1.45f, 3.2f + PlayerFactory.GroundedRootOffset, -3.35f),
+                new Vector3(apartmentFlight.Start.x, apartmentFlight.TopElevation + PlayerFactory.GroundedRootOffset,
+                    apartmentFlight.Start.y - apartmentFlight.RunLength - .31f),
                 yawDegrees: 0f);
             float[] descentHeights = { 3.05f, 2.80f, 2.55f, 2.30f, 2.05f, 1.80f };
             float startY = hero.GameObject.transform.position.y;
@@ -518,7 +528,8 @@ namespace BarPromenade.Tests.PlayMode
             yield return null;
             DestroyHero();
             yield return null;
-            CreateHero(new Vector3(-1.45f, PlayerFactory.GroundedRootOffset, -3.35f), yawDegrees: 0f);
+            CreateHero(new Vector3(plan.LowerFlight.Start.x, PlayerFactory.GroundedRootOffset,
+                plan.LowerFlight.Start.y - .31f), yawDegrees: 0f);
             float[] ascentHeights = { 0.15f, 0.40f, 0.65f, 0.90f, 1.15f, 1.40f };
             float ascentStartY = hero.GameObject.transform.position.y;
             stats = new SegmentStats();

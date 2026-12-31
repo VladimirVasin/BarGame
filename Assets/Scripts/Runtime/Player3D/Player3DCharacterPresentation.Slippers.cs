@@ -5,7 +5,15 @@ namespace BarPromenade
     public sealed partial class Player3DCharacterPresentation
     {
         private HomeSlippers slippers;
-        internal bool HomeSlippersSelected { get; set; } = true;
+
+        internal void EnsureWornSlippers()
+        {
+            if (slippers != null) return;
+            var pair = HomeViewingCorner.CreateWornSlippers(actorFacingTransform);
+            RegisterAccessoryRenderers(pair.GetComponentsInChildren<Renderer>(true));
+            slippers = new HomeSlippers(this, pair, null);
+            slippers.Present();
+        }
 
         internal void BindHomeSlippers(HomeApartmentDressing room, HomeBedInteraction bed)
         {
@@ -13,16 +21,20 @@ namespace BarPromenade
             slippers.Present();
         }
 
-        // The pair stays owned by the room. Use the same rest axes as boot
-        // deformation, so toe pitch and foot roll survive every change of gait.
+        // Only the apartment pair can return to its place beside the bed.
+        // Both pairs follow the same ankle axes during gait.
         private sealed class HomeSlippers
         {
             private readonly Player3DCharacterPresentation hero;
             private readonly Slipper left, right;
 
-            public HomeSlippers(Player3DCharacterPresentation hero, Transform room, Vector3 seat)
+            private readonly GameObject wornPair;
+
+            public HomeSlippers(Player3DCharacterPresentation hero, Transform room, Vector3? bed)
             {
                 this.hero = hero;
+                if (!bed.HasValue) wornPair = room.gameObject;
+                Vector3 seat = bed.GetValueOrDefault();
                 foreach (var foot in hero.bootDeformation.Bindings)
                 {
                     if (foot.Side == FootSide.Left)
@@ -33,12 +45,13 @@ namespace BarPromenade
             }
 
             public bool Worn { get; private set; }
-            private bool Available => hero.HomeSlippersSelected && hero.pocketWardrobe && !hero.pocketWardrobe.HasAppearanceLease &&
+            private bool Available => hero.pocketWardrobe && hero.pocketWardrobe.SlippersSelected &&
+                !hero.pocketWardrobe.HasAppearanceLease &&
                 hero.pocketWardrobe.GetEquippedItem("boots") == null;
 
             public void GuideFeet(string clip, float t)
             {
-                if (clip is not ("BedExit" or "BedEnter")) return;
+                if (wornPair || clip is not ("BedExit" or "BedEnter")) return;
                 bool rising = clip == "BedExit";
                 bool dressing = Available;
                 right.Guide(rising, t, dressing);
@@ -54,6 +67,17 @@ namespace BarPromenade
             public void Present()
             {
                 bool available = Available;
+                if (wornPair)
+                {
+                    if (wornPair.activeSelf != available) wornPair.SetActive(available);
+                    Worn = available;
+                    if (available)
+                    {
+                        left.FollowFoot();
+                        right.FollowFoot();
+                    }
+                    return;
+                }
                 string clip = hero.ActiveClipName;
                 float t = hero.activeClipNormalizedTime;
                 bool leftOn = left.Place(available, clip, t);
@@ -156,6 +180,12 @@ namespace BarPromenade
                 shin.localRotation = kneePose;
                 foot.localRotation = anklePose;
                 guided = false;
+            }
+
+            public void FollowFoot()
+            {
+                Quaternion rotation = foot.rotation * restAxes;
+                sole.SetPositionAndRotation(foot.position + rotation * SoleOffset, rotation);
             }
 
             public bool Place(bool available, string clip, float t)

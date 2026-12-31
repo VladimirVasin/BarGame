@@ -44,13 +44,15 @@ namespace BarPromenade.Tests.EditMode
             AssertPointInside(
                 plan.UpperFlightBounds,
                 first.MetalStress);
-            Assert.That(
-                first.DistantMovement,
-                Is.EqualTo(plan.ApartmentEntrancePosition));
-            Assert.That(
-                first.Ventilation.z,
-                Is.EqualTo(
-                    plan.RoomSize.y * 0.5f - 0.145f));
+            Assert.That(first.MetalStress, Is.EqualTo(plan.UpperBlockerBounds.center));
+            Assert.That(first.DistantMovement.x, Is.EqualTo(-4.14f).Within(.001f), "Neighbour's door");
+            Assert.That(first.WindowDraft, Is.True);
+            Assert.That(first.Ventilation.z, Is.EqualTo(3.375f).Within(.001f), "Inside face of glazing");
+            Assert.That(InteriorSoundscapeAnchorPlanner.CreateStairwellLocal(
+                StairwellLayoutPlanner.Generate(true)).WindowDraft, Is.False);
+            Assert.That(Vector3.Distance(first.Electrical, new Vector3(-2.87f, 4.645f, -2.392f)), Is.LessThan(.001f));
+            Assert.That(Vector3.Distance(first.DistantWater, first.PipeKnock + Vector3.up * plan.ApartmentElevation),
+                Is.LessThan(.001f));
         }
 
         [Test]
@@ -148,6 +150,7 @@ namespace BarPromenade.Tests.EditMode
                         .CreateStairwellWorld(
                             stairwell,
                             rootObject.transform);
+                Assert.That(stairwellWorld.WindowDraft, Is.True);
                 Assert.That(
                     stairwellWorld.Ventilation,
                     Is.EqualTo(

@@ -22,7 +22,7 @@ namespace BarPromenade.Tests.PlayMode
             WarehouseRefrigeratorPresentationProbe probe = null;
             var report = new StairDoorContactReport();
             float previousDelta = Time.captureDeltaTime;
-            bool previousFixedCamera = false, previousFollow = false, stateCaptured = false;
+            bool previousFollow = false, stateCaptured = false;
             Pose previousCamera = default;
             Vector3 previousHero = default;
             Quaternion previousHeroRotation = default;
@@ -51,14 +51,13 @@ namespace BarPromenade.Tests.PlayMode
                     previousRecalculation[i] = skins[i].forceMatrixRecalculationPerRender;
                     skins[i].forceMatrixRecalculationPerRender = true;
                 }
-                previousFixedCamera = root.FixedCamera.enabled;
                 previousFollow = root.CameraFollow.enabled;
                 previousCamera = new Pose(camera.transform.position, camera.transform.rotation);
                 previousFov = camera.fieldOfView; previousAspect = camera.aspect;
                 previousHero = root.Player.GameObject.transform.position;
                 previousHeroRotation = root.Player.GameObject.transform.rotation;
                 stateCaptured = true;
-                root.FixedCamera.enabled = false; root.CameraFollow.enabled = false;
+                root.CameraFollow.enabled = false;
                 camera.aspect = (float)Width / Height;
                 // Reuse the existing final-presentation scheduler after the real
                 // interaction/controller LateUpdates; its name is historical.
@@ -134,7 +133,6 @@ namespace BarPromenade.Tests.PlayMode
                             if (skins[i] != null) skins[i].forceMatrixRecalculationPerRender = previousRecalculation[i];
                     root.Player.Motor.Teleport(previousHero);
                     root.Player.GameObject.transform.rotation = previousHeroRotation;
-                    root.FixedCamera.enabled = previousFixedCamera;
                     root.CameraFollow.enabled = previousFollow;
                     if (Camera.main != null && previousFov > 0f)
                     {

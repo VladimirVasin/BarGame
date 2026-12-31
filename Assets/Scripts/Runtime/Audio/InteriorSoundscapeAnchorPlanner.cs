@@ -13,14 +13,28 @@ namespace BarPromenade
                 throw new ArgumentNullException(nameof(plan));
             }
 
+            if (!plan.IsCorrupted)
+            {
+                // The window and fuse box own the two loops. Keep the intermittent
+                // pipe and water cues on the same riser, one storey apart.
+                Vector3 riser = new Vector3(1.68f, plan.MiddleElevation + .636f, 3.04f);
+                return new StairwellSoundscapeAnchors(
+                    new Vector3(0f, plan.MiddleElevation + 1.79f, 3.375f),
+                    new Vector3(-2.87f, plan.ApartmentElevation + 1.445f, -2.392f),
+                    riser,
+                    plan.UpperBlockerBounds.center,
+                    riser + Vector3.up * plan.ApartmentElevation,
+                    new Vector3(plan.ApartmentLandingBounds.xMin + .04f, plan.ApartmentElevation + 1.1f, -3.5f),
+                    windowDraft: true);
+            }
+
             float backWall =
                 plan.RoomSize.y * 0.5f - 0.145f;
             float leftWall =
                 plan.RoomSize.x * -0.5f + 0.19f;
             return new StairwellSoundscapeAnchors(
                 new Vector3(0.72f, 3.92f, backWall),
-                plan.IsCorrupted ? StairwellInteriorAtmosphere.CorruptedMiddleEmitterPosition :
-                    StairwellInteriorAtmosphere.MiddleEmitterPosition,
+                StairwellInteriorAtmosphere.CorruptedMiddleEmitterPosition,
                 new Vector3(leftWall, 3.0f, 1.72f),
                 plan.UpperBlockerBounds.center,
                 new Vector3(-2.80f, 0.12f, -3.05f),
@@ -141,7 +155,8 @@ namespace BarPromenade
                 sceneRoot.TransformPoint(local.PipeKnock),
                 sceneRoot.TransformPoint(local.MetalStress),
                 sceneRoot.TransformPoint(local.DistantWater),
-                sceneRoot.TransformPoint(local.DistantMovement));
+                sceneRoot.TransformPoint(local.DistantMovement),
+                local.WindowDraft);
         }
 
         private static HomeSoundscapeAnchors ToWorld(

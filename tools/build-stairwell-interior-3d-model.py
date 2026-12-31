@@ -17,8 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import interior_kit as kit
 import bar_parts as bp
+from stairwell_residential import residential
 
-VERSION = '2.1.0'
+VERSION = '3.0.1'
 DESIGN = 'stairwell_interior_v1'
 MODEL_DIR = ROOT / 'Assets/Stairwell/Interior/Models'
 SOURCE_DIR = ROOT / 'ArtSource/Stairwell/Interior'
@@ -395,7 +396,7 @@ def design():
         add(label+' Fluorescent Housing',(1.34,.10,.30),'housing',projection='BoxXZ')
         add(label+' Fluorescent Tube',(1.18,.11,.15),'tube')
         add([label+' Fluorescent End Cap '+s for s in ('Left','Right')],(.10,.16,.22),'jamb',projection='BoxZY')
-        add([label+' Fluorescent Suspension '+s for s in ('Left','Right')],(.035,(support-pos[1]-.18)*.5,.035),'pipe','Cylinder','CylinderSide')
+        add([label+' Fluorescent Suspension '+s for s in ('Left','Right')] + ([a+' Fluorescent Suspension '+s for a in ('Middle','Apartment') for s in ('Left','Right')] if label=='Ground' else []),(.035,(support-pos[1]-.18)*.5,.035),'pipe','Cylinder','CylinderSide')
     # DoorTransition keeps its camera, hierarchy, all pivots and black aperture.
     for names,size,style in [('Black Void',(8,6,.20),'box'),('Threshold Floor',(5.5,.07,4.8),'box'),(['Left Door Frame','Right Door Frame'],(.24,3.08,.27),'jamb'),('Door Lintel',(2.24,.28,.31),'jamb'),('Door Threshold',(1.82,.07,.34),'threshold'),('Door Leaf',(1.73,2.84,.14),'leaf'),('Handle Lever',(.34,.065,.075),'box')]: add(names,size,style)
     add('Handle Spindle',(.105,.055,.105),'spindle','Cylinder','CylinderSide')
@@ -425,6 +426,15 @@ def design():
     for name,size,east in [('Corrupted Roof East',(4.15,.74,9.5),True),
             ('Corrupted Roof South',(8.6,.24,1.8),False)]:
         add(name,size,'broken-roof',projection='BoxXZ',geometry=broken_roof(size,east))
+    residential(add, box, swap, move, around_y)
+    add([f'{name} Stair {i:02}' for name in ('Lower','Apartment','Upper','Third') for i in range(1,11)],
+        (1.65,.16,.315),'tread',projection='BoxXZ')
+    add(['Middle Landing','High Landing'],(3.8,.24,1.9),'tread',projection='BoxXZ')
+    add(['Apartment Landing','Third Floor'],(8.36,.24,2.38),'tread',projection='BoxXZ')
+    add('Walkup Rail Cap',(.087,.087,3.4))
+    add('Middle Landing Back Rail Top',(3.8,.086,.1))
+    add('Apartment Door Peephole', (.034, .045, .045), projection='BoxZY',
+        geometry=box((.034, .045, .045), cut=.008))
     return parts
 
 
@@ -514,7 +524,7 @@ def validate_door_contacts():
 
 def validate(parts):
     count=sum(p['triangles'] for p in parts)
-    if len(parts)>128 or count>16000: raise ValueError(f'Stairwell mesh/triangle budget exceeded: {len(parts)} meshes, {count} triangles')
+    if len(parts)>152 or count>48000: raise ValueError(f'Stairwell mesh/triangle budget exceeded: {len(parts)} meshes, {count} triangles')
     bindings=set()
     for p in parts:
         geom=p['geometry']
@@ -621,7 +631,7 @@ def validate(parts):
             or abs(extension['terminal_floor']-(extension['start_floor']+3*extension['rise']))>1e-9:
         raise ValueError('Corrupted extension must remain a short inaccessible continuation')
     if canonical(parts)!=canonical(design()): raise ValueError('Nondeterministic design')
-    return dict(meshes=len(parts),triangles=count,bindings=len(bindings),maximum_meshes=128,maximum_triangles=16000,flight_support_necks=192,landing_cap_overlap_m=.05,door_hardware_leaf_overlap_m=.002,door_mount_contact_samples=50,corrupted_broken_roof=True,corrupted_cat_relief_passive=True,corrupted_descent_wall_floor_m=3.2)
+    return dict(meshes=len(parts),triangles=count,bindings=len(bindings),maximum_meshes=152,maximum_triangles=48000,flight_support_necks=192,landing_cap_overlap_m=.05,door_hardware_leaf_overlap_m=.002,door_mount_contact_samples=50,corrupted_broken_roof=True,corrupted_cat_relief_passive=True,corrupted_descent_wall_floor_m=3.2)
 
 
 def corrupted_prototype_contract():
@@ -672,16 +682,17 @@ def main():
             face_axes=((2,1),(0,2),(0,1))[major]
             for loop_index in polygon.loop_indices:
                 point=swap(vertices[mesh.loops[loop_index].vertex_index]);a,b=face_axes
-                uv.data[loop_index].uv=(point[a]/dims[a]+.5,point[b]/dims[b]+.5)
+                uv.data[loop_index].uv=((point[a],point[b]) if p['style']=='residential' else
+                    (point[a]/dims[a]+.5,point[b]/dims[b]+.5))
         obj=bpy.data.objects.new(p['name'],mesh);bpy.context.collection.objects.link(obj);obj.parent=root
     payload=dict(schema_version=1,design_id=DESIGN,generator_version=VERSION,signature=signature,report=report,
         coordinates='Unity metres; Blender Y/Z swap with outward winding',
-        contract=dict(room_size=[8.6,9.6],room_height=6.25,elevations=[0,1.6,3.2],steps_per_flight=16,
+        contract=dict(room_size=[8.6,9.6],room_height=9.36,elevations=[0,1.6,3.2,4.8,6.4],steps_per_flight=10,
             street_door_floor=[-1.45,0,-4.67],apartment_door_floor=[4.17,3.2,-3.72],
-            cat_perch=[-1.70,2.76,2.32],collision='existing runtime proxies and FootProbe unit boxes',
+            cat_perch=[-.54,2.76,2.67],collision='existing runtime proxies and FootProbe unit boxes',
             transition_door_pivot=[-.87,.08,0],transition_handle_pivot=[1.46,1.4,-.105],
             effects='retain all existing light/SSAO/grade/particles/post owners; no SSR/GI rollout',
-            rail_supports=dict(flights=3,sides=2,necks_per_side=32,post_foot_overlap=.010,wood_head_overlap=.006),
+            corrupted_rail_supports=dict(flights=3,sides=2,necks_per_side=32,post_foot_overlap=.010,wood_head_overlap=.006),
             door_hardware=door_contact_contract()),
         corrupted_prototype=corrupted_prototype_contract(),
         parts=[{k:v for k,v in p.items() if k!='geometry'} for p in parts])

@@ -4,13 +4,39 @@ namespace BarPromenade
 {
     public static class StairwellLayoutPlanner
     {
-        public const int StepsPerFlight = 16;
+        public const int StepsPerFlight = 10;
         public const float StepRise = 1.6f / StepsPerFlight;
-        public const float StepDepth = 0.24f;
-        public const float FlightWidth = 1.55f;
+        public const float StepDepth = 0.30f;
+        public const float FlightWidth = 1.65f;
 
         public static StairwellLayoutPlan Generate(bool isCorrupted = false)
         {
+            if (isCorrupted) return DistortedAscent();
+            var lower = new StairwellFlightPlan("street-to-middle", new Vector2(-1.05f, -2.3f),
+                Vector2.up, 0f, StepsPerFlight, StepRise, StepDepth, FlightWidth);
+            var home = new StairwellFlightPlan("middle-to-apartment", new Vector2(1.05f, .7f),
+                Vector2.down, 1.6f, StepsPerFlight, StepRise, StepDepth, FlightWidth);
+            var upper = new StairwellFlightPlan("gated-third-floor", lower.Start, Vector2.up,
+                3.2f, StepsPerFlight, StepRise, StepDepth, FlightWidth);
+            // Expand each approach beyond the slab seam by two capsule radii.
+            Rect hall = Rect.MinMaxRect(-4.18f, -4.68f, 4.18f, -2.3f);
+            Rect left = Rect.MinMaxRect(-1.875f, -3.02f, -.225f, 1.42f);
+            var plan = new StairwellLayoutPlan(new Vector2(8.6f, 9.6f), 9.36f, 0, 1.6f, 3.2f,
+                hall, left, Rect.MinMaxRect(-1.9f, .7f, 1.9f, 2.6f),
+                Rect.MinMaxRect(.225f, -3.02f, 1.875f, 1.42f), hall, left,
+                lower, home, upper, new Vector3(-1.05f, .14f, -3.78f),
+                new Vector3(3.18f, 3.34f, -3.72f), new Vector3(-1.45f, 1.02f, -4.44f),
+                new Vector3(1.62f, 2.04f, .68f), new Vector3(3.82f, 4.22f, -3.72f),
+                new Vector3(.7f, 2.04f, 1.4f),
+                new Bounds(new Vector3(-.84375f, 4.68f, -2.36f), new Vector3(2.1125f, 2.96f, .10f)));
+            StairwellLayoutValidator.ValidateOrThrow(plan);
+            return plan;
+        }
+
+        // The broken shaft and its scripted cameras meet the original 16-tread runway.
+        private static StairwellLayoutPlan DistortedAscent()
+        {
+            const int steps = 16;
             const float street = 0f;
             const float middle = 1.6f;
             const float apartment = 3.2f;
@@ -37,32 +63,32 @@ namespace BarPromenade
                 new Vector2(leftFlightX, flightStartZ),
                 Vector2.up,
                 street,
-                StepsPerFlight,
-                StepRise,
-                StepDepth,
-                FlightWidth);
+                steps,
+                1.6f / steps,
+                .24f,
+                1.55f);
             var toApartment = new StairwellFlightPlan(
                 "middle-to-apartment",
                 new Vector2(rightFlightX, flightEndZ),
                 Vector2.down,
                 middle,
-                StepsPerFlight,
-                StepRise,
-                StepDepth,
-                FlightWidth);
+                steps,
+                1.6f / steps,
+                .24f,
+                1.55f);
             var upper = new StairwellFlightPlan(
-                isCorrupted ? "opened-upper-flight" : "blocked-upper-flight",
+                "opened-upper-flight",
                 new Vector2(leftFlightX, flightStartZ),
                 Vector2.up,
                 apartment,
-                StepsPerFlight,
-                StepRise,
-                StepDepth,
-                FlightWidth);
+                steps,
+                1.6f / steps,
+                .24f,
+                1.55f);
 
             var plan = new StairwellLayoutPlan(
                 new Vector2(8.6f, 9.6f),
-                isCorrupted ? 7.30f : 6.25f,
+                7.30f,
                 street,
                 middle,
                 apartment,
@@ -81,23 +107,8 @@ namespace BarPromenade
                 new Vector3(1.62f, 2.04f, 0.68f),
                 new Vector3(3.82f, 4.22f, -3.72f),
                 new Vector3(0.70f, 2.04f, 1.40f),
-                // The debris seals the upper flight from the apartment
-                // floor plane upward, which the validator pins. That
-                // bottom face sits at 3.20 while a hero standing on the
-                // top treads of the LOWER flight, directly underneath,
-                // carries his head to 3.17 plus the controller's skin —
-                // so at its old z the blocker grazed him by a centimetre
-                // on the way down. Contact costs him all his speed
-                // (planar velocity is read back from achieved movement),
-                // so the descent crawled, and at high frame rates it
-                // stopped outright. Set back along the flight to where
-                // the lower stairs have dropped well clear of it: the
-                // seal is unchanged in x and y, only the reach toward
-                // the middle landing is trimmed.
-                new Bounds(
-                    new Vector3(-1.45f, 4.20f, -0.75f),
-                    new Vector3(1.72f, 2.0f, 0.70f)),
-                isCorrupted);
+                new Bounds(new Vector3(-1.45f, 4.20f, -.75f), new Vector3(1.72f, 2f, .70f)),
+                true);
             StairwellLayoutValidator.ValidateOrThrow(plan);
             return plan;
         }
