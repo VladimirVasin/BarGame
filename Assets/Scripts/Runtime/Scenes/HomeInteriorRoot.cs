@@ -171,7 +171,7 @@ namespace BarPromenade
             GameAudioMixer.ApplyProfile(GameAudioProfile.Home);
             Arrival = GameSessionState.ConsumeHomeArrival();
             LocationArrival.EnterInterior(Player, Layout.PlayerSpawn, RuntimeSceneSetup.EnsureHomeInterior(),
-                IntoxicationStatus, IntoxicationHud);
+                IntoxicationStatus, IntoxicationHud, apartmentOrbit: true);
             ApartmentDays.ApplyOnArrival();
             DayNight.RefreshImmediate();
             FixedCamera.RestoreGameplayCamera();
@@ -348,7 +348,7 @@ namespace BarPromenade
             CameraFollow.Initialize(
                 camera,
                 Player.GameObject.transform,
-                true);
+                true, apartmentOrbit: true);
             GameObject fixedCameraObject =
                 new GameObject("Home Fixed Camera");
             fixedCameraObject.transform.SetParent(transform, false);
@@ -358,7 +358,7 @@ namespace BarPromenade
             FixedCamera.Initialize(
                 CameraFollow,
                 Player.GameObject.transform,
-                HomeCameraPlan.Create(Layout, BalconyLayout));
+                HomeCameraPlan.Create(Layout, BalconyLayout), BalconyDoor);
             DiningSeat = HomeDiningSeatPlan.Build(Room, Layout, Player, camera);
             Painting = HomeWallPainting.Build(Room);
             Wardrobe = Room.GetComponentInChildren<HomeWardrobeInteraction>();
@@ -556,10 +556,34 @@ namespace BarPromenade
             if (scene != gameObject.scene.name || !isActiveAndEnabled) return;
             if (!Bed.BeginSleeping())
                 throw new InvalidOperationException("Debug arrival could not start the bed sleep loop.");
+            ShowSleepingSofa();
+            AnimatedInteraction.PhaseChanged += FinishDebugWake;
+        }
+
+        internal void ShowSleepingSofa()
+        {
+            // A high side view keeps both armrests and the rising head in
+            // the same frame. Widen vertically for narrower displays.
+            Vector3 center = BedInteractionPlan.ActionHipPosition;
+            center.z -= HomeBedInteractionPlan.ActionHipFootwardOffset;
+            center.y = 0f;
+            Vector3 eye = Room.TransformPoint(center + new Vector3(2.15f, 2.66f, -.07f));
+            Vector3 aim = Room.TransformPoint(center + new Vector3(.26f, .60f, 0f));
+            float aspect = Mathf.Max(.64f, CameraFollow.Camera.aspect);
+            float fov = Mathf.Max(40.5f, Camera.HorizontalToVerticalFieldOfView(66f, aspect));
+            CameraFollow.SetFixedPose(eye, Quaternion.LookRotation(aim - eye), Mathf.Min(fov, 100f));
+        }
+
+        private void FinishDebugWake(PlayerAnimatedInteractionPhase phase)
+        {
+            if (phase != PlayerAnimatedInteractionPhase.Idle) return;
+            AnimatedInteraction.PhaseChanged -= FinishDebugWake;
+            FixedCamera.RestoreGameplayCamera();
         }
 
         private void OnDestroy()
         {
+            if (AnimatedInteraction != null) AnimatedInteraction.PhaseChanged -= FinishDebugWake;
             SceneTransitionService.DestinationReady -= StartDebugSleep;
             BalconySmokers?.Shutdown();
             BalconySmokers = null;

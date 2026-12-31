@@ -736,8 +736,7 @@ namespace BarPromenade
                 !directionalMovement && movementConstraintOwner == null && !RoadContactClearing &&
                 !ScriptedPushActive && !recoveringFromImpulse;
             if (!newGait && previousGait) ResetSteering();
-            steering = newGait && CameraRelativeWalking && !GameInput.StickOwnsMovement;
-            Vector3 inputHeading = steering ? ViewDirection(input) : Vector3.zero;
+            Vector3 inputHeading = ResolveWalkingInput(input);
             bool advancing = steering ? input.sqrMagnitude > .0001f : input.y > .01f;
             Vector3 snowDirection = steering ? inputHeading : transform.forward * input.y;
             if (directionalMovement)

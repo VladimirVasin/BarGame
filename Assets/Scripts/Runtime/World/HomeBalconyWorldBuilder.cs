@@ -61,6 +61,12 @@ namespace BarPromenade
             root.SetParent(parent, false);
             BuildFacadeContinuation(root, interior, plan);
             BuildDeck(root, plan);
+            // Fixed boxes at the far end of the slab, outside the folding leaves and smoking dock.
+            var storage = new GameObject("Balcony storage");
+            storage.transform.SetParent(root, false);
+            var boxes = storage.AddComponent<BoxCollider>();
+            boxes.center = new Vector3(5.755f, .217f, -3.007f);
+            boxes.size = new Vector3(1.12f, .434f, .463f);
             BuildGuards(root, plan, occlusionRegistry);
             BuildAshtray(root, plan);
             BuildWindow(root, plan);

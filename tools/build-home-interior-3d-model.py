@@ -301,6 +301,9 @@ class Build:
         mesh.from_pydata(geometry[0],[],geometry[1]);mesh.update(calc_edges=True)
         uv=mesh.uv_layers.new(name="UVMap")
         cell=charts.finish_for(name)
+        # Both pieces of the kitchen return project from the same wallpaper roll.
+        side_offset = (position[2] - (remodel.LOCKED[1]+remodel.LOCKED[3])*.5
+                       if name in ("Home Locked Room West Wall","Home Locked Room Front Left") else 0)
         if cell is not None:
             uv_mode="household" if cell>=16 else "furniture_metal" if cell in (charts.SINK,charts.HARDWARE) else "furniture"
             if cell==charts.BOTTLE: sheet="Enamel"
@@ -322,7 +325,7 @@ class Build:
                                       (p.x/size[0]+.5,p.z/size[1]+.5) if axis==1 else
                                       (p.x/size[0]+.5,p.y/size[2]+.5))
                 else:
-                    uv.data[loop].uv=((p.y,p.z) if axis==0 else (p.x,p.z) if axis==1 else (p.x,p.y))
+                    uv.data[loop].uv=((p.y+side_offset,p.z) if axis==0 else (p.x,p.z) if axis==1 else (p.x,p.y))
                     uv.data[loop].uv/=PITCH[sheet]
         key=("Furniture",cell) if cell is not None else sheet
         if key not in self.materials:
@@ -905,6 +908,12 @@ def validate(b):
     placements={}
     parts_by_name={part["name"]:part for part in b.parts}
     west_wall=parts_by_name["Home Locked Room West Wall"]
+    front_wall=parts_by_name["Home Locked Room Front Left"]
+    joint=front_wall["position"][2]+front_wall["bounds_max"][2]
+    if abs(west_wall["position"][2]+west_wall["bounds_min"][2]-joint)>1e-5:
+        errors.append("dining corner: west wall must abut the front without overlap or gap")
+    if abs(front_wall["position"][0]+front_wall["bounds_min"][0]-remodel.LOCKED_WALL_WEST)>1e-5:
+        errors.append("dining corner: front wallpaper must reach the kitchen edge")
     kitchen_right=parts_by_name["Home Kitchen Counter Right"]
     stove_side=remodel.preview_poses()["Home Kitchen Counter Right"][0]+kitchen_right["bounds_max"][0]
     wall_side=west_wall["position"][0]+west_wall["bounds_min"][0]
@@ -966,7 +975,9 @@ def validate(b):
                     errors.append(p["name"]+": coincident cumulative placement with "+previous["name"])
             placements.setdefault(key,[]).append(p)
     counts=[sum(p["role"]=="decor" and p["min_day"]<=d<=p["max_day"] for p in b.parts) for d in range(1,8)]
-    if not all(a<b for a,b in zip(counts,counts[1:])):errors.append("days do not increase distinctly")
+    states=[{p["name"] for p in b.parts if p["role"]=="decor" and p["min_day"]<=d<=p["max_day"]} for d in range(1,8)]
+    if not all(new-old for old,new in zip(states,states[1:])) or not all(old-new for old,new in zip(states[1:],states[2:])):
+        errors.append("each change after the first used dishes must retire and introduce dressing")
     if triangles>75000:errors.append("triangle cap exceeded")
     if errors:raise SystemExit("Home validation FAILED:\n"+"\n".join(errors))
     return {"part_count":len(b.parts),"triangle_count":triangles,"day_decor_counts":counts,

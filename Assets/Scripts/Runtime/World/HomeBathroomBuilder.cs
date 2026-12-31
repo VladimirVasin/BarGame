@@ -5,7 +5,8 @@ namespace BarPromenade
 {
     internal static class HomeBathroomBuilder
     {
-        private const float PartitionThickness = 0.18f;
+        internal const float PartitionThickness = 0.18f;
+        internal const float DoorHeight = 2.25f;
         private const float FurnitureMinimumVisibility = 0.23f;
         private const float SoftMinimumVisibility = 0.20f;
         private const float StructuralMinimumVisibility = 0.15f;
@@ -125,18 +126,17 @@ namespace BarPromenade
                     SurfaceProjection.BoxXY);
             }
 
-            const float doorHeight = 2.25f;
             HomeSurfacePrimitives.CreateBox(
                 "Home Bathroom Door Lintel",
                 room,
                 new Vector3(
                     doorway.center.x,
-                    doorHeight +
-                    (wallHeight - doorHeight) * 0.5f,
+                    DoorHeight +
+                    (wallHeight - DoorHeight) * 0.5f,
                     bathroom.yMin),
                 new Vector3(
                     doorway.width,
-                    wallHeight - doorHeight,
+                    wallHeight - DoorHeight,
                     PartitionThickness),
                 Partition,
                 HomeSurfaceKind.Wallpaper,

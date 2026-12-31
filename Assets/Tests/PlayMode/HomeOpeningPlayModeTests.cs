@@ -77,6 +77,90 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SleepingSofa_HoldsUntilStanding() =>
+            CheckSleepingSofa(HomeArrivalKind.DebugSleep);
+
+        [UnityTest]
+        public IEnumerator SleepingSofa_HoldsAfterClock() =>
+            CheckSleepingSofa(HomeArrivalKind.OpeningSleep);
+
+        private IEnumerator CheckSleepingSofa(HomeArrivalKind arrival)
+        {
+            GameInput.HandleApplicationFocus(true);
+            GameSessionState.PrepareHomeArrival(arrival);
+            yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior, LoadSceneMode.Single);
+            var home = Object.FindAnyObjectByType<HomeInteriorRoot>();
+            Assert.That(home.Arrival, Is.EqualTo(arrival));
+            Time.captureDeltaTime = 1f / 30f;
+            if (home.Opening != null)
+            {
+                home.Opening.Timeline.Advance(HomeOpeningTimeline.LockedClockSeconds);
+                yield return null;
+                Assert.That(home.Opening.Phase, Is.EqualTo(HomeOpeningPhase.AwaitingWake));
+            }
+            else
+            {
+                yield return WaitUntil(() => ReferenceEquals(home.Player.Interactor.ActiveInteractable, home.Bed),
+                    "Missing wake prompt");
+                Assert.That(home.Bed.PromptKey, Is.EqualTo(HomeBedInteraction.WakePromptKey));
+            }
+            yield return null;
+            Camera camera = home.CameraFollow.Camera;
+            var shot = new Pose(camera.transform.position, camera.transform.rotation);
+            float lens = camera.fieldOfView;
+            Assert.That(home.Layout.TryGetFurniture(HomeFurnitureKind.Bed, out var sofa), Is.True);
+            void InFrame(Vector3 world)
+            {
+                Vector3 viewport = camera.WorldToViewportPoint(world);
+                Assert.That(viewport.z, Is.Positive);
+                Assert.That(viewport.x, Is.InRange(.025f, .975f), world.ToString());
+                Assert.That(viewport.y, Is.InRange(.025f, .975f), world.ToString());
+            }
+            foreach (float x in new[] { sofa.Bounds.xMin, sofa.Bounds.xMax })
+            foreach (float z in new[] { sofa.Bounds.yMin, sofa.Bounds.yMax })
+            foreach (float y in new[] { 0f, sofa.Height })
+                InFrame(home.Room.TransformPoint(new Vector3(x, y, z)));
+            float ArmX(float z) => camera.WorldToViewportPoint(
+                home.Room.TransformPoint(new Vector3(sofa.Bounds.xMax, .72f, z))).x;
+            Assert.That(ArmX(sofa.Bounds.yMax) - ArmX(sofa.Bounds.yMin),
+                Is.GreaterThan(.74f * Mathf.Min(1f, (16f / 9f) / camera.aspect)), "Keep the sofa large.");
+            var head = ((Player3DCharacterPresentation)home.Player.Visual).Registry.Anchors.Head;
+            bool capture = System.Environment.GetEnvironmentVariable("BARGAME_CAPTURE_SLEEPING_SOFA") == "1";
+            if (capture) AreaCaptureFixture.CaptureCurrentCamera(camera, "SleepingSofa", arrival.ToString(), 960, 540);
+            bool exiting = false;
+            for (int frame = 0; frame < 480 && home.AnimatedInteraction.IsActive; frame++)
+            {
+                Assert.That(home.CameraFollow.FixedPoseActive, Is.True);
+                Assert.That(Vector3.Distance(shot.position, camera.transform.position), Is.LessThan(.001f));
+                Assert.That(Quaternion.Angle(shot.rotation, camera.transform.rotation), Is.LessThan(.05f));
+                Assert.That(camera.fieldOfView, Is.EqualTo(lens).Within(.001f));
+                InFrame(head.position);
+                exiting |= home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Exiting;
+                if (frame == 8)
+                {
+                    if (home.Opening != null) Assert.That(home.Opening.TryWake(), Is.True);
+                    else inputFixture.Press(keyboard.eKey, queueEventOnly: true);
+                }
+                if (frame == 9)
+                {
+                    if (home.Opening == null) inputFixture.Release(keyboard.eKey, queueEventOnly: true);
+                    else
+                    {
+                        Assert.That(home.Opening.Phase, Is.EqualTo(HomeOpeningPhase.AlarmRinging));
+                        // The alarm uses real time, independent of the captured animation step.
+                        home.Opening.Timeline.Advance(HomeOpeningTimeline.WakeAlarmSeconds);
+                    }
+                }
+                yield return null;
+            }
+            Assert.That(exiting, Is.True, $"Wake stalled at {home.Opening?.Phase}, {home.AnimatedInteraction.Phase}");
+            Assert.That(home.AnimatedInteraction.Phase, Is.EqualTo(PlayerAnimatedInteractionPhase.Idle));
+            yield return null;
+            Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
+            Assert.That(home.Player.Motor.InputEnabled, Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator NewGame_LoadingScreenCoversCompositionUntilDestinationReady()
         {
             yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
@@ -1080,8 +1164,8 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(300d));
                 Assert.That(home.Opening.TryWake(), Is.False);
                 Assert.That(home.Opening.TryStand(), Is.False);
-                Assert.That(Vector3.Distance(home.CameraFollow.FixedBasePosition,
-                    home.FixedCamera.ActiveShot.Position), Is.LessThan(.01f));
+                Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
+                Assert.That(home.CameraFollow.FollowFieldOfView, Is.EqualTo(62f));
                 AssertFreshStoryAppearance(home, hero);
                 AssertWorldPresentationEnabled(home.Player);
                 AssertNoTransformationCue(home);
@@ -1153,7 +1237,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(1));
             Assert.That(home.ApartmentDays.BalconyBarrier.IsSealed, Is.False);
             Assert.That(home.ApartmentDays.BalconyBarrier.DoorCollider.enabled, Is.False);
-            Assert.That(home.BalconyDoor.IsOpen, Is.True);
+            Assert.That(home.BalconyDoor.IsClosed, Is.True);
             Assert.That(home.BalconyDoor.Panels, Has.Length.EqualTo(4));
             foreach (BoxCollider panel in home.BalconyDoor.PanelColliders)
                 Assert.That(home.Room.InverseTransformPoint(panel.bounds.max).x,
@@ -1507,7 +1591,7 @@ namespace BarPromenade.Tests.PlayMode
                 home.AnimatedInteraction.Phase,
                 Is.EqualTo(
                     PlayerAnimatedInteractionPhase.Idle));
-            Assert.That(home.CameraFollow.FixedPoseActive, Is.True);
+            Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
             Assert.That(home.FixedCamera.ActiveShot.IsInHoldArea(home.Player.GameObject.transform.position), Is.True,
                 "Restoring the camera selects the gameplay shot for the current position.");
 

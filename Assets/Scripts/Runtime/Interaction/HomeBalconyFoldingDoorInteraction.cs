@@ -23,7 +23,9 @@ namespace BarPromenade
         private PlayerAnimatedInteractionPhase previousPhase;
         private Collider[] overlaps = new Collider[16];
         private float width, height, initialFraction, targetFraction, motionTime;
-        private bool owns, exitRequested;
+        private bool owns, exitRequested, contactOutside, completed, closing, gripPresented;
+        private bool retryClose;
+        private readonly Vector3[] passage = new Vector3[2];
 
         public Transform DoorRoot => transform;
         public Transform[] Panels { get; private set; }
@@ -44,7 +46,9 @@ namespace BarPromenade
         public string LastBlockReason { get; private set; } = string.Empty;
         public Vector3 GroundedInsideDock => Dock(false);
         public Vector3 GroundedOutsideDock => Dock(true);
-        public string PromptKey => OpenFraction >= .5f ? "interaction.close_village_door" : "interaction.open_village_door";
+        public string PromptKey => IsOutside ? "interaction.balcony.return" : "interaction.balcony.exit";
+        public bool ClosingAfterPassage => owns && closing;
+        internal bool HasDoorShot => owns && (closing || controller.Phase != PlayerAnimatedInteractionPhase.Positioning);
         private bool IsOutside => player.GameObject != null &&
             transform.InverseTransformPoint(player.GameObject.transform.position).x > 0f;
         public Vector3 InteractionPosition => (IsOutside ? OutsideHandle : InsideHandle) != null
@@ -64,7 +68,7 @@ namespace BarPromenade
                 throw new InvalidOperationException("The folding door requires its measured threshold and balcony boundary.");
             ValidateHandleMount(insideHandle, true);
             ValidateHandleMount(outsideHandle, false);
-            ApplyPose(1f);
+            ApplyPose(0f);
         }
 
         private void ValidateHandleMount(Transform handle, bool inside)
@@ -109,32 +113,61 @@ namespace BarPromenade
             controller.InteractionCompleted += OnCompleted;
         }
 
-        public bool CanInteract(PlayerInteractor interactor) => isActiveAndEnabled && !IsSealed && !owns &&
+        public bool CanInteract(PlayerInteractor interactor) => isActiveAndEnabled && !IsSealed && !owns && IsClosed && !retryClose &&
             Panels != null && controller != null && controller.isActiveAndEnabled &&
             controller.Phase == PlayerAnimatedInteractionPhase.Idle && interactor != null && interactor == player.Interactor &&
-            interactor.InputEnabled && !GameTimeScaleRuntime.IsPaused && !SceneTransitionService.IsTransitioning &&
+            interactor.InputEnabled && InApproachLane() && !GameTimeScaleRuntime.IsPaused && !SceneTransitionService.IsTransitioning &&
             !CounterMenuInput.IsBlockedByOtherUi();
+
+        private bool InApproachLane()
+        {
+            Vector3 point = transform.InverseTransformPoint(player.GameObject.transform.position);
+            return Mathf.Abs(point.x) < 1.78f && point.z > -.21f && point.z < width + .24f;
+        }
 
         public void Interact(PlayerInteractor interactor) { if (CanInteract(interactor)) Begin(); }
 
         public bool Begin()
         {
             if (!CanInteract(player.Interactor)) { LastBlockReason = "Interaction is not eligible."; return false; }
-            bool outside = IsOutside;
+            owns = true;
+            player.Interactor.SetInteractionFilter(this, _ => false);
+            return StartContact(IsOutside, false);
+        }
+
+        private bool StartContact(bool outside, bool close)
+        {
+            contactOutside = outside;
+            closing = close;
             Vector3 dock = Dock(outside);
-            float destination = OpenFraction >= .5f ? 0f : 1f;
-            if (SweepBlocked(OpenFraction, destination, dock - player.GameObject.transform.position)) return false;
+            float destination = close ? 0f : 1f;
+            if (SweepBlocked(OpenFraction, destination, dock - player.GameObject.transform.position))
+            {
+                Finish();
+                return false;
+            }
             Vector3 contact = (outside ? OutsideHandle : InsideHandle).position;
-            Vector3 facing = contact - dock; facing.y = 0f;
-            if (facing.sqrMagnitude < .0001f) return false;
-            // Put the reaching right shoulder nearer the handle, as for the shared hinged action.
+            Vector3 facing = contact - dock;
+            facing.y = 0f;
             facing = Quaternion.AngleAxis(-64f, Vector3.up) * facing.normalized;
             Plan = PlayerDoorActionPlan.CreateStationary(contact, dock, facing);
-            initialFraction = OpenFraction; targetFraction = destination; motionTime = 0f;
-            owns = true; exitRequested = false;
+            initialFraction = OpenFraction;
+            targetFraction = destination;
+            motionTime = 0f;
+            exitRequested = completed = gripPresented = false;
+            if (close)
+            {
+                // Stay between the folded stack and the latch jamb until the entire
+                // capsule is beyond the sill. The motor walks and turns to the second pull.
+                Vector3 lane = threshold.transform.TransformPoint(threshold.center) + room.forward * .12f;
+                lane.y = dock.y;
+                passage[0] = lane + room.right * Vector3.Dot(player.GameObject.transform.position - lane, room.right);
+                passage[1] = lane + room.right * Vector3.Dot(dock - lane, room.right);
+            }
             try
             {
-                bool accepted = controller.BeginPositioned(Definition, Plan.EntryPose, Plan.ActionHipPosition, Plan.ExitPose, .35f);
+                bool accepted = controller.BeginPositioned(Definition, Plan.EntryPose, Plan.ActionHipPosition,
+                    Plan.ExitPose, .35f, passage, close ? passage.Length : 0, .055f);
                 if (!accepted) { LastBlockReason = "Shared controller rejected the authored approach."; Finish(); }
                 return accepted;
             }
@@ -165,8 +198,7 @@ namespace BarPromenade
 
         internal bool TrySeal()
         {
-            if (Panels == null) return false;
-            Cancel();
+            if (Panels == null || owns) return false;
             if (SweepBlocked(OpenFraction, 0f, Vector3.zero)) return false;
             ApplyPose(0f); IsSealed = true;
             return true;
@@ -175,7 +207,7 @@ namespace BarPromenade
         internal void RestoreOrdinary()
         {
             Cancel(); IsSealed = false;
-            if (!SweepBlocked(OpenFraction, 1f, Vector3.zero)) ApplyPose(1f);
+            CloseWhenClear();
         }
 
         private void ApplyPose(float fraction)
@@ -199,10 +231,16 @@ namespace BarPromenade
 
         private void Update()
         {
-            if (!owns) return;
+            if (!owns)
+            {
+                if (retryClose && !GameTimeScaleRuntime.IsPaused) CloseWhenClear();
+                return;
+            }
             if (controller == null || !controller.isActiveAndEnabled || SceneTransitionService.IsTransitioning)
             { Cancel(); return; }
             if (GameTimeScaleRuntime.IsPaused || exitRequested || controller.Phase != PlayerAnimatedInteractionPhase.Looping) return;
+            // Present a stationary, full grip for a rendered frame before moving the leaf.
+            if (!gripPresented) return;
             float step = Mathf.Max(0f, Time.deltaTime);
             motionTime += step;
             float next = Mathf.Lerp(initialFraction, targetFraction, Smooth(motionTime / MoveSeconds));
@@ -226,7 +264,8 @@ namespace BarPromenade
             else if (controller.Phase == PlayerAnimatedInteractionPhase.Looping) ContactWeight = 1f - Smooth(motionTime / .35f);
             if (ContactWeight <= 0f) return;
             VillageWorkroomHandContacts.RefreshPresentation(player, controller);
-            hands.Apply((IsOutside ? OutsideHandle : InsideHandle).position, null, ContactWeight);
+            hands.Apply((contactOutside ? OutsideHandle : InsideHandle).position, null, ContactWeight);
+            if (controller.Phase == PlayerAnimatedInteractionPhase.Looping) gripPresented = true;
         }
 
         private bool SweepBlocked(float from, float to, Vector3 actorOffset)
@@ -312,8 +351,7 @@ namespace BarPromenade
         public bool Cancel()
         {
             if (!owns) return false;
-            // Keep a blocked leaf in its last safe pose; never roll it through a body.
-            if (!SweepBlocked(OpenFraction, initialFraction, Vector3.zero)) ApplyPose(initialFraction);
+
             Finish(); controller?.CancelActiveInteraction(); return true;
         }
 
@@ -321,15 +359,36 @@ namespace BarPromenade
         {
             if (owns && phase == PlayerAnimatedInteractionPhase.Idle)
             {
-                if (!exitRequested) LastBlockReason = "Shared " + previousPhase +
+                if (completed && !closing)
+                {
+                    // The first action has already restored its input state. Take it
+                    // back synchronously before the next gameplay input sample.
+                    StartContact(!contactOutside, true);
+                    return;
+                }
+                if (!completed) LastBlockReason = "Shared " + previousPhase +
                     " cancelled before door completion at " + player.GameObject.transform.position +
                     "; authored dock=" + Plan.EntryRootPosition + ".";
                 Finish();
             }
             previousPhase = phase;
         }
-        private void OnCompleted() { if (owns) Finish(); }
-        private void Finish() { owns = false; ContactWeight = 0f; }
+        private void OnCompleted() { if (owns && exitRequested) completed = true; }
+
+        private void CloseWhenClear()
+        {
+            // A cancelled crossing must never close a panel through the capsule.
+            retryClose = OpenFraction > 0f && SweepBlocked(OpenFraction, 0f, Vector3.zero);
+            if (!retryClose && OpenFraction > 0f) ApplyPose(0f);
+        }
+
+        private void Finish()
+        {
+            owns = false;
+            ContactWeight = 0f;
+            if (player.Interactor) player.Interactor.SetInteractionFilter(this, null);
+            CloseWhenClear();
+        }
         private void Unsubscribe()
         {
             if (controller == null) return;

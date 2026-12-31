@@ -17,11 +17,11 @@ namespace BarPromenade
         }
 
         internal static void EnterInterior(PlayerRuntime player, Vector3 position, Camera camera,
-            IntoxicationStatusController status, IntoxicationHudView hud)
+            IntoxicationStatusController status, IntoxicationHudView hud, bool apartmentOrbit = false)
         {
             PlacePlayer(player, position, Quaternion.identity);
             PlayerCameraFollow follow = camera.GetComponent<PlayerCameraFollow>();
-            follow.Initialize(camera, player.GameObject.transform, true);
+            follow.Initialize(camera, player.GameObject.transform, true, apartmentOrbit);
             status.Initialize(player, follow, hud);
         }
 

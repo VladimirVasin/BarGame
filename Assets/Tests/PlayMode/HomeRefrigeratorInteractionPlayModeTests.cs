@@ -90,12 +90,9 @@ namespace BarPromenade.Tests.PlayMode
                     HomeRefrigeratorInteraction.OpenPromptKey));
             Assert.That(home.InteractionPrompt.IsClickable, Is.True);
 
-            Vector3 gameplayCameraPosition =
-                home.CameraFollow.FixedBasePosition;
-            Quaternion gameplayCameraRotation =
-                home.CameraFollow.FixedBaseRotation;
-            float gameplayFieldOfView =
-                home.CameraFollow.FixedBaseFieldOfView;
+            Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
+            home.CameraFollow.SetCinematicMotionEnabled(false);
+            home.CameraFollow.Snap();
             Camera camera = Camera.main;
             SkinnedMeshRenderer[] initialCameraRigs = camera.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             Vector3 renderedCameraPosition =
@@ -229,19 +226,12 @@ namespace BarPromenade.Tests.PlayMode
             AssertPlayerVisualState(true);
             Assert.That(BarMinigameModalLock.IsAnyLocked, Is.False);
             Assert.That(closedEventSawRestoredState, Is.True);
-            Assert.That(
-                Vector3.Distance(
-                    home.CameraFollow.FixedBasePosition,
-                    gameplayCameraPosition),
-                Is.LessThan(0.001f));
-            Assert.That(
-                Quaternion.Angle(
-                    home.CameraFollow.FixedBaseRotation,
-                    gameplayCameraRotation),
-                Is.LessThan(0.01f));
-            Assert.That(
-                home.CameraFollow.FixedBaseFieldOfView,
-                Is.EqualTo(gameplayFieldOfView).Within(0.001f));
+            Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
+            yield return new WaitForSeconds(.35f);
+            Pose orbit = home.CameraFollow.ResolveReleasePose();
+            Assert.That(Vector3.Distance(camera.transform.position, orbit.position), Is.LessThan(.03f));
+            Assert.That(Quaternion.Angle(camera.transform.rotation, orbit.rotation), Is.LessThan(.1f));
+            Assert.That(camera.fieldOfView, Is.EqualTo(62f).Within(.01f));
         }
 
         [UnityTest]

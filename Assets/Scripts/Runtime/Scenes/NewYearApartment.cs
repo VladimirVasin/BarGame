@@ -61,23 +61,7 @@ namespace BarPromenade
             "ScreenWall" => (Finish.RoomWallpaper, new Color(.49f, .457f, .369f), null),
             "Side" => (Finish.RoomWallpaper, new Color(.446f, .432f, .324f), "Home Left Wall"),
             "WindowWall" => (Finish.Wallpaper, new Color(.46f, .45f, .337f), "Home Right Wall"),
-            "Leak" => (Finish.Concrete, new Color(.143f, .13f, .084f), null),
-            "Plaster" => (Finish.Concrete, new Color(.276f, .247f, .202f), null),
-            "Oak" => (Finish.DarkWood, new Color(.246f, .161f, .111f), null),
-            "Veneer" => (Finish.RoomWood, new Color(.384f, .236f, .149f), null),
-            "Shadow" => (Finish.DarkWood, new Color(.104f, .09f, .076f), null),
-            "Seat" => (Finish.Upholstery, new Color(.39f, .238f, .197f), "Home Sofa Sunken Cushion"),
-            "Velour" => (Finish.RoomUpholstery, new Color(.345f, .184f, .165f), null),
-            "Braid" => (Finish.RoomUpholstery, new Color(.24f, .124f, .083f), null),
-            "Linen" => (Finish.BedLinen, new Color(.341f, .334f, .256f), null),
-            "Paper" => (Finish.CeilingPlaster, new Color(.584f, .527f, .411f), null),
-            "Brass" => (Finish.PaintedMetal, new Color(.431f, .311f, .19f), null),
-            "Iron" => (Finish.PaintedMetal, new Color(.437f, .421f, .349f), null),
-            "Oxide" => (Finish.PaintedMetal, new Color(.224f, .173f, .117f), null),
-            "Bin" => (Finish.Enamel, new Color(.11f, .123f, .114f), null),
-            "Green" => (Finish.Enamel, new Color(.091f, .263f, .178f), null),
-            "Amber" => (Finish.Enamel, new Color(.269f, .154f, .074f), null),
-            _ => throw new InvalidOperationException("Unknown apartment finish " + key)
+            _ => HomeViewingCorner.Finish(key)
         };
 
         internal void Dispose()

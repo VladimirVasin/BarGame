@@ -29,7 +29,13 @@ namespace BarPromenade
         Shower = 6,
         Sink = 7,
         CameraCornerJunk = 8,
-        Wardrobe = 9
+        Wardrobe = 9,
+        Television = 10,
+        Armchair = 11,
+        SideTable = 12,
+        Radiator = 13,
+        HallRack = 14,
+        WasteBin = 15
     }
 
     public readonly struct HomeInteriorZone

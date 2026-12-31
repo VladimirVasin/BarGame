@@ -8,8 +8,8 @@ using UnityEngine.TestTools;
 namespace BarPromenade.Tests.PlayMode
 {
     /// <summary>
-    /// The geometric mirror in the live apartment: off and plugged in the
-    /// main room, on behind the bathroom shot with the twin at the hero's
+    /// The geometric mirror in the live apartment: visible through the door
+    /// and behind the bathroom shot with the twin at the hero's
     /// reflection wearing his pose and his face, the reflection keeping
     /// its head while a first-person view takes the real one off, and
     /// everything back once the shot changes.
@@ -51,7 +51,79 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Mirror_ShowsOnlyBehindTheBathroomShotAndReflectsTheHero()
+        public IEnumerator Mirror_PassingDoorShowsHeroAndDropsEntranceAtCut()
+        {
+            yield return LoadHome();
+            var mirror = home.BathroomMirror;
+            var follow = home.CameraFollow;
+            Camera camera = follow.Camera;
+            bool capture = System.Environment.GetEnvironmentVariable("BARGAME_CAPTURE_MIRROR_PASSAGE") == "1";
+            follow.SetCinematicMotionEnabled(false);
+            void Place(float x, float z, float yaw)
+            {
+                home.Player.Motor.Teleport(new Vector3(x, PlayerFactory.GroundedRootOffset, z));
+                home.Player.GameObject.transform.rotation = Quaternion.identity;
+                home.FixedCamera.ReapplyActiveShot();
+                follow.RotateYaw(yaw - follow.WalkingYaw);
+                follow.RotatePitch(-follow.CurrentOrbitPitch);
+                follow.Snap();
+            }
+
+            Place(.4f, -.6f, 0f);
+            yield return AtPresentation(() => Assert.That(mirror.IsActive, Is.False));
+            Place(1.87f, -.6f, 0f);
+            yield return AtPresentation(() =>
+            {
+                Assert.That(follow.FixedPoseActive, Is.False);
+                Assert.That(mirror.ReflectingApartment && mirror.IsActive, Is.True);
+                Assert.That(mirror.Opening.Plate.enabled, Is.False);
+                Assert.That(mirror.Content.Find("Home Bathroom Mirror Beyond Door").GetComponent<Renderer>().enabled, Is.False);
+                if (capture) AreaCaptureFixture.CaptureCurrentCamera(camera, "MirrorPassage", "outside", 1440, 810);
+                var hero = (Player3DCharacterPresentation)home.Player.Visual;
+                Vector3 reflected = HomeBathroomMirrorPlane.Reflect(hero.Registry.Anchors.Head.position);
+                Assert.That(Vector3.Distance(mirror.Twin.Anchors.Head.position, reflected), Is.LessThan(.004f));
+                // Compare only the pane. A correctly posed twin hidden behind
+                // the old doorway plug must still fail the test.
+                Color32[] drawn = Render(camera, out int width, out int height);
+                Color32[] empty;
+                mirror.TwinRoot.gameObject.SetActive(false);
+                try { empty = Render(camera, out _, out _); }
+                finally { mirror.TwinRoot.gameObject.SetActive(true); }
+                Rect pane = HomeBathroomMirrorPlane.OpeningXY;
+                Vector3 Screen(float x, float y) => camera.WorldToViewportPoint(
+                    new Vector3(x, y, HomeBathroomMirrorPlane.PlaneZ));
+                Vector3 min = Screen(pane.xMin, pane.yMin);
+                Vector3 max = Screen(pane.xMax, pane.yMax);
+                int changed = 0;
+                for (int y = Mathf.CeilToInt(min.y*height); y < max.y*height; y++)
+                for (int x = Mathf.CeilToInt(min.x*width); x < max.x*width; x++)
+                {
+                    int i = y*width+x;
+                    if (ColorDifference(drawn[i], empty[i]) > 6) changed++;
+                }
+                Assert.That(changed, Is.GreaterThan(8), "The hero must be visible through the glass from outside.");
+            });
+            Place(2.05f, -.15f, 180f);
+            yield return AtPresentation(() => Assert.That(mirror.IsActive, Is.False));
+            Place(2.05f, .35f, 0f);
+            yield return AtPresentation(() => Assert.That(mirror.ReflectingApartment, Is.True));
+            Place(2.05f, 1.20f, 0f);
+            yield return AtPresentation(() =>
+            {
+                Assert.That(follow.FixedPoseActive && mirror.IsActive, Is.True);
+                Assert.That(mirror.ReflectingApartment, Is.False);
+                Assert.That(mirror.Content.Find("Home Bathroom Mirror Beyond Door").GetComponent<Renderer>().enabled, Is.True);
+                if (capture) AreaCaptureFixture.CaptureCurrentCamera(camera, "MirrorPassage", "inside", 960, 540);
+            });
+            Place(1.98f, -.24f, 0f);
+            yield return AtPresentation(() => Assert.That(mirror.ReflectingApartment, Is.True));
+            mirror.enabled = false;
+            Assert.That(mirror.ReflectingApartment || mirror.IsActive, Is.False);
+            Assert.That(mirror.Opening.Plate.enabled, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator Mirror_BathroomShotAndFirstPersonReflectTheHero()
         {
             yield return LoadHome();
             HomeBathroomMirrorWorld mirror = home.BathroomMirror;
@@ -112,7 +184,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return null;
             yield return null;
             Assert.That(home.FixedCamera.ActiveShotKind, Is.Not.EqualTo(HomeCameraShotKind.Bathroom), "He wakes in the main room.");
-            Assert.That(mirror.IsActive, Is.False, "No mirrored room outside the bathroom shot.");
+            Assert.That(mirror.IsActive, Is.False, "The entrance spawn cannot see through the bathroom doorway.");
             Assert.That(mirror.Content.gameObject.activeInHierarchy, Is.False);
             Assert.That(mirror.Opening.Plate.enabled, Is.True, "The plate plugs the hole.");
 
@@ -250,7 +322,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return WaitUntil(() => home.FixedCamera.ActiveShotKind != HomeCameraShotKind.Bathroom, "The main room shot never came back.");
             yield return null;
             yield return null;
-            Assert.That(mirror.IsActive, Is.False, "The mirrored room switches off with the shot.");
+            Assert.That(mirror.IsActive, Is.False, "The apartment wall hides the mirror.");
             Assert.That(mirror.Content.gameObject.activeInHierarchy, Is.False);
             Assert.That(mirror.Opening.Plate.enabled, Is.True, "The plate plugs the hole again.");
         }

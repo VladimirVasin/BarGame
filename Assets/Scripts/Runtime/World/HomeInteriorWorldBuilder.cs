@@ -765,6 +765,25 @@ namespace BarPromenade
                 bounds.center.y);
             switch (furniture.Kind)
             {
+                case HomeFurnitureKind.Television:
+                case HomeFurnitureKind.Armchair:
+                case HomeFurnitureKind.SideTable:
+                case HomeFurnitureKind.HallRack:
+                case HomeFurnitureKind.WasteBin:
+                case HomeFurnitureKind.Radiator:
+                    // The passive model shares meshes by finish. Collision stays per item.
+                    var solid = new GameObject(furniture.Id);
+                    solid.transform.SetParent(room, false);
+                    var body = solid.AddComponent<BoxCollider>();
+                    body.center = furniture.Center;
+                    body.size = new Vector3(bounds.width, furniture.Height, bounds.height);
+                    if (furniture.Kind == HomeFurnitureKind.Television)
+                    {
+                        var receiver = solid.AddComponent<BoxCollider>();
+                        receiver.center = new Vector3(bounds.center.x - .035f, .9535f, -3.462f);
+                        receiver.size = new Vector3(.806f, .707f, .548f);
+                    }
+                    break;
                 case HomeFurnitureKind.Bed:
                     BuildBed(
                         room,

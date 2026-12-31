@@ -73,8 +73,7 @@ namespace BarPromenade
         internal float StairSpeedScale => speedMultiplier * ownedMoveScale;
         private PlayerTurnModel turnModel;
         private PlayerTrajectoryPredictor trajectory;
-        private Vector3 heldBasis;
-        private bool heldFixed, steering, newGait;
+        private bool steering, newGait;
         private float guideSpeed, guideYaw;
         internal PlayerTrajectoryPredictor Prediction => trajectory;
         internal float GaitYawRate => interactionPoseMoveActive ? guideYaw : turnModel.Velocity;
@@ -87,7 +86,6 @@ namespace BarPromenade
         {
             movementCamera = view;
             if (presentation is Player3DCharacterPresentation body) body.BindStreetMotion(this);
-            heldFixed = false;
         }
 
         private void ResetSteering()
@@ -96,31 +94,26 @@ namespace BarPromenade
             stairTread=null;
             turnModel=default;
             trajectory=default;
-            heldFixed=steering=newGait=false;
+            steering=newGait=false;
             heldTurn=guideSpeed=guideYaw=0f;
         }
 
-        private Vector3 ViewDirection(Vector2 keys)
+        private Vector3 ResolveWalkingInput(Vector2 keys)
         {
-            if (keys.sqrMagnitude<.0001f)
+            // Every fixed view uses the hero's axes, including keys held across a cut.
+            bool followView = newGait && CameraRelativeWalking &&
+                !movementCamera.FixedPoseActive && !GameInput.StickOwnsMovement;
+            if (steering != followView)
             {
-                heldFixed=false;
-                return Vector3.zero;
+                // Camera error and tank yaw are different commands. Carry walking
+                // momentum across the cut, but don't keep turning toward the old view.
+                steering = followView;
+                turnModel = default;
+                heldTurn = 0f;
             }
-            var view=movementCamera.Camera.transform;
-            if (!movementCamera.FixedPoseActive)
-            {
-                heldFixed=false;
-                return Quaternion.AngleAxis(movementCamera.WalkingYaw, Vector3.up) *
-                    Vector3.ClampMagnitude(new Vector3(keys.x, 0f, keys.y), 1f);
-            }
-            // An uninterrupted press crosses a fixed camera cut in world space.
-            if (!heldFixed)
-            {
-                heldBasis=PlayerDirectionalInput.ToWorldPlanar(Vector2.up,view,transform);
-                heldFixed=true;
-            }
-            return Vector3.ClampMagnitude(heldBasis*keys.y+Vector3.Cross(Vector3.up,heldBasis)*keys.x,1f);
+            if (!steering || keys.sqrMagnitude < .0001f) return Vector3.zero;
+            return Quaternion.AngleAxis(movementCamera.WalkingYaw, Vector3.up) *
+                Vector3.ClampMagnitude(new Vector3(keys.x, 0f, keys.y), 1f);
         }
 
         private Vector3 FreeMovement(Vector2 keys, Vector3 inputHeading, bool sprint,

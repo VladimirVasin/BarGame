@@ -1,0 +1,3842 @@
+{
+  "name": "Household",
+  "bounds_min": [
+    -6.8805,
+    0.0,
+    -3.882
+  ],
+  "bounds_max": [
+    7.086,
+    2.856,
+    3.878
+  ],
+  "anchors": [
+    {
+      "name": "D11Bath_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D11Bed_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D11Bed_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D11Entry_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D11Entry_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D11Entry_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D11Kitchen_Glaze",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D11Kitchen_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D11Room_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D11Room_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D11Room_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Bath_Curtain",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Bath_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Bath_Oxide",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Bath_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Corner_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Corner_Curtain",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Corner_Glass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Corner_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Corner_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Corner_Leaf",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Corner_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Corner_Moss",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Corner_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Corner_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Corner_Terra",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Room_Braid",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Room_Kilim",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Room_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Room_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Table_Braid",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Table_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Table_Oilcloth",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Balcony_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Balcony_Glass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Balcony_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Bath_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Bath_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Entry_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Kitchen_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Kitchen_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Kitchen_Moss",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Kitchen_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Kitchen_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Kitchen_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Table_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Table_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D13Table_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D14Balcony_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D14Bath_Tin",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D14Entry_Bin",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D14Fridge_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D14Fridge_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D14Table_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D14Table_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D14Table_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D14Table_Veneer",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D15Bath_Green",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D15Fridge_Terra",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D15Kitchen_Green",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D15Kitchen_Terra",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D16Corner_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D16Fridge_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Balcony_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Balcony_Kilim",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Balcony_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Balcony_Terra",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Bath_Glaze",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Bath_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Entry_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Entry_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Entry_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Entry_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Entry_Moss",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Entry_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Entry_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Entry_Veneer",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Kitchen_Amber",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Kitchen_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Kitchen_Green",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Kitchen_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Kitchen_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Kitchen_Oxide",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Kitchen_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Room_Braid",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Room_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Room_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Room_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Room_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Room_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Room_Veneer",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D22Bath_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D22Bed_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D22Bed_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D22Entry_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D22Entry_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D22Entry_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D22Entry_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D22Kitchen_Glaze",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D22Kitchen_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D22Room_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D22Room_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D22Room_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Bath_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Bath_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Bath_Oxide",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Bath_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Corner_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Corner_Curtain",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Corner_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Corner_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Corner_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Corner_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Entry_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Kitchen_Glaze",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Kitchen_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Room_Braid",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Room_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Room_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Room_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Room_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D33Table_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Bath_Curtain",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Bed_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Bed_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Corner_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Corner_Moss",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Corner_Terra",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Entry_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Entry_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Entry_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Kitchen_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Room_Kilim",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Room_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Table_Braid",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D34Table_Oilcloth",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D35Corner_Glass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D35Corner_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D37Table_Oxide",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Balcony_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Balcony_Glass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Balcony_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Bath_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Bath_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Bath_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Bath_Oxide",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Bath_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Bath_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Corner_Curtain",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Corner_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Corner_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Corner_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Entry_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Kitchen_Glaze",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Kitchen_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Kitchen_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Kitchen_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Kitchen_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Room_Amber",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Room_Braid",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Room_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Room_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Room_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Room_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Table_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D44Table_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D45Corner_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D45Corner_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D45Corner_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D45Kitchen_Bin",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D45Kitchen_Moss",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D45Table_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D45Table_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D46Kitchen_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D46Kitchen_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D47Entry_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D47Entry_Oxide",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Balcony_Bin",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Balcony_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Balcony_Glass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Balcony_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Balcony_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Bath_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Bath_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Bath_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Bath_Oxide",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Bath_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Bath_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Corner_Curtain",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Corner_Glaze",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Corner_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Corner_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Corner_Moss",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Corner_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Corner_Terra",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Entry_Bin",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Entry_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Fridge_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Kitchen_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Kitchen_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Kitchen_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Kitchen_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Room_Amber",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Room_Braid",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Room_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Room_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Room_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Room_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Table_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Table_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Table_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Table_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D55Table_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D56Corner_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D56Corner_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D56Table_Braid",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D56Table_Oilcloth",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Bath_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Bath_Tin",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Corner_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Entry_Kilim",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Entry_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Entry_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Entry_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Kitchen_Glaze",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Kitchen_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Room_Kilim",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Room_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Room_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D57Table_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Balcony_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Balcony_Glass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Balcony_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Balcony_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Bath_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Bath_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Bath_Oxide",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Bath_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Corner_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Corner_Curtain",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Corner_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Corner_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Corner_Terra",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Entry_Bin",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Entry_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Fridge_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Kitchen_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Kitchen_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Kitchen_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Room_Amber",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Room_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Room_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Room_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Room_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D66Table_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Balcony_Bin",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Bath_Green",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Bath_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Bath_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Corner_Glass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Corner_Glaze",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Corner_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Corner_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Corner_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Corner_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Fridge_Terra",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Kitchen_Bin",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Kitchen_Green",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Kitchen_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Kitchen_Moss",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Kitchen_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Kitchen_Terra",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Room_Braid",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Table_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Balcony_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Balcony_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Bath_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Bath_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Bath_Oxide",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Bath_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Corner_Brass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Corner_Curtain",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Corner_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Corner_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Corner_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Corner_Oak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Corner_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Corner_Terra",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Entry_Bin",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Entry_Leak",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Fridge_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Fridge_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Kitchen_Graphite",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Kitchen_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Kitchen_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Kitchen_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Kitchen_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Room_Amber",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Room_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Room_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Room_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Room_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Table_Braid",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Table_Ochre",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D77Table_Oilcloth",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "triangles": 80100,
+  "geometry_signature": "c7ebe9fe892215cce4ea76a6a5c322e58a78e1c1a1ef9a1a2653726f33d808e5",
+  "calendar": [
+    {
+      "day": 1,
+      "batches": 91,
+      "triangles": 18900
+    },
+    {
+      "day": 2,
+      "batches": 92,
+      "triangles": 19060
+    },
+    {
+      "day": 3,
+      "batches": 94,
+      "triangles": 19596
+    },
+    {
+      "day": 4,
+      "batches": 98,
+      "triangles": 21004
+    },
+    {
+      "day": 5,
+      "batches": 101,
+      "triangles": 21696
+    },
+    {
+      "day": 6,
+      "batches": 96,
+      "triangles": 23188
+    },
+    {
+      "day": 7,
+      "batches": 94,
+      "triangles": 23972
+    }
+  ],
+  "tracks": {
+    "Book0": [
+      [
+        1,
+        3,
+        "Room"
+      ],
+      [
+        4,
+        5,
+        "Room"
+      ],
+      [
+        6,
+        7,
+        "Room"
+      ]
+    ],
+    "Book1": [
+      [
+        1,
+        3,
+        "Room"
+      ],
+      [
+        4,
+        5,
+        "Room"
+      ],
+      [
+        6,
+        7,
+        "Room"
+      ]
+    ],
+    "Book2": [
+      [
+        1,
+        3,
+        "Room"
+      ],
+      [
+        4,
+        5,
+        "Room"
+      ],
+      [
+        6,
+        7,
+        "Room"
+      ]
+    ],
+    "Book3": [
+      [
+        1,
+        3,
+        "Room"
+      ],
+      [
+        4,
+        5,
+        "Room"
+      ],
+      [
+        6,
+        7,
+        "Room"
+      ]
+    ],
+    "Book4": [
+      [
+        1,
+        3,
+        "Room"
+      ],
+      [
+        4,
+        5,
+        "Room"
+      ],
+      [
+        6,
+        7,
+        "Room"
+      ]
+    ],
+    "Book5": [
+      [
+        1,
+        3,
+        "Room"
+      ],
+      [
+        4,
+        5,
+        "Room"
+      ],
+      [
+        6,
+        7,
+        "Room"
+      ]
+    ],
+    "Book6": [
+      [
+        1,
+        3,
+        "Room"
+      ],
+      [
+        4,
+        5,
+        "Room"
+      ],
+      [
+        6,
+        7,
+        "Room"
+      ]
+    ],
+    "Coverlet": [
+      [
+        1,
+        1,
+        "Bed"
+      ],
+      [
+        2,
+        2,
+        "Bed"
+      ],
+      [
+        3,
+        4,
+        "Bed"
+      ]
+    ],
+    "RightSlipper": [
+      [
+        1,
+        1,
+        "Room"
+      ],
+      [
+        2,
+        3,
+        "Room"
+      ],
+      [
+        4,
+        4,
+        "Room"
+      ],
+      [
+        5,
+        6,
+        "Room"
+      ]
+    ],
+    "LeftSlipper": [
+      [
+        1,
+        2,
+        "Room"
+      ],
+      [
+        3,
+        5,
+        "Room"
+      ],
+      [
+        6,
+        7,
+        "Room"
+      ]
+    ],
+    "Runner": [
+      [
+        1,
+        2,
+        "Room"
+      ],
+      [
+        3,
+        4,
+        "Room"
+      ],
+      [
+        5,
+        7,
+        "Room"
+      ]
+    ],
+    "BedsideJournal0": [
+      [
+        1,
+        4,
+        "Room"
+      ],
+      [
+        5,
+        7,
+        "Room"
+      ]
+    ],
+    "BedsideJournal1": [
+      [
+        1,
+        3,
+        "Room"
+      ],
+      [
+        4,
+        7,
+        "Room"
+      ]
+    ],
+    "BedsideJournal2": [
+      [
+        1,
+        2,
+        "Room"
+      ],
+      [
+        3,
+        7,
+        "Room"
+      ]
+    ],
+    "BedsideDebris0": [
+      [
+        4,
+        7,
+        "Room"
+      ]
+    ],
+    "BedsideDebris1": [
+      [
+        4,
+        7,
+        "Room"
+      ]
+    ],
+    "BedsideDebris2": [
+      [
+        5,
+        7,
+        "Room"
+      ]
+    ],
+    "BedsideDebris3": [
+      [
+        5,
+        7,
+        "Room"
+      ]
+    ],
+    "BedsideDebris4": [
+      [
+        6,
+        7,
+        "Room"
+      ]
+    ],
+    "BedsideDebris5": [
+      [
+        6,
+        7,
+        "Room"
+      ]
+    ],
+    "BedsideDebris6": [
+      [
+        7,
+        7,
+        "Room"
+      ]
+    ],
+    "BedsideDebris7": [
+      [
+        7,
+        7,
+        "Room"
+      ]
+    ],
+    "RunnerStains": [
+      [
+        5,
+        7,
+        "Room"
+      ]
+    ],
+    "Papers": [
+      [
+        6,
+        7,
+        "Room"
+      ]
+    ],
+    "Drapes": [
+      [
+        1,
+        2,
+        "Corner"
+      ],
+      [
+        3,
+        3,
+        "Corner"
+      ],
+      [
+        4,
+        5,
+        "Corner"
+      ],
+      [
+        6,
+        6,
+        "Corner"
+      ],
+      [
+        7,
+        7,
+        "Corner"
+      ]
+    ],
+    "CurtainRod": [
+      [
+        1,
+        6,
+        "Corner"
+      ],
+      [
+        7,
+        7,
+        "Corner"
+      ]
+    ],
+    "Geranium": [
+      [
+        1,
+        2,
+        "Corner"
+      ],
+      [
+        3,
+        4,
+        "Corner"
+      ],
+      [
+        5,
+        5,
+        "Corner"
+      ],
+      [
+        6,
+        7,
+        "Corner"
+      ]
+    ],
+    "Soil": [
+      [
+        7,
+        7,
+        "Corner"
+      ]
+    ],
+    "Remote": [
+      [
+        1,
+        2,
+        "Corner"
+      ],
+      [
+        3,
+        4,
+        "Corner"
+      ],
+      [
+        5,
+        6,
+        "Corner"
+      ],
+      [
+        7,
+        7,
+        "Corner"
+      ]
+    ],
+    "Doily": [
+      [
+        1,
+        4,
+        "Corner"
+      ],
+      [
+        5,
+        6,
+        "Corner"
+      ],
+      [
+        7,
+        7,
+        "Corner"
+      ]
+    ],
+    "VHS0": [
+      [
+        1,
+        2,
+        "Corner"
+      ],
+      [
+        3,
+        7,
+        "Corner"
+      ]
+    ],
+    "VHS1": [
+      [
+        1,
+        3,
+        "Corner"
+      ],
+      [
+        4,
+        7,
+        "Corner"
+      ]
+    ],
+    "VHS2": [
+      [
+        1,
+        4,
+        "Corner"
+      ],
+      [
+        5,
+        7,
+        "Corner"
+      ]
+    ],
+    "TeaGlass": [
+      [
+        1,
+        2,
+        "Corner"
+      ],
+      [
+        3,
+        5,
+        "Corner"
+      ],
+      [
+        6,
+        7,
+        "Corner"
+      ]
+    ],
+    "ChairThrow": [
+      [
+        1,
+        3,
+        "Corner"
+      ],
+      [
+        4,
+        7,
+        "Corner"
+      ]
+    ],
+    "Coat": [
+      [
+        3,
+        5,
+        "Corner"
+      ],
+      [
+        6,
+        7,
+        "Corner"
+      ]
+    ],
+    "AshScars": [
+      [
+        4,
+        7,
+        "Corner"
+      ]
+    ],
+    "CushionBurn": [
+      [
+        6,
+        7,
+        "Corner"
+      ]
+    ],
+    "Spice0": [
+      [
+        1,
+        3,
+        "Kitchen"
+      ]
+    ],
+    "Spice1": [
+      [
+        1,
+        4,
+        "Kitchen"
+      ]
+    ],
+    "Spice2": [
+      [
+        1,
+        5,
+        "Kitchen"
+      ]
+    ],
+    "Spice3": [
+      [
+        1,
+        6,
+        "Kitchen"
+      ]
+    ],
+    "PotLid": [
+      [
+        1,
+        3,
+        "Kitchen"
+      ],
+      [
+        4,
+        6,
+        "Kitchen"
+      ],
+      [
+        7,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "Stew": [
+      [
+        4,
+        5,
+        "Kitchen"
+      ]
+    ],
+    "Crust": [
+      [
+        6,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "Magnet0": [
+      [
+        1,
+        7,
+        "Fridge"
+      ]
+    ],
+    "Magnet1": [
+      [
+        1,
+        7,
+        "Fridge"
+      ]
+    ],
+    "Magnet2": [
+      [
+        1,
+        4,
+        "Fridge"
+      ],
+      [
+        5,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "Magnet3": [
+      [
+        1,
+        5,
+        "Fridge"
+      ],
+      [
+        6,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "Magnet4": [
+      [
+        1,
+        6,
+        "Fridge"
+      ],
+      [
+        7,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "BlueMug": [
+      [
+        1,
+        1,
+        "Kitchen"
+      ],
+      [
+        2,
+        2,
+        "Kitchen"
+      ],
+      [
+        3,
+        4,
+        "Kitchen"
+      ],
+      [
+        5,
+        5,
+        "Corner"
+      ],
+      [
+        6,
+        7,
+        "Corner"
+      ]
+    ],
+    "Sponge": [
+      [
+        1,
+        3,
+        "Kitchen"
+      ],
+      [
+        4,
+        5,
+        "Kitchen"
+      ],
+      [
+        6,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "SinkCloth": [
+      [
+        3,
+        4,
+        "Kitchen"
+      ],
+      [
+        5,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "DishSoap": [
+      [
+        1,
+        5,
+        "Kitchen"
+      ],
+      [
+        6,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "WashingUp0": [
+      [
+        3,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "WashingUp1": [
+      [
+        4,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "WashingUp2": [
+      [
+        5,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "Bin": [
+      [
+        1,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "BinLid": [
+      [
+        1,
+        3,
+        "Kitchen"
+      ],
+      [
+        4,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "Waste": [
+      [
+        4,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "Wrapper": [
+      [
+        5,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "Overflow": [
+      [
+        6,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "Oilcloth": [
+      [
+        1,
+        2,
+        "Table"
+      ],
+      [
+        3,
+        4,
+        "Table"
+      ],
+      [
+        5,
+        6,
+        "Table"
+      ],
+      [
+        7,
+        7,
+        "Table"
+      ]
+    ],
+    "Breadbox": [
+      [
+        1,
+        4,
+        "Table"
+      ]
+    ],
+    "CuttingBoard": [
+      [
+        1,
+        3,
+        "Table"
+      ],
+      [
+        4,
+        5,
+        "Table"
+      ]
+    ],
+    "Condiment0": [
+      [
+        1,
+        4,
+        "Table"
+      ]
+    ],
+    "Condiment1": [
+      [
+        1,
+        5,
+        "Table"
+      ]
+    ],
+    "TeaMark": [
+      [
+        3,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb0": [
+      [
+        3,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb1": [
+      [
+        4,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb2": [
+      [
+        5,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb3": [
+      [
+        6,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb4": [
+      [
+        7,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb5": [
+      [
+        3,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb6": [
+      [
+        4,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb7": [
+      [
+        5,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb8": [
+      [
+        6,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb9": [
+      [
+        7,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb10": [
+      [
+        3,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb11": [
+      [
+        4,
+        7,
+        "Table"
+      ]
+    ],
+    "Crumb12": [
+      [
+        5,
+        7,
+        "Table"
+      ]
+    ],
+    "Supper": [
+      [
+        5,
+        7,
+        "Table"
+      ]
+    ],
+    "FloorPlate0": [
+      [
+        6,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "FloorPlate1": [
+      [
+        7,
+        7,
+        "Kitchen"
+      ]
+    ],
+    "Outerwear0": [
+      [
+        1,
+        7,
+        "Entry"
+      ]
+    ],
+    "Outerwear1": [
+      [
+        1,
+        2,
+        "Entry"
+      ]
+    ],
+    "Boot0": [
+      [
+        1,
+        1,
+        "Entry"
+      ],
+      [
+        2,
+        4,
+        "Entry"
+      ],
+      [
+        5,
+        7,
+        "Entry"
+      ]
+    ],
+    "Boot1": [
+      [
+        1,
+        2,
+        "Entry"
+      ],
+      [
+        3,
+        4,
+        "Entry"
+      ],
+      [
+        5,
+        7,
+        "Entry"
+      ]
+    ],
+    "Polish": [
+      [
+        1,
+        4,
+        "Entry"
+      ]
+    ],
+    "ShoppingBag": [
+      [
+        1,
+        3,
+        "Entry"
+      ],
+      [
+        4,
+        7,
+        "Entry"
+      ]
+    ],
+    "HallWaste0": [
+      [
+        5,
+        7,
+        "Entry"
+      ]
+    ],
+    "HallWaste1": [
+      [
+        6,
+        7,
+        "Entry"
+      ]
+    ],
+    "HallWaste2": [
+      [
+        7,
+        7,
+        "Entry"
+      ]
+    ],
+    "Tread0": [
+      [
+        2,
+        7,
+        "Entry"
+      ]
+    ],
+    "Tread1": [
+      [
+        3,
+        7,
+        "Entry"
+      ]
+    ],
+    "Tread2": [
+      [
+        4,
+        7,
+        "Entry"
+      ]
+    ],
+    "Tread3": [
+      [
+        5,
+        7,
+        "Entry"
+      ]
+    ],
+    "Tread4": [
+      [
+        6,
+        7,
+        "Entry"
+      ]
+    ],
+    "Tread5": [
+      [
+        7,
+        7,
+        "Entry"
+      ]
+    ],
+    "LooseEdge": [
+      [
+        5,
+        7,
+        "Entry"
+      ]
+    ],
+    "SwitchGrime": [
+      [
+        4,
+        7,
+        "Entry"
+      ]
+    ],
+    "Shampoo0": [
+      [
+        1,
+        3,
+        "Bath"
+      ],
+      [
+        4,
+        7,
+        "Bath"
+      ]
+    ],
+    "Shampoo1": [
+      [
+        1,
+        4,
+        "Bath"
+      ],
+      [
+        5,
+        7,
+        "Bath"
+      ]
+    ],
+    "Shampoo2": [
+      [
+        1,
+        5,
+        "Bath"
+      ],
+      [
+        6,
+        7,
+        "Bath"
+      ]
+    ],
+    "Shampoo3": [
+      [
+        1,
+        6,
+        "Bath"
+      ],
+      [
+        7,
+        7,
+        "Bath"
+      ]
+    ],
+    "Soap": [
+      [
+        1,
+        1,
+        "Bath"
+      ],
+      [
+        2,
+        2,
+        "Bath"
+      ],
+      [
+        3,
+        3,
+        "Bath"
+      ],
+      [
+        4,
+        4,
+        "Bath"
+      ],
+      [
+        5,
+        5,
+        "Bath"
+      ],
+      [
+        6,
+        6,
+        "Bath"
+      ]
+    ],
+    "Toothpaste": [
+      [
+        1,
+        4,
+        "Bath"
+      ],
+      [
+        5,
+        7,
+        "Bath"
+      ]
+    ],
+    "PasteCap": [
+      [
+        1,
+        2,
+        "Bath"
+      ],
+      [
+        3,
+        5,
+        "Bath"
+      ]
+    ],
+    "HandTowel": [
+      [
+        1,
+        2,
+        "Bath"
+      ],
+      [
+        3,
+        4,
+        "Bath"
+      ]
+    ],
+    "BathMat": [
+      [
+        1,
+        3,
+        "Bath"
+      ],
+      [
+        4,
+        5,
+        "Bath"
+      ],
+      [
+        6,
+        7,
+        "Bath"
+      ]
+    ],
+    "DampLaundry": [
+      [
+        5,
+        7,
+        "Bath"
+      ]
+    ],
+    "Scale0": [
+      [
+        3,
+        7,
+        "Bath"
+      ]
+    ],
+    "Scale1": [
+      [
+        4,
+        7,
+        "Bath"
+      ]
+    ],
+    "Scale2": [
+      [
+        5,
+        7,
+        "Bath"
+      ]
+    ],
+    "Scale3": [
+      [
+        6,
+        7,
+        "Bath"
+      ]
+    ],
+    "Scale4": [
+      [
+        7,
+        7,
+        "Bath"
+      ]
+    ],
+    "Scale5": [
+      [
+        3,
+        7,
+        "Bath"
+      ]
+    ],
+    "Scale6": [
+      [
+        4,
+        7,
+        "Bath"
+      ]
+    ],
+    "Scale7": [
+      [
+        5,
+        7,
+        "Bath"
+      ]
+    ],
+    "Preserves0": [
+      [
+        1,
+        3,
+        "Balcony"
+      ]
+    ],
+    "Preserves1": [
+      [
+        1,
+        4,
+        "Balcony"
+      ]
+    ],
+    "Preserves2": [
+      [
+        1,
+        5,
+        "Balcony"
+      ]
+    ],
+    "Preserves3": [
+      [
+        1,
+        6,
+        "Balcony"
+      ]
+    ],
+    "Peg0": [
+      [
+        1,
+        7,
+        "Balcony"
+      ]
+    ],
+    "Peg1": [
+      [
+        1,
+        6,
+        "Balcony"
+      ]
+    ],
+    "Peg2": [
+      [
+        1,
+        5,
+        "Balcony"
+      ]
+    ],
+    "Peg3": [
+      [
+        1,
+        4,
+        "Balcony"
+      ]
+    ],
+    "Peg4": [
+      [
+        1,
+        7,
+        "Balcony"
+      ]
+    ],
+    "Peg5": [
+      [
+        1,
+        6,
+        "Balcony"
+      ]
+    ],
+    "Peg6": [
+      [
+        1,
+        5,
+        "Balcony"
+      ]
+    ],
+    "Refuse0": [
+      [
+        5,
+        7,
+        "Balcony"
+      ]
+    ],
+    "Refuse1": [
+      [
+        6,
+        7,
+        "Balcony"
+      ]
+    ],
+    "Paper": [
+      [
+        6,
+        7,
+        "Balcony"
+      ]
+    ]
+  }
+}

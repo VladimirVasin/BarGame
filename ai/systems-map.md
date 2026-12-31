@@ -172,7 +172,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Road, park and ground navigation | Masks follow physical bounds; exclusions retain corner overlap, safe eastern street margins stay open. | `RoadWalkableArea`, `CityGroundTraversalPlan{,ner}`, `CityRoadGroundBoundaryPlanner` | Current |
 | Player motor | Inertial tank gait, sprint launch, pace stops, foot contacts. Aim, snow and air. | `PlayerMotor`, `PlayerPoseMatcher`, `PlayerBodyDynamics` | Current |
 | Third-person chase camera | Orbit/RMB;.5m right/1.9m back/aim1.4;physical body follows;collision/dolly/fixed-modal. | `PlayerCameraFollow`, `IntoxicationDollyZoomModel` | Current |
-| Home camera | Five fixed views, bounded pan, threshold holds and action returns. | `HomeCameraPlan`, `HomeFixedCameraController`, `FixedCameraFocus` | Current |
+| Home camera | Shoulder orbit. Tank in all views. Sofa through wake. | `HomeCameraPlan`, `HomeFixedCameraController`, `FixedCameraFocus` | Current |
 | Home player visibility | Grouped occluder dither and fixed-shot rules keep the hero visible without changing collision. | `HomeOcclusion{Registry,Resolver}`, `HomePlayerOcclusionController` | Current |
 | Modular 3D hero presentation | Face, seven forms, cold/fatigue, rain hunch, stair pace/feet, plants, pockets, idle gaze/gestures, mirror/FP/portrait. | `Player3D*`, `StrideSupport`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
 | Hero wardrobe | Fitting pose, briefs, jeans+belt, shower lease, session/checkpoint. | `PlayerWardrobe`, `HomeWardrobeInteraction` | Current |
@@ -190,7 +190,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Ferryman coin | One authored coin supplies the toss and contained glovebox pile; shared material, no pickups. | `LastRouteCoinAsset`, `LastRouteGloveboxCoins` | Current |
 | The last route | Shared Ferryman sculpt, felt hat and coat, ride stages, blackouts, arrivals, drunkenness refusal. | `DefaultNpcPopulation`, `LastRouteFerrymanFactory`, `LastRouteRideController`, `LastRouteFerrymanRideRules` | Current |
 | Home sofa sleep | Support→face→7. Wake shows palms and boots, then seated breath→E stand. | `HomeBedInteraction`, `HomeSleep{Controller,AudioCue}` | Current |
-| Home balcony | Pack/light/draw and ash flick; mouse look; E folding door, final7 waits if outside. | `HomeBalconySmoking*`, `HomeBalconyWorldBuilder`, `HomeBalcony{FoldingDoorInteraction,CorruptionBarrier}` | Current |
+| Home balcony | Smoke, mouse look. E opens, crosses, shuts. Final lock waits inside. | `HomeBalconySmoking*`, `HomeBalconyWorldBuilder`, `HomeBalcony{FoldingDoorInteraction,CorruptionBarrier}` | Current |
 | Shared refrigerator | Hand-free Home/warehouse;entry/chest aim;atomic Take/Back. Gap: `Use` hidden/unimplemented. | `HomeRefrigerator*`, `RefrigeratorInteractionContext`, `WorldItemInspectionPresenter` | Partial |
 | Player shadows | Real mesh shadows and an analytic contact patch follow hero/contextual visibility ownership. | `Player3DCharacterPresentation`, `Player3DRagdollController` | Current |
 | Interaction/UI | Prompts/input; nearest family;locker Take > open > close > distance; look/debug local. | `PlayerInteractor`, `IPrioritizedInteractable`, `InteractionPromptView` | Current |
@@ -213,8 +213,8 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Hero drunk muttering | A seeded stage-dependent clock drives short authored mutters, slurring and an owned speech bubble. | `HeroMutterModel`, `HeroMutterLines` | Current |
 | Hero nausea bouts | Motion and sips pace bouts. Walking gauge, relief and soiling. | `HeroNauseaClock`, `HeroNauseaGaugeModel`, `AlcoholMotion` | Current |
 | Bar interior and exterior | Fitted counter, taps, booths. Worn WC, shared door, exclusive access and broken mirror. | `BarInteriorLayout*`, `BarWashroom*`, `InteriorHingedDoorInteraction` | Current |
-| Player home interior | 12×8×2.9m; fitted sofa, sink, fridge and balcony; locked room/shared sit. | `HomeInteriorModelLibrary`, `HomeDiningSeatPlan` | Current |
-| Apartment calendar appearance | Days 1–7 at entry. Sleep forces 7. F9 applies immediately. | `HomeApartmentDressing`, `HomeApartmentDay{Rules,Controller}` | Current |
+| Player home interior | 12×8×2.9m. Sofa, TV, armchair, kitchen, locked room, balcony. | `HomeInteriorModelLibrary`, `HomeDiningSeatPlan`, `HomeViewingCorner` | Current |
+| Apartment calendar appearance | Dressing/light 1–7 at entry. Sleep 7, F9 live. | `HomeApartmentDressing`, `HomeApartmentDay{Rules,Controller}` | Current |
 | Player-home stairwell | Three puzzles/pickup shots/equip;crowbar wakes crowd after return.Safe room3/retry. | `StairwellLabyrinth*`, `StairwellPickup*`, `StairwellEncounter*` | Current |
 | City facade presentation | Ground contact blanks prototype bays. Clipped Home boxes use legacy 4×4. | `CityGroundSurfaceSystem`, `CityBuildingWindowSlotAppearance` | Current |
 | City windows | Fixed/timed panes, wall wash, local shadow cache. | `CityWindow{Appearance,Lighting,ShadowCache}`, `CityBuildingWindowSlotAppearance` | Current |
@@ -232,7 +232,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Toilet water presentation | Two-sided water, camera optics, world-bus absorption and entry/underwater sounds; UI bypasses the scoped mix. | `HomeToiletUnderwater{Effect,Pass}`, `HomeToiletWater{Resources,AudioResources}` | Current |
 | Toilet flush return | One-second whirlpool and smooth return share two forward camera turns; water/audio restore on exit. | `HomeToiletFlushVortex`, `HomeToilet{BowelEffect,UnderwaterEffect}` | Current |
 | First-person toilet | Small option aims ballistic urine for `6 s` plus `2 s` shaking; wet marks persist across Home loads. | `HomeToilet{Interaction,FirstPersonView,AnatomyDynamics}`, `HomeUrine{Effect,Residue}` | Current |
-| Home bathroom mirror | Geometric room/hero behind opening; packaged shared glass retains player transparency. | `HomeBathroomMirrorWorld`, `HomeBathroomMirror{OpeningBuilder,Resources}`, `HomeMirror{SubtreeClone,Plane}` | Current |
+| Home bathroom mirror | Twin through doorway and in bath. Entrance meshes only from outside. | `HomeBathroomMirrorWorld`, `HomeBathroomMirror{OpeningBuilder,Resources}`, `HomeMirror{SubtreeClone,Plane}` | Current |
 | Home bathroom scenes | The shower hero exits fully offscreen before redressing; cleanup restores rig and input. | `HomeBathroomSceneInteraction`, `HomeShower{Interaction,CameraPath}`, `HomeTeethBrushingInteraction` | Current |
 | Interactive shower washing | Mouse look/centre aim; held LMB follows skin aim without release. E soap/Q exit; any region fills gauge. | `HomeShower{WashingInteraction,SoapPose,WashingProgress}` | Current |
 | Shower water presentation | Visible jets follow the tilted nozzle; residual drops and ripples share a tray landing point, with local sound. | `HomeShower{Interaction,TrayWater}`, `HomeSoundscape` | Current |
@@ -265,7 +265,7 @@ map/travel -> AreaLoading -> destination Single (20%) -> staged composition (80%
   -> locomotion/balance/ragdoll/rise/contextual actions/inventory portrait
 interaction -> SceneTransitionService -> DoorTransition -> destination
   -> Bar: seated service; Supermarket: repeatable stock/shared receipt
-  -> Stairwell: cat; Home: sleep/balcony/fridge/fixed views/exterior slice
+  -> Stairwell: cat; Home: sleep/balcony/fridge/orbit/exterior slice
 results -> GameSessionState -> survive scene loads, not process exit
 boundaries -> rotating NDJSON diagnostics; scene -> scoped audio
 URP -> effects/SMAA -> City upscale -> crisp UI

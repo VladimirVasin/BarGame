@@ -232,7 +232,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(home.Sleep, Is.Not.Null);
             Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(1));
             Assert.That(home.ApartmentDays.BalconyBarrier.IsSealed, Is.False);
-            AssertBalconyCrossing(false);
+            AssertClosedBalcony();
             Assert.That(GameSessionState.HeroCorruptionLevel, Is.EqualTo(1));
             GameObject initialHero = home.Player.GameObject;
             GameSessionState.UpdateFatigue(67);
@@ -711,7 +711,7 @@ namespace BarPromenade.Tests.PlayMode
             AreaCaptureFixture.CompleteHomeBedScene();
             Assert.That(home.ApartmentDays.BalconyBarrier.IsSealed, Is.True);
             Assert.That(home.ApartmentDays.BalconyBarrier.DoorCollider.enabled, Is.True);
-            AssertBalconyCrossing(true);
+            AssertClosedBalcony();
             CaptureBalconyBarrier();
             int replacedHomeSurfaces = 0;
             var uniqueDamageCharts = new HashSet<Vector4>();
@@ -757,9 +757,9 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(home.ApartmentDays.BalconyBarrier.IsSealed, Is.False);
             Assert.That(home.ApartmentDays.BalconyBarrier.DoorCollider.enabled, Is.False);
             Assert.That(home.BalconyDoor.IsSealed, Is.False);
-            Assert.That(home.BalconyDoor.IsOpen, Is.True);
+            Assert.That(home.BalconyDoor.IsClosed, Is.True);
             Assert.That(home.BalconyDoor.Panels, Has.Length.EqualTo(4));
-            AssertBalconyCrossing(false);
+            AssertClosedBalcony();
             AssertBalconySealWaitsForSafeReturn();
             foreach (var entry in originalHomeSurfaces)
             {
@@ -1814,13 +1814,19 @@ namespace BarPromenade.Tests.PlayMode
 
         private void AssertSleepGameplayCamera()
         {
+            if (!home.Sleep.IsActive)
+            {
+                Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
+                Assert.That(home.CameraFollow.FollowFieldOfView, Is.EqualTo(62f));
+                return;
+            }
             HomeCameraShot shot = home.FixedCamera.ActiveShot;
             Assert.That(Vector3.Distance(home.CameraFollow.FixedBasePosition, shot.Position),
                 Is.LessThan(.001f));
             Assert.That(Quaternion.Angle(home.CameraFollow.FixedBaseRotation, shot.Rotation),
                 Is.LessThan(.01f));
             Assert.That(home.CameraFollow.FixedBaseFieldOfView,
-                Is.EqualTo(home.FixedCamera.ZoomFieldOfView).Within(.001f));
+                Is.EqualTo(shot.FieldOfView).Within(.001f));
         }
 
         private static void AssertWakeFraming(params Transform[] anchors)
@@ -1867,7 +1873,7 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
-        private void AssertBalconyCrossing(bool blocked)
+        private void AssertClosedBalcony()
         {
             Transform actor = home.Player.GameObject.transform;
             Vector3 saved = actor.position;
@@ -1879,10 +1885,7 @@ namespace BarPromenade.Tests.PlayMode
                 Physics.SyncTransforms();
                 actor.GetComponent<CharacterController>().Move(home.Room.TransformDirection(Vector3.right * 1.4f));
                 float localX = home.Room.InverseTransformPoint(actor.position).x;
-                if (blocked)
-                    Assert.That(localX, Is.LessThan(4.85f), "The real hero capsule must stop at the sealed balcony leaf.");
-                else
-                    Assert.That(localX, Is.GreaterThan(5.3f), "The ordinary open balcony route must remain traversable.");
+                Assert.That(localX, Is.LessThan(4.85f), "The closed door stops the real hero capsule.");
             }
             finally
             {

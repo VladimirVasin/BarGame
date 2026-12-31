@@ -307,11 +307,23 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
                      min_day=day,max_day=last,geometry=geometry,tint=tint,
                      group=group,collider=collider)
 
-    # One ordinary opaque story door; its room has no authored contents.
-    add("Home Locked Room West Wall",(-2.62-LOCKED_WALL_WEST,ROOM_HEIGHT,3.06),
-        ((LOCKED_WALL_WEST-2.62)*.5,ROOM_HEIGHT*.5,2.35),"RoomWallpaper",collider=True)
-    for suffix,x,width in (("Left",(LOCKED_WALL_WEST+.155)*.5,.155-LOCKED_WALL_WEST),("Right",1.3325,.255)):
-        add("Home Locked Room Front "+suffix,(width,ROOM_HEIGHT,.18),(x,ROOM_HEIGHT*.5,.91),"RoomWallpaper",collider=True)
+    # The front owns the whole dining-side face. The return starts behind it.
+    # Chamfer the exposed ends only, leaving both meeting edges flush.
+    def wall_run(name, x0, x1, z0, z1, front):
+        x,z=(x1-x0)*.5,(z1-z0)*.5
+        cut=.012
+        profile=[(-x+cut,-z),(x-cut,-z),(x,-z+cut),(x,z),(-x,z),(-x,-z+cut)]
+        if not front:
+            profile=[(-u,-v) for u,v in profile]
+        mesh=furniture.ring_shell([[(u,v,h) for u,v in profile]
+                                   for h in (-ROOM_HEIGHT*.5,ROOM_HEIGHT*.5)])
+        add("Home Locked Room "+name,(2*x,ROOM_HEIGHT,2*z),
+            ((x0+x1)*.5,ROOM_HEIGHT*.5,(z0+z1)*.5),"RoomWallpaper",geometry=mesh,collider=True)
+
+    joint=LOCKED[1]+.18
+    wall_run("West Wall",LOCKED_WALL_WEST,-2.62,joint,LOCKED[3],False)
+    wall_run("Front Left",LOCKED_WALL_WEST,.155,LOCKED[1],joint,True)
+    add("Home Locked Room Front Right",(.255,ROOM_HEIGHT,.18),(1.3325,ROOM_HEIGHT*.5,.91),"RoomWallpaper",collider=True)
     add("Home Locked Room Lintel",(1.05,ROOM_HEIGHT-2.20,.18),(.68,(ROOM_HEIGHT+2.20)*.5,.91),"RoomWallpaper",collider=True)
     add("Home Locked Room Door",(1.05,2.20,.08),(.68,1.10,.855),"RoomWood",collider=True)
     # Thin routed trim and skirt carry the room's scale without creating clutter.
@@ -431,7 +443,7 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
         width,height=((.104,.32),(.096,.285),(.108,.35),(.102,.305))[slot%4]
         size=(width,height,width)
         pos=(x,.83+height/2,z)
-        return add(name,size,pos,"Plain",day=day,geometry=cylinder(size,((.68,-.5),(.90,-.49),(1,-.44),(.985,-.28),(.985,.10),(.94,.19),(.70,.26),(.35,.31),(.30,.34),(.30,.44),(.40,.45),(.40,.49),(.33,.50),(.23,.50),(.23,.44))),tint=(.16,.22,.135,1),group="home.furniture.table",rotation=(0,(slot*43)%120,0))
+        return add(name,size,pos,"Plain",day=day,last=min(7,day+2),geometry=cylinder(size,((.68,-.5),(.90,-.49),(1,-.44),(.985,-.28),(.985,.10),(.94,.19),(.70,.26),(.35,.31),(.30,.34),(.30,.44),(.40,.45),(.40,.49),(.33,.50),(.23,.50),(.23,.44))),tint=(.16,.22,.135,1),group="home.furniture.table",rotation=(0,(slot*43)%120,0))
     def stain(name,pos,day,size,group="shell",overlay=False):
         p=add(name,size,pos,"Plain",day=day,geometry=irregular_patch(size,sum(map(ord,name))%41),tint=(.16,.13,.095,1),group=group)
         if overlay:p["surface_overlay"]=True
@@ -444,9 +456,9 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
     # ashtray at the rear left and the breakfast plates at the rear right free.
     bottle_positions=(
         (-2.73,-.16), (-2.89,-.22), (-2.20,.03), (-2.62,-.24), (-2.30,-.08),
-        (-2.95,-.04), (-3.20,.01), (-2.14,-.14), (-2.81,-.02), (-2.08,.40),
+        (-2.91,-.04), (-3.20,.01), (-2.14,-.14), (-2.81,-.02), (-2.03,.29),
         (-3.18,-.22), (-2.01,-.06), (-2.42,-.17), (-2.59,.03), (-2.88,.48),
-        (-3.06,-.31), (-2.16,.52), (-2.76,.44), (-2.05,.22), (-2.58,.48),
+        (-3.06,-.31), (-1.99,.55), (-2.76,.44), (-2.05,.22), (-2.58,.48),
         (-2.69,.17))
     plate_count=0
     for day in range(2,8):
@@ -463,11 +475,11 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
             add(f"Day{day} Kitchen Plate {i}",size,center,"Enamel",day=day,
                 geometry=furniture.household_plate(size),group="home.furniture.kitchen.left")
             plate_count+=1
-        for i in range(day*2):
+        for i in range(day+1):
             angle=day*1.3+i*2.399
-            add(f"Day{day} Ashtray End {i}",(.013,.013,.064),(-3.03+math.cos(angle)*.07,.89+(day-2)*.006,.34+math.sin(angle)*.07),"Plain",day=day,geometry=cylinder((.013,.013,.064)),rotation=(0,math.degrees(angle),0),group="home.furniture.table",tint=(.42,.35,.24,1))
+            add(f"Day{day} Ashtray End {i}",(.013,.013,.064),(-3.03+math.cos(angle)*.07,.887+min(day-2,2)*.006,.34+math.sin(angle)*.07),"Plain",day=day,last=min(7,day+2),geometry=cylinder((.013,.013,.064)),rotation=(0,math.degrees(angle),0),group="home.furniture.table",tint=(.42,.35,.24,1))
         if day>=3:
-            rag(f"Day{day} Sofa Foot Linen",(-4.57,.62+(day-3)*.025,.12),day,(.40,.075,.46),"home.bed.surface-clutter",rotation=day*13)
+            rag(f"Day{day} Sofa Foot Linen",(-4.57,.602 if day<5 or day==7 else .702,.12),day,(.40,.075,.46),"home.bed.surface-clutter",rotation=day*13,last=day)
         if day>=4:
             stain(f"Day{day} Table Spill",(-2.41,.836+(day-4)*.002,.25),day,(.35,.004,.31),"home.furniture.table")
             stain(f"Day{day} Kitchen Spill",(-5.44,1.033+(day-4)*.001,2.86),day,(.30,.004,.25),"home.furniture.kitchen.left")
@@ -477,8 +489,8 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
             size=(.46+(day-5)*.09,.004,.51)
             add(f"Day{day} Bathroom Floor Soil",size,(3.17,.029+(day-5)*.001,2.03),"Plain",day=day,geometry=irregular_patch(size,sum(map(ord,f"Day{day} Bathroom Floor Soil"))%41),tint=(.14,.17,.13,1))
     rag("Day5 Sofa Abandoned Duvet",(-5.30,.655,-.38),5,(1.82,.18,1.32),"home.bed.surface-clutter",last=6,rotation=-5)
-    rag("Day7 Sofa Crumpled Duvet",(-5.41,.70,-.38),7,(2.05,.28,1.40),"home.bed.surface-clutter")
-    rag("Day6 Sofa Dirty Sheet",(-5.04,.76,-.54),6,(1.02,.17,.82),"home.bed.surface-clutter",rotation=17)
+    rag("Day7 Sofa Crumpled Duvet",(-4.676,.716,-.842),7,(.54,.31,.685),"home.bed.surface-clutter")
+    rag("Day6 Sofa Dirty Sheet",(-5.04,.76,-.54),6,(1.02,.17,.82),"home.bed.surface-clutter",rotation=17,last=6)
     for i,(day,pos,size) in enumerate(((4,(-.42,.003,-1.35),(.76,.004,.62)),(5,(1.12,.004,-.28),(1.18,.004,.58)),(6,(.18,.005,-2.75),(1.18,.004,.43)),(6,(2.38,.005,-1.90),(.54,.004,.90)),(7,(.31,.006,-1.28),(1.43,.004,1.12)),(7,(1.67,.006,-.86),(.82,.004,1.37)))):
         stain(f"Day{day} Floor Tracked Grime {i}",pos,day,size,overlay=True)
     for i,(x,z) in enumerate(((.63,-1.49),(1.53,-.16),(.41,-2.47),(2.24,-2.59),(-.36,-.57),(1.42,-1.92),(2.35,-.65),(.95,-3.22))):

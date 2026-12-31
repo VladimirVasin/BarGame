@@ -13,10 +13,8 @@ namespace BarPromenade
     /// bone writer has run. No render texture, no second camera, no
     /// stencil — the lens simply looks through a hole at a reflected room.
     ///
-    /// The copy lives only while the pinned bathroom shot is active: the
-    /// bathroom scenes start from it and never leave its hold rectangle,
-    /// and no other shot can see the plate. Elsewhere the copy is off and
-    /// the original plate plugs the hole.
+    /// The shoulder camera can see the glass through the doorway. Only that
+    /// view needs the apartment beyond the reflected bathroom door.
     /// </summary>
     // Copy the completed body pose and scarf contact geometry (410).
     [DefaultExecutionOrder(420)]
@@ -65,6 +63,12 @@ namespace BarPromenade
         private Transform space;
         private HomeMirrorHeroTwin twin;
         private HomeApartmentDressing dressing;
+        private readonly Plane[] frustum = new Plane[6];
+        private Rect visiblePane;
+        private readonly List<(MeshRenderer source, Mesh mesh)> entrance = new();
+        private MaterialPropertyBlock entranceBlock;
+        private MeshRenderer beyondDoor;
+        internal bool ReflectingApartment { get; private set; }
 
         public bool IsInitialized { get; private set; }
         public bool IsActive { get; private set; }
@@ -102,6 +106,7 @@ namespace BarPromenade
 
             BuildStaticClones();
             BuildPatches();
+            CollectEntrance();
             twin = HomeMirrorHeroTwin.TryCreate(home, space);
             IsInitialized = true;
             ApplyActive(false);
@@ -152,12 +157,83 @@ namespace BarPromenade
             return clone.Root;
         }
 
-        /// <summary>The rule, pure: the copy shows only behind the pinned bathroom shot.</summary>
-        public static bool ShouldBeActive(HomeFixedCameraController fixedCamera)
+        private bool SeesMirrorFromApartment()
         {
-            return fixedCamera != null &&
-                   fixedCamera.IsInitialized &&
-                   fixedCamera.ActiveShotKind == HomeCameraShotKind.Bathroom;
+            PlayerCameraFollow follow = home.CameraFollow;
+            if (!follow || !follow.ApartmentOrbit || follow.FixedPoseActive ||
+                home.FixedCamera.ActiveShotKind != HomeCameraShotKind.MainRoom) return false;
+            Camera view = follow.Camera;
+            if (!view || !view.isActiveAndEnabled) return false;
+            Vector3 eye = home.Room.InverseTransformPoint(view.transform.position);
+            if (!HomeBathroomMirrorPlane.TrySeeThroughDoor(eye, home.Layout, out visiblePane)) return false;
+            Vector3 center = home.Room.TransformPoint(new Vector3(visiblePane.center.x, visiblePane.center.y,
+                HomeBathroomMirrorPlane.PlaneZ));
+            GeometryUtility.CalculateFrustumPlanes(view, frustum);
+            return GeometryUtility.TestPlanesAABB(frustum,
+                new Bounds(center, new Vector3(visiblePane.width, visiblePane.height, .04f)));
+        }
+
+        // Only the south end of the room lies behind the reflected doorway.
+        // Cache references while Home is built. Never instantiate a second
+        // entrance, door controller, prop simulation, or collider.
+        private void CollectEntrance()
+        {
+            entranceBlock = new MaterialPropertyBlock();
+            var sources = new List<MeshRenderer>();
+            foreach (Transform child in home.Room)
+            {
+                string name = child.name;
+                if (!(name.StartsWith("Home Entry ", StringComparison.Ordinal) ||
+                      name == "Home Entrance Door" || name == "Home South Skirting East" ||
+                      name == "Home Viewing Corner" || name == "Home Household" ||
+                      name.StartsWith("Day", StringComparison.Ordinal) && name.Contains(" Floor ")))
+                    continue;
+                child.GetComponentsInChildren(true, sources);
+                foreach (MeshRenderer source in sources)
+                {
+                    if (name == "Home Household" && !source.name.Contains("Entry_") &&
+                        !source.name.Contains("Corner_") && !source.name.Contains("Room_")) continue;
+                    if (!source.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh) continue;
+                    Bounds bounds = source.bounds;
+                    if (bounds.max.x < 0f || bounds.min.x > 4.88f || bounds.min.z >= .56f ||
+                        HomeMirrorSubtreeClone.IsEffectNode(source.transform)) continue;
+                    entrance.Add((source, filter.sharedMesh));
+                }
+            }
+        }
+
+        private void OnEnable() => RenderPipelineManager.beginCameraRendering += DrawEntrance;
+
+        private void DrawEntrance(ScriptableRenderContext context, Camera view)
+        {
+            if (!ReflectingApartment || !home || !home.CameraFollow || view != home.CameraFollow.Camera) return;
+            // One-frame submissions expire on the cut. Bounds projected from
+            // the virtual eye reject objects outside the little glass pane.
+            Vector3 eye = HomeBathroomMirrorPlane.Reflect(home.Room.InverseTransformPoint(view.transform.position));
+            float distance = eye.z - HomeBathroomMirrorPlane.PlaneZ;
+            if (distance <= 0f) return;
+            Matrix4x4 throughGlass = Matrix4x4.Frustum(
+                visiblePane.xMin - eye.x, visiblePane.xMax - eye.x,
+                visiblePane.yMin - eye.y, visiblePane.yMax - eye.y,
+                distance, eye.z - home.Layout.RoomBounds.yMin + .5f);
+            Matrix4x4 toRoom = home.Room.worldToLocalMatrix;
+            GeometryUtility.CalculateFrustumPlanes(throughGlass * Matrix4x4.Translate(-eye) * toRoom, frustum);
+            Matrix4x4 reflection = space.localToWorldMatrix * toRoom;
+            foreach (var (source, mesh) in entrance)
+            {
+                if (!source || !source.enabled || !source.gameObject.activeInHierarchy || !mesh) continue;
+                Bounds bounds = source.bounds;
+                if (!GeometryUtility.TestPlanesAABB(frustum, bounds)) continue;
+                source.GetPropertyBlock(entranceBlock);
+                var parameters = new RenderParams(source.sharedMaterial)
+                {
+                    camera = view, matProps = entranceBlock, shadowCastingMode = ShadowCastingMode.Off,
+                    receiveShadows = false, lightProbeUsage = LightProbeUsage.Off,
+                    motionVectorMode = MotionVectorGenerationMode.ForceNoMotion,
+                    worldBounds = new Bounds(reflection.MultiplyPoint3x4(bounds.center), bounds.size)
+                };
+                Graphics.RenderMesh(parameters, mesh, 0, reflection * source.localToWorldMatrix);
+            }
         }
 
         /// <summary>
@@ -178,11 +254,16 @@ namespace BarPromenade
                 return;
             }
 
-            bool active = home != null && ShouldBeActive(home.FixedCamera);
-            if (active != IsActive)
+            bool ready = home && home.FixedCamera && home.FixedCamera.IsInitialized;
+            bool bathroom = ready && home.FixedCamera.ActiveShotKind == HomeCameraShotKind.Bathroom;
+            bool apartment = ready && !bathroom && SeesMirrorFromApartment();
+            if (apartment != ReflectingApartment)
             {
-                ApplyActive(active);
+                ReflectingApartment = apartment;
+                beyondDoor.enabled = !apartment;
             }
+            if ((bathroom || apartment) != IsActive)
+                ApplyActive(bathroom || apartment);
 
             if (!IsActive)
             {
@@ -207,6 +288,9 @@ namespace BarPromenade
         /// <summary>The plug goes back the moment this stops running.</summary>
         private void OnDisable()
         {
+            RenderPipelineManager.beginCameraRendering -= DrawEntrance;
+            ReflectingApartment = false;
+            if (beyondDoor) beyondDoor.enabled = true;
             if (IsInitialized && IsActive)
             {
                 ApplyActive(false);
@@ -222,21 +306,6 @@ namespace BarPromenade
             }
 
             opening?.SetMirrorActive(active);
-            if (!active)
-            {
-                return;
-            }
-
-            // Tints move with the apartment's day while the copy is off.
-            for (int index = 0; index < statics.Count; index++)
-            {
-                statics[index].SyncTransforms();
-                statics[index].SyncRenderers(false);
-                statics[index].SyncPropertyBlocks();
-            }
-
-            twin?.Sync();
-            SyncProps();
         }
 
         private void SyncProps()
@@ -303,9 +372,12 @@ namespace BarPromenade
             Color wallTint = library.Binding(HomeBathroomMirrorPlane.BackWallName, "Box").Tint;
             Color floorTint = library.Binding("Home Floor", "Box").Tint;
             Color ceilingTint = library.Binding("Home Ceiling", "Box").Tint;
-            Patch("Home Bathroom Mirror Floor", new Vector3(3.04f, -0.08f, 6.50f), new Vector3(3.68f, 0.16f, 5.00f),
-                HomeSurfaceKind.PlankFloor, SurfaceProjection.BoxXZ, floorTint, ShadowCastingMode.Off, true);
-            Patch("Home Bathroom Mirror Ceiling", new Vector3(3.04f, 3.44f, 6.62f), new Vector3(3.68f, 0.16f, 4.76f),
+            // Extend the existing slabs to the reflection of the entrance wall.
+            float end = HomeBathroomMirrorPlane.SpaceLocalPosition.z + home.Layout.RoomSize.y * .5f;
+            Patch("Home Bathroom Mirror Floor", new Vector3(2.44f, -.08f, (4f+end)*.5f), new Vector3(4.88f, .16f, end-4f),
+                HomeSurfaceKind.RoomPlanks, SurfaceProjection.BoxXZ, floorTint, ShadowCastingMode.Off, true);
+            Patch("Home Bathroom Mirror Ceiling", new Vector3(2.44f, home.Layout.RoomHeight+.04f, (4.24f+end)*.5f),
+                new Vector3(4.88f, .16f, end-4.24f),
                 HomeSurfaceKind.CeilingPlaster, SurfaceProjection.BoxXZ, ceilingTint, ShadowCastingMode.Off, false);
             // Starts where the real facade pier ends (z 4.00) instead of at the
             // plane, so the two do not share 13 cm of the same surface.
@@ -314,11 +386,11 @@ namespace BarPromenade
             // Reaches from the plane to the reflected west wall exactly.
             Patch("Home Bathroom Mirror West Fill", new Vector3(1.55f, 1.70f, 3.974f), new Vector3(0.18f, 3.40f, 0.216f),
                 HomeSurfaceKind.Wallpaper, SurfaceProjection.BoxZY, wallTint, ShadowCastingMode.On, true);
-            Patch("Home Bathroom Mirror Beyond Door", new Vector3(2.30f, 1.70f, 9.00f), new Vector3(2.20f, 3.40f, 0.20f),
+            beyondDoor = Patch("Home Bathroom Mirror Beyond Door", new Vector3(2.30f, 1.70f, 9.00f), new Vector3(2.20f, 3.40f, 0.20f),
                 HomeSurfaceKind.Wallpaper, SurfaceProjection.BoxXY, wallTint * 0.35f, ShadowCastingMode.Off, true);
         }
 
-        private void Patch(
+        private MeshRenderer Patch(
             string name,
             Vector3 center,
             Vector3 size,
@@ -340,6 +412,7 @@ namespace BarPromenade
             // sources' blocks; the patches have no source, so they are
             // registered and aged like any other surface of the flat.
             dressing?.RegisterSurface(renderer, kind);
+            return renderer;
         }
 
         /// <summary>A room child the mirrored bathroom may hold a copy of.</summary>
@@ -423,6 +496,7 @@ namespace BarPromenade
         {
             twin?.Destroy();
             twin = null;
+            entrance.Clear();
             statics.Clear();
             props.Clear();
         }

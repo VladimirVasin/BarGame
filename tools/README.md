@@ -1,7 +1,7 @@
 # Art/native tools
 
-`build-stairwell-labyrinth-3d-model.py`:`--validate-only`;puzzles/gates/abyss/metres.
-Home:`build-home-{interior-3d-model,textures,corruption-textures,furniture-finishes}.py`;
+`build-stairwell-labyrinth-3d-model.py`:`--validate-only`.
+Home:`build-home-{{interior,viewing,household}-3d-model,textures,corruption-textures,furniture-finishes}.py`;
 `build-surface-damage-shader.py --check`.
 Bar:`build-bar-3d-model.py --validate-only [--geometry-only]`;
 `check-bar-interior-surfaces.py --validate-only`:FBX UV0/1.

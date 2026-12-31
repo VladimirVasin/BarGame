@@ -40,7 +40,7 @@ namespace BarPromenade
         public static readonly Color DayAmbientColor =
             new Color(0.260f, 0.235f, 0.205f);
         public static readonly Color NightAmbientColor =
-            new Color(0.145f, 0.140f, 0.170f);
+            new Color(0.178f, 0.183f, 0.224f);
         public static readonly Color DaySunColor =
             new Color(0.92f, 0.84f, 0.70f);
         public static readonly Color NightSunColor =
@@ -56,6 +56,15 @@ namespace BarPromenade
 
         public bool IsInitialized { get; private set; }
         public DayNightVisualSample CurrentSample { get; private set; }
+        // The opening between the two panels shrinks at each authored curtain change.
+        private int curtainDay = 1;
+        internal void SetCurtainDay(int day)
+        {
+            if (curtainDay == day) return;
+            curtainDay = day;
+            RefreshImmediate();
+        }
+
         public float WindowDayFactor { get; private set; }
         public int VisualApplicationCount { get; private set; }
 
@@ -186,7 +195,17 @@ namespace BarPromenade
                 windowColor,
                 DuskWindowLightColor,
                 duskWeight * DuskWindowBlend);
-            windowLight.intensity = CityPowerGrid.Room * Mathf.Lerp(
+            float transmission = curtainDay switch
+            {
+                3 => .91f,
+                4 or 5 => .81f,
+                6 => .66f,
+                7 => .58f,
+                _ => 1f
+            };
+            windowLight.color = Color.Lerp(windowLight.color, HomeInteriorAtmosphere.NightWindowLightColor,
+                (1f - transmission) * WindowDayFactor);
+            windowLight.intensity = transmission * CityPowerGrid.Room * Mathf.Lerp(
                 HomeInteriorAtmosphere.NightWindowLightIntensity,
                 DayWindowLightIntensity,
                 WindowDayFactor);

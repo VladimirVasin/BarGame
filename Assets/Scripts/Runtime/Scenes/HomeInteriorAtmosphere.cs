@@ -42,14 +42,14 @@ namespace BarPromenade
             new Vector3(3.15f, 2.38f, 3.38f);
         internal static readonly Vector3 WindowLightPosition =
             new Vector3(
-                PlayerHomeBalconyGeometry.HomeFacadeX + 1.35f,
-                2.75f,
-                PlayerHomeBalconyGeometry.WindowCenterZ);
+                PlayerHomeBalconyGeometry.HomeFacadeX + 1.12f,
+                2.61f,
+                PlayerHomeBalconyGeometry.WindowCenterZ + .24f);
         internal static readonly Vector3 WindowLightTarget =
             new Vector3(
                 0.65f,
                 0.22f,
-                PlayerHomeBalconyGeometry.WindowCenterZ);
+                PlayerHomeBalconyGeometry.WindowCenterZ - 1.05f);
         internal static readonly Vector3 WindowLightDirection =
             (WindowLightTarget - WindowLightPosition).normalized;
         internal static readonly Vector3 BathroomSpillLightPosition =
@@ -218,8 +218,10 @@ namespace BarPromenade
             light.color = NightWindowLightColor;
             light.intensity = NightWindowLightIntensity;
             light.range = 10.0f;
-            light.spotAngle = 58f;
-            light.innerSpotAngle = 34f;
+            // Keep the aperture centred on the sash while catching the
+            // book spines, chair arm and glass along the south wall.
+            light.spotAngle = 73f;
+            light.innerSpotAngle = 49f;
             light.shadows = LightShadows.Hard;
             light.shadowStrength = 0.72f;
             light.shadowBias = 0.04f;

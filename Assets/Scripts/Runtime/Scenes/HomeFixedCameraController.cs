@@ -516,6 +516,8 @@ namespace BarPromenade
         private PlayerCameraFollow cameraFollow;
         private Transform target;
         private HomeCameraShotSelector selector;
+        private HomeBalconyFoldingDoorInteraction balconyDoor;
+        private bool doorShot, exteriorDoorShot;
         private float zoomFieldOfView;
         private float zoomVelocity;
 
@@ -531,7 +533,8 @@ namespace BarPromenade
         public void Initialize(
             PlayerCameraFollow follow,
             Transform cameraTarget,
-            IReadOnlyList<HomeCameraShot> cameraShots)
+            IReadOnlyList<HomeCameraShot> cameraShots,
+            HomeBalconyFoldingDoorInteraction foldingDoor = null)
         {
             if (follow == null)
             {
@@ -581,13 +584,19 @@ namespace BarPromenade
                 cameraFollow.ClearFixedPose();
             }
 
+            balconyDoor = foldingDoor;
             cameraFollow = follow;
             target = cameraTarget;
             selector = nextSelector;
             ActiveShot = initialShot;
             IsInitialized = true;
-            ApplyShot(ActiveShot);
+            if (!UsesOrbit(ActiveShot)) ApplyShot(ActiveShot);
         }
+
+        // Home shares selection with the mirror, balcony air and music. In the
+        // living areas the selector must not take the lens from an action.
+        private bool UsesOrbit(HomeCameraShot shot) => cameraFollow.ApartmentOrbit &&
+            shot.Kind is HomeCameraShotKind.MainRoom or HomeCameraShotKind.HomeSofa or HomeCameraShotKind.HomeKitchen;
 
         public bool RestoreGameplayCamera() => isActiveAndEnabled && ReapplyActiveShot();
 
@@ -692,7 +701,33 @@ namespace BarPromenade
                 selector.Select(target.position);
             bool changed =
                 selected.Kind != ActiveShot.Kind;
+            bool leavingFixedRoom = !UsesOrbit(ActiveShot);
             ActiveShot = selected;
+            // Keep area selection live for the outside air and music. The two
+            // contact shots cut across the open doorway only after the sill.
+            if (balconyDoor && balconyDoor.HasDoorShot)
+            {
+                bool outside = selected.Kind == HomeCameraShotKind.Balcony;
+                if (forceApply || !doorShot || outside != exteriorDoorShot)
+                {
+                    Vector3 eye = outside ? new Vector3(6.94f, 1.74f, -2.27f) : new Vector3(3.13f, 1.68f, -1.287f);
+                    Vector3 aim = new Vector3(outside ? 5.36f : 4.68f, 1.06f, -.422f);
+                    cameraFollow.SetFixedPose(eye, Quaternion.LookRotation(aim - eye) *
+                        Quaternion.Euler(0f, 0f, outside ? -1.2f : 1.2f), outside ? 57f : 65f);
+                    doorShot = true;
+                    exteriorDoorShot = outside;
+                }
+                return;
+            }
+            forceApply |= doorShot;
+            doorShot = false;
+            if (UsesOrbit(selected))
+            {
+                // A doorway cuts at the threshold, never interpolate through the partition.
+                if (leavingFixedRoom) cameraFollow.ClearFixedPose();
+                else if (forceApply) cameraFollow.ResumeApartmentOrbit();
+                return;
+            }
             if (forceApply ||
                 changed || !cameraFollow.FixedPoseActive)
             {

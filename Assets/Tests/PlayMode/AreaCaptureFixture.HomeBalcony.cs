@@ -64,12 +64,11 @@ namespace BarPromenade.Tests.PlayMode
                 HomeBalconyFoldingDoorInteraction door = home.BalconyDoor;
                 Assert.That(door.Panels, Has.Length.EqualTo(4));
                 Assert.That(door.PanelColliders, Has.Length.EqualTo(4));
-                Assert.That(door.IsOpen, Is.True, "A normal arrival retains the open balcony.");
+                Assert.That(door.IsClosed, Is.True);
                 AssertBalconyHandleMounts(door);
                 AssertBalconyDoorwaySeams(home);
-                AssertBalconyFoldClearance(home);
-                AssertBalconyCapsuleCrossing(home, false);
-                CaptureBalconyDoor(home, "balcony-01-folded-door");
+                AssertBalconyCapsuleCrossing(home, true);
+                CaptureBalconyDoor(home, "balcony-01-closed-door");
                 NpcHandPose handPose = home.Smoking.HandPose;
                 handPose.SetGrip(false, .27f, NpcHandGripKind.WineBowl);
                 float initialRightGrip = handPose.RightGripWeight;
@@ -172,16 +171,10 @@ namespace BarPromenade.Tests.PlayMode
                         }
                 }
 
-                // Both E actions use the real shared approach/clip/hand path.
-                yield return OperateBalconyDoor(home, input, keyboard, false, false);
-                Assert.That(door.IsClosed, Is.True);
-                AssertBalconyCapsuleCrossing(home, true);
-                CaptureBalconyDoor(home, "balcony-03-closed-door");
-                yield return OperateBalconyDoor(home, input, keyboard, true, true);
-                yield return OperateBalconyDoor(home, input, keyboard, false, true);
-                yield return OperateBalconyDoor(home, input, keyboard, true, false);
-                Assert.That(door.IsOpen, Is.True);
+                yield return ExercisePassage(home, input, keyboard);
+                Assert.That(door.TrySetOpenFraction(1f), Is.True);
                 AssertBalconyFoldClearance(home);
+                AssertBalconyCapsuleCrossing(home, false);
 
                 Vector3 safeInside = home.Room.TransformPoint(new Vector3(
                     4.25f, PlayerFactory.GroundedRootOffset, -.5f));
@@ -210,7 +203,7 @@ namespace BarPromenade.Tests.PlayMode
                 AssertBalconyCapsuleCrossing(home, true);
                 CaptureBalconyDoor(home, "balcony-04-final-seal");
                 barrier.RefreshAppearance(1);
-                Assert.That(door.IsOpen, Is.True);
+                Assert.That(door.IsClosed, Is.True);
                 Assert.That(door.IsSealed, Is.False);
                 Assert.That(barrier.DoorCollider.enabled, Is.False);
 
@@ -232,42 +225,97 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
-        private static IEnumerator OperateBalconyDoor(HomeInteriorRoot home, InputTestFixture input,
-            Keyboard keyboard, bool opening, bool fromOutside)
+        [UnityTest]
+        [PrebuildSetup(typeof(HomeBalconyAssetsSetup))]
+        [Explicit("Both E passages, door clips, actual threshold and fixed camera handoff.")]
+        public IEnumerator HomeBalconyPassage()
         {
-            HomeBalconyFoldingDoorInteraction door = home.BalconyDoor;
-            home.Player.Motor.Teleport(fromOutside ? door.GroundedOutsideDock : door.GroundedInsideDock);
-            Vector3 towardHandle = door.InteractionPosition - home.Player.GameObject.transform.position;
-            towardHandle.y = 0f;
-            home.Player.GameObject.transform.rotation = Quaternion.LookRotation(towardHandle, Vector3.up);
-            Physics.SyncTransforms();
-            yield return WaitHomeBalcony(() => ReferenceEquals(home.Player.Interactor.ActiveInteractable, door),
-                fromOutside ? "outside door prompt" : "inside door prompt");
-            yield return PressBalconyInteract(input, keyboard);
-            Assert.That(door.OwnsActiveInteraction, Is.True,
-                "The shared E action must operate the folding door from " + (fromOutside ? "outside" : "inside") +
-                ": " + door.LastBlockReason);
-            bool contactSeen = false;
-            for (int frame = 0; frame < 420 && door.OwnsActiveInteraction; frame++)
+            var input = new InputTestFixture();
+            float delta = Time.captureDeltaTime;
+            try
             {
-                yield return null;
-                door.RefreshHandContact();
-                if (door.ContactWeight < .98f) continue;
-                Transform target = fromOutside ? door.OutsideHandle : door.InsideHandle;
-                Assert.That(Vector3.Distance(door.RightGrip.position, target.position), Is.LessThan(.05f),
-                    "The real right hand must meet the folding leaf handle.");
-                if (!contactSeen)
+                input.Setup();
+                Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+                keyboard.MakeCurrent();
+                Time.captureDeltaTime = 1f / 30f;
+                GameSessionState.BeginNewGame("balcony-passage");
+                GameSessionState.TryStartGameTimeAt(12 * 60);
+                GameSessionState.PrepareHomeArrival(HomeArrivalKind.Normal);
+                GameSessionState.EnterHome();
+                yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior, LoadSceneMode.Single);
+                HomeInteriorRoot home = null;
+                yield return WaitHomeBalcony(() =>
                 {
-                    CaptureBalconyDoor(home, "balcony-02-hand-" + (fromOutside ? "outside-" : "inside-") +
-                        (opening ? "opening" : "closing"));
-                    contactSeen = true;
-                }
+                    home = Object.FindAnyObjectByType<HomeInteriorRoot>();
+                    return home && home.IsInitialized && !SceneTransitionService.IsTransitioning;
+                }, "balcony composition");
+                Assert.That(AudioListener.volume, Is.Zero);
+                yield return ExercisePassage(home, input, keyboard);
+                AssertBalconyCapsuleCrossing(home, true);
+                home.ApartmentDays.BalconyBarrier.RefreshAppearance(7);
+                Assert.That(home.BalconyDoor.IsSealed, Is.True);
+                Assert.That(home.BalconyDoor.Begin(), Is.False);
+                home.ApartmentDays.BalconyBarrier.RefreshAppearance(1);
+                Assert.That(home.BalconyDoor.IsClosed && !home.BalconyDoor.IsSealed, Is.True);
             }
-            Assert.That(contactSeen, Is.True, "The visible door action must contain a real handle-contact sample. " + door.LastBlockReason +
-                " phase=" + home.AnimatedInteraction.Phase + " root=" + home.Player.GameObject.transform.position);
-            Assert.That(door.OwnsActiveInteraction, Is.False, "The folding action must finish and release ownership.");
-            Assert.That(opening ? door.IsOpen : door.IsClosed, Is.True);
-            Assert.That(home.Player.Motor.InputEnabled, Is.True);
+            finally
+            {
+                Time.captureDeltaTime = delta;
+                input.TearDown();
+                GameSessionState.BeginNewGame("balcony-cleanup");
+            }
+        }
+
+        private static IEnumerator ExercisePassage(HomeInteriorRoot home, InputTestFixture input, Keyboard keyboard)
+        {
+            var door = home.BalconyDoor;
+            Assert.That(door.IsClosed, Is.True);
+            AssertBalconyCapsuleCrossing(home, true);
+            home.Player.Motor.Teleport(home.Room.TransformPoint(new Vector3(3.91f, PlayerFactory.GroundedRootOffset, -.48f)));
+            Physics.SyncTransforms();
+            foreach (bool returning in new[] { false, true })
+            {
+                string tag = returning ? "return" : "out";
+                yield return WaitHomeBalcony(() => ReferenceEquals(home.Player.Interactor.ActiveInteractable, door),
+                    "balcony prompt " + tag);
+                yield return PressBalconyInteract(input, keyboard);
+                Assert.That(door.OwnsActiveInteraction, Is.True, door.LastBlockReason);
+                bool opened = false, crossed = false, tookHandle = false, closedHandle = false;
+                for (int frame = 0; frame < 900 && door.OwnsActiveInteraction; frame++)
+                {
+                    yield return null;
+                    float x = home.Room.InverseTransformPoint(home.Player.GameObject.transform.position).x;
+                    if (Mathf.Abs(x - PlayerHomeBalconyGeometry.HomeFacadeX) < .2f && !crossed)
+                    {
+                        Assert.That(door.IsOpen, Is.True);
+                        AssertBalconyFoldClearance(home);
+                        CaptureCurrentCamera(Camera.main, SceneIds.HomeInterior, tag + "-cross");
+                        crossed = true;
+                    }
+                    if (door.IsOpen) opened = true;
+                    // The runner resumes after the clip sample in Update and
+                    // before LateUpdate solves the grip. Sample the same late pass.
+                    door.RefreshHandContact();
+                    if (door.ContactWeight < .98f) continue;
+                    bool closing = door.ClosingAfterPassage;
+                    if (closing ? closedHandle : tookHandle) continue;
+                    var handle = returning != closing ? door.OutsideHandle : door.InsideHandle;
+                    Assert.That(Vector3.Distance(door.RightGrip.position, handle.position), Is.LessThan(.05f), tag);
+                    CaptureCurrentCamera(Camera.main, SceneIds.HomeInterior, tag + (closing ? "-close" : "-open"));
+                    if (closing) closedHandle = true;
+                    else tookHandle = true;
+                }
+                Assert.That(tookHandle && opened && crossed && closedHandle && door.IsClosed && !door.OwnsActiveInteraction,
+                    Is.True, $"{tag} grip={tookHandle} open={opened} crossed={crossed} second={closedHandle} " +
+                    $"{home.AnimatedInteraction.Phase} {home.Player.GameObject.transform.position} {door.LastBlockReason}");
+                yield return null;
+                yield return null;
+                Assert.That(home.Player.Motor.InputEnabled && home.Player.Interactor.InputEnabled, Is.True);
+                Assert.That(home.FixedCamera.ActiveShotKind, Is.EqualTo(returning ?
+                    HomeCameraShotKind.MainRoom : HomeCameraShotKind.Balcony));
+                Assert.That(home.CameraFollow.FixedPoseActive, Is.EqualTo(!returning));
+                CaptureCurrentCamera(Camera.main, SceneIds.HomeInterior, tag + "-end");
+            }
         }
 
         private static IEnumerator PressBalconyInteract(InputTestFixture input, Keyboard keyboard)

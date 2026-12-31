@@ -32,6 +32,12 @@ namespace BarPromenade
             HomeFurnitureKind.Table,
             HomeFurnitureKind.Bookcase,
             HomeFurnitureKind.Wardrobe,
+            HomeFurnitureKind.Television,
+            HomeFurnitureKind.Armchair,
+            HomeFurnitureKind.SideTable,
+            HomeFurnitureKind.Radiator,
+            HomeFurnitureKind.HallRack,
+            HomeFurnitureKind.WasteBin,
             HomeFurnitureKind.Toilet,
             HomeFurnitureKind.Shower,
             HomeFurnitureKind.Sink
@@ -308,8 +314,7 @@ namespace BarPromenade
             if (plan.Furniture.Count != RequiredFurnitureKinds.Length)
             {
                 throw new InvalidOperationException(
-                    "The home layout requires exactly four living " +
-                    "furniture groups and three bathroom fixtures.");
+                    "The home layout requires one footprint for each planned furnishing.");
             }
 
             var ids = new HashSet<string>(StringComparer.Ordinal);

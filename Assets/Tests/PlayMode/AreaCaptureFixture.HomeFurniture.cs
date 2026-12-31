@@ -82,15 +82,15 @@ namespace BarPromenade.Tests.PlayMode
                 Photo("fridge", new Vector3(-4.48f, 1.51f, .87f), new Vector3(-4.66f, 1.13f, 2.94f), 66f);
                 Assert.That(home.RefrigeratorInteraction.RequestClose(), Is.True);
                 yield return WaitHomeBalcony(() => !home.RefrigeratorInteraction.OwnsInteraction, "fridge closed");
-                Assert.That(home.BalconyDoor.IsOpen, Is.True);
+                Assert.That(home.BalconyDoor.IsClosed, Is.True);
                 Photo("balcony", new Vector3(3.70f, 1.52f, -1.19f), new Vector3(5.63f, .93f, -.43f), 72f);
                 Photo("rail", new Vector3(5.45f, 1.23f, -.28f), new Vector3(7.21f, .62f, -1.47f), 74f);
-                AssertBalconyCapsuleCrossing(home, false);
+                AssertBalconyCapsuleCrossing(home, true);
                 var player = home.Player.GameObject.transform;
                 home.Player.Motor.Teleport(home.Room.TransformPoint(new Vector3(5.75f, .04f, -.50f)));
                 Physics.SyncTransforms();
                 player.GetComponent<CharacterController>().Move(home.Room.TransformDirection(Vector3.left * 1.4f));
-                Assert.That(home.Room.InverseTransformPoint(player.position).x, Is.LessThan(4.75f));
+                Assert.That(home.Room.InverseTransformPoint(player.position).x, Is.GreaterThan(5.15f));
                 home.Player.Motor.Teleport(home.Layout.PlayerSpawn);
                 var calendarAtlas = Resources.Load<Texture2D>("Home/Textures/HomeHouseholdFinishes");
                 string[] witnesses = { "Home Day1 Folded Towel", "Day2 Table Bottle 0", "Day3 Sofa Foot Linen",
@@ -116,10 +116,10 @@ namespace BarPromenade.Tests.PlayMode
                     seat.GetPropertyBlock(state);
                     float wear = state.GetVector("_SurfaceDamageMode").x;
                     float t = (level - 1) / 6f;
-                    Assert.That(wear, Is.EqualTo(t * (.45f + .55f * t)).Within(.001f));
+                    Assert.That(wear, Is.EqualTo(t * (.82f + .18f * t)).Within(.001f));
                     if (level == 1) Assert.That(state.GetColor("_BaseColor"), Is.EqualTo(clean));
                     Assert.That(home.BalconyDoor.IsSealed, Is.EqualTo(level == 7));
-                    AssertBalconyCapsuleCrossing(home, level == 7);
+                    AssertBalconyCapsuleCrossing(home, true);
                     if (wear > previousWear)
                     {
                         Photo("level-" + level, new Vector3(-2.05f,2.29f,-3.28f), new Vector3(-5.21f,.74f,.80f), 73f);

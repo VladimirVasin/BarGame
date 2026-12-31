@@ -8,8 +8,7 @@ namespace BarPromenade
     [DisallowMultipleComponent]
     public sealed class HomeApartmentDressing : MonoBehaviour
     {
-        private readonly List<(HomeAuthoredPart part, GameObject root)> staged =
-            new List<(HomeAuthoredPart, GameObject)>();
+        private readonly List<(int first, int last, GameObject root)> staged = new();
         private readonly List<(HomeAuthoredPart part, GameObject root)> decoration =
             new List<(HomeAuthoredPart, GameObject)>();
         private readonly Dictionary<Renderer, SurfaceState> surfaces = new Dictionary<Renderer, SurfaceState>();
@@ -48,9 +47,14 @@ namespace BarPromenade
 
         internal void Register(HomeAuthoredPart part, GameObject root)
         {
-            if (part.min_day <= 1 && part.max_day >= 7) return;
-            staged.Add((part, root));
-            root.SetActive(AppliedDayNumber >= part.min_day && AppliedDayNumber <= part.max_day);
+            RegisterRange(root, part.min_day, part.max_day);
+        }
+
+        internal void RegisterRange(GameObject root, int first, int last)
+        {
+            if (first == 1 && last == 7) return;
+            staged.Add((first, last, root));
+            root.SetActive(AppliedDayNumber >= first && AppliedDayNumber <= last);
         }
 
         internal void RegisterSurface(Renderer renderer, HomeSurfaceKind kind, bool ageAcrossDays = true,
@@ -106,6 +110,7 @@ namespace BarPromenade
                 if (occlusion != null && !string.IsNullOrEmpty(group) &&
                     occlusion.TryGetGroup(group, out _)) occlusion.AddRenderers(group, item);
             }
+            HomeViewingCorner.Build(this, bedClutter, occlusion, balcony != null);
             HomeLockedRoomPlan.BuildCollision(transform, plan);
             ValidateOrThrow(plan, balcony);
         }
@@ -116,7 +121,7 @@ namespace BarPromenade
             AppliedDayNumber = HomeApartmentDayRules.ResolveDay(dayNumber);
             foreach (var item in staged)
                 if (item.root != null) item.root.SetActive(
-                    AppliedDayNumber >= item.part.min_day && AppliedDayNumber <= item.part.max_day);
+                    AppliedDayNumber >= item.first && AppliedDayNumber <= item.last);
             foreach (var entry in surfaces)
                 if (entry.Key != null) ApplySurfaceDay(entry.Key, entry.Value);
         }

@@ -355,7 +355,7 @@ namespace BarPromenade
                     {
                         cameraAcquired = false;
                         cameraReturned = true;
-                        if (!normalOpening) home.FixedCamera.RestoreGameplayCamera();
+                        // Hold the authored sofa composition until the hero finishes standing.
                         home.Player.Interactor.SetInteractionFilter(this, standUpFilter);
                         home.Player.Interactor.SetInputEnabled(true);
                         Phase = HomeSleepPhase.AwaitingStandUp;
@@ -376,10 +376,15 @@ namespace BarPromenade
             ReleaseSeatedCamera();
             if (normalOpening && cameraAcquired)
             {
+                // Keep the last seated shot through the stand animation.
+                // Restore releases it only after the rig has finished.
+                Camera lens = home.CameraFollow.Camera;
+                Pose held = new Pose(lens.transform.position, lens.transform.rotation);
+                float fov = lens.fieldOfView;
                 cameraDirector.RestoreImmediate();
                 cameraAcquired = false;
                 cameraReturned = true;
-                home.FixedCamera.RestoreGameplayCamera();
+                home.CameraFollow.SetFixedPose(held.position, held.rotation, fov);
             }
             home.Player.Interactor.SetInputEnabled(false);
             idleExitElapsed = 0f;

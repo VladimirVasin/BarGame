@@ -177,6 +177,7 @@ namespace BarPromenade
             }
 
             applyDay?.Invoke(dayNumber);
+            home.DayNight.SetCurtainDay(dayNumber);
             balconyBarrier.RefreshAppearance(dayNumber);
             home.AlarmClock.ApplyApartmentDay(dayNumber);
             AppliedDayNumber = dayNumber;

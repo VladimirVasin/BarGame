@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    /// <summary>Fixed apartment views, in the same metres as the furniture and door plans.</summary>
+    /// <summary>Apartment zones, action framing and the two fixed threshold views.</summary>
     internal static class HomeCameraPlan
     {
         public static IReadOnlyList<HomeCameraShot> Create(
@@ -12,8 +12,8 @@ namespace BarPromenade
             Rect floor = layout.WalkableBounds;
             Rect bath = layout.BathroomBounds;
             Rect outside = balcony.BalconyBounds;
-            // The two reverse angles share the south side of the walk. Cut beside
-            // the dining chair, where both lenses show the same size of figure.
+            // Living zones track crossings without cutting the shoulder camera.
+            // The sofa mount remains the seated wake-up composition.
             const float chairSide = -1.30f;
             const float overlap = .22f;
             float kitchen = HomeLockedRoomPlan.CollisionBounds.yMin;

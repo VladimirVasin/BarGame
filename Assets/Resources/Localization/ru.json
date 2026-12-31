@@ -86,6 +86,8 @@
     {"key":"wardrobe.apply","value":"Готово"},
     {"key":"wardrobe.cancel","value":"Отмена"},
     {"key":"wardrobe.rotate","value":"Поворот — тяните мышью"},
+    {"key":"interaction.balcony.exit","value":"E — выйти на балкон"},
+    {"key":"interaction.balcony.return","value":"E — вернуться в квартиру"},
     {"key":"interaction.home_mailbox.check","value":"E — проверить ящик"},
     {"key":"interaction.home_mailbox.reminder","value":"В почтовом ящике остался конверт."},
     {"key":"inventory.item.home_bills.name","value":"Счета"},

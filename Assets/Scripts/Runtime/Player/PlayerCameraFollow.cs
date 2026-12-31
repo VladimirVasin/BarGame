@@ -164,7 +164,7 @@ namespace BarPromenade
             ? Vector3.Lerp(followCombatActor.Ragdoll.PhysicsController.PelvisBody.transform.position,
                 followCombatActor.Ragdoll.PhysicsController.ChestBody.transform.position, .5f) + Vector3.up * .35f
             : followTarget != null ? followTarget.position + Vector3.up *
-                (isInterior ? interiorFocusHeight : exteriorFocusHeight) : Vector3.zero;
+                FollowHeight : Vector3.zero;
         public bool FixedPoseActive => fixedPoseActive;
         // Fraction of the current display window masked equally from its sides.
         internal float FixedPoseCrop { get; set; }
@@ -199,7 +199,10 @@ namespace BarPromenade
             FixedCameraFocus.Compose(
                 fixedBaseRotation,
                 fixedFocusOffset);
-        public float FollowFieldOfView => isInterior
+        internal bool ApartmentOrbit { get; private set; }
+        private float FollowDistance => ApartmentOrbit ? 1.5f : isInterior ? interiorDistance : exteriorDistance;
+        private float FollowHeight => ApartmentOrbit ? 1.45f : isInterior ? interiorFocusHeight : exteriorFocusHeight;
+        public float FollowFieldOfView => ApartmentOrbit ? 62f : isInterior
             ? interiorFieldOfView
             : exteriorFieldOfView;
 
@@ -235,7 +238,7 @@ namespace BarPromenade
             minimumOrbitPitch,
             maximumOrbitPitch);
 
-        public void Initialize(Camera camera, Transform target, bool interior)
+        public void Initialize(Camera camera, Transform target, bool interior, bool apartmentOrbit = false)
         {
             mouseLookResetPending = true;
             ClearFreeAim(freeAimOwner);
@@ -248,6 +251,7 @@ namespace BarPromenade
             if (walkingMotor) walkingMotor.BindWalkingCamera(this);
             followCombatActor = target != null ? target.GetComponent<CombatActor>() : null;
             isInterior = interior;
+            ApartmentOrbit = interior && apartmentOrbit;
             collisionMask =
                 collisionMask.value &
                 CityPedestrianCollision.NonPedestrianMask &
@@ -267,9 +271,7 @@ namespace BarPromenade
             releaseWeight = 0f;
             releaseVelocity = 0f;
             dollyAppliedExponent = 0f;
-            float idealDistance = isInterior
-                ? interiorDistance
-                : exteriorDistance;
+            float idealDistance = FollowDistance;
             dollyClearance = idealDistance * GetDollyNarrowScale();
             dollySmoothedClearance = dollyClearance;
             dollyClearanceVelocity = 0f;
@@ -474,6 +476,20 @@ namespace BarPromenade
             mouseLookResetPending = true;
         }
 
+        internal void ResumeApartmentOrbit()
+        {
+            if (!fixedPoseActive || !controlledCamera || !followTarget) return;
+            // Keep the player's last mouse heading, even after a reverse shot.
+            var eye = controlledCamera.transform;
+            var start = new Pose(eye.position, eye.rotation);
+            float lens = controlledCamera.fieldOfView;
+            ClearFixedPose();
+            eye.SetPositionAndRotation(start.position, start.rotation);
+            controlledCamera.fieldOfView = lens;
+            BeginAimTransition(GetTargetFocusPoint());
+            mouseLookResetPending = true;
+        }
+
         public void ClearFixedPose()
         {
             if (!fixedPoseActive)
@@ -531,9 +547,7 @@ namespace BarPromenade
                     "The prospective follow target must be finite.");
             }
 
-            float focusHeight = isInterior
-                ? interiorFocusHeight
-                : exteriorFocusHeight;
+            float focusHeight = FollowHeight;
             Vector3 focusPoint =
                 targetRootPosition + Vector3.up * focusHeight;
             Quaternion rotation = GetDesiredRotation();
@@ -871,7 +885,7 @@ namespace BarPromenade
             float allowedDistance = GetCollisionAdjustedDistance(
                 focusPoint,
                 desiredRotation,
-                out Vector3 cameraPivot);
+                out Vector3 cameraPivot, recovering: true);
             if (allowedDistance <= currentDistance)
             {
                 currentDistance = allowedDistance;
@@ -1056,7 +1070,7 @@ namespace BarPromenade
             // after PhysX. An intoxication override must not pull a captured
             // combatant back toward the capsule left on the floor.
             if (CombatBodyFocusActive) return CombatBodyFocusPoint;
-            float focusHeight = isInterior ? interiorFocusHeight : exteriorFocusHeight;
+            float focusHeight = FollowHeight;
             Vector3 rootFocus = followTarget.position + Vector3.up * focusHeight;
             if (FocusOverrideWeight <= 0f)
             {
@@ -1130,7 +1144,7 @@ namespace BarPromenade
                     deltaTime);
 
             Vector3 lag = targetFocusPoint - currentFocusPoint;
-            float limit = WalkingView ? Mathf.Min(maximumFocusLag, .31f) : maximumFocusLag;
+            float limit = ApartmentOrbit ? .085f : WalkingView ? Mathf.Min(maximumFocusLag, .31f) : maximumFocusLag;
             if (limit > 0f && lag.sqrMagnitude > limit * limit)
             {
                 currentFocusPoint =
@@ -1249,21 +1263,33 @@ namespace BarPromenade
         private float GetCollisionAdjustedDistance(
             Vector3 focusPoint,
             Quaternion rotation,
-            out Vector3 cameraPivot)
+            out Vector3 cameraPivot, bool recovering = false)
         {
-            // The ordinary view shares free aim's right-shoulder offset.
+            // The apartment draws the shoulder in closer than the firearm pose.
             // Sweep the lateral path before the backward arm so its pivot
             // cannot start on the far side of a wall beside the hero.
             Vector3 right = rotation * Vector3.right;
             cameraPivot = focusPoint + right * GetCameraClearance(
-                focusPoint, right, RightShoulderOffset);
-            float idealDistance = isInterior ? interiorDistance : exteriorDistance;
+                focusPoint, right, ApartmentOrbit ? .34f : RightShoulderOffset);
+            float idealDistance = FollowDistance;
             // The sweep reaches as far as a full pull-out would, so the
             // one cast that shortens the ordinary arm also measures the
             // room the drunk dolly zoom has behind the camera.
             float reach = idealDistance * GetDollyNarrowScale();
             Vector3 direction = -(rotation * Vector3.forward);
             float obstruction = GetCameraClearance(cameraPivot, direction, reach, freeDistance: float.PositiveInfinity);
+            // If the wall leaves less than a head's depth behind the shoulder,
+            // lift the lens above the crown. Never extend the arm through the wall.
+            float clearance = recovering ? Mathf.Min(currentDistance, obstruction) : obstruction;
+            if (ApartmentOrbit && clearance < .64f)
+            {
+                float lift = .64f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.64f, .29f, clearance));
+                cameraPivot += Vector3.up * GetCameraClearance(cameraPivot, Vector3.up, lift);
+                obstruction = Mathf.Min(obstruction, GetCameraClearance(cameraPivot, direction, reach));
+            }
+            // The visible ceiling has no movement collider. Limit even a drunk pull-out.
+            if (ApartmentOrbit && direction.y > .001f)
+                obstruction = Mathf.Min(obstruction, Mathf.Max(.01f, (2.86f - collisionRadius - cameraPivot.y) / direction.y));
             dollyClearance = Mathf.Min(reach, obstruction);
             return Mathf.Min(idealDistance, obstruction);
         }

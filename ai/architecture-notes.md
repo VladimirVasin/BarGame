@@ -454,13 +454,14 @@
 - **Accepted exception 2026-10-30 — Home ceiling, stove wall and room shots:**
   Shell 12×8×2.9 m, clear 2.86 m. West wall X=-3.28 meets unchanged stove,
   skirting and collision. Sealed area stays. Storage and utensils lower at
-  scale, shorter flue, pendant/light Y=2.35, dust below ceiling. Three room views.
+  scale, shorter flue, pendant/light Y=2.35, dust below ceiling.
   Art §7, story §6/16/21. Six lights, particle cap and effect owners stay.
 
-- **2026-12-24, user — apartment framing.** `HomeCameraPlan` owns five fixed
-  lenses and hold bands. South mounts cut by the chair. Bath tilts at the sill.
-  Indoor Gaussian 10.5–21 m keeps the distant hero clear. Same action owners,
-  movement and bounded selector. No extra pass. Costs unmeasured.
+- **Accepted exception 2026-12-31, user — apartment, art §7, story §6/11.**
+  Home uses City movement with shoulder orbit and fixed bath and balcony
+  shots. Held keys keep their direction. Manual wake frames the whole sofa tightly.
+  Return to orbit only after standing. Film chair and CRT at the window. Calendar decor,
+  shared finishes, existing lights and passes. Film stays separate.
 
 - **Accepted 2026-10-30 — surrounding Home city view:**
   User: extend the smoking view behind Home. Passive seeded64m ring pads48m
@@ -496,8 +497,8 @@
   Home omits eave/fascia/north visual return; real shell/City roof/rain shelter/
   guards stay. Door casings clear structural reveals/header31mm and stand31mm
   proud of facade skin. Four imported wood/glass panels fold room-side; shared
-  DoorUse/hand contacts, solid collision/obstruction checks own E. Initial open;
-  final7 locks closed after safe indoor return; debug1–6 restores ordinary use.
+  2026-12-31 user: shut. E both ways: DoorUse, guided crossing, reverse grip/close.
+  Two shots. Final7 waits indoors; debug1–6 unlocks.
   All24: existing finite GI/SSAO/fog/volume/Soft/grade; probes/SSR/water/wetness/
   bevels/COLOR/wind/wear/particles/rim/outlines keep scope (Home SSR/SSGI/SCGI
   absent). Bloom/DOF/SMAA/vignette/grain/dither/flares/blur/lens retain settings.
@@ -1059,7 +1060,7 @@
   while the current fixed/scene camera plan advances. F4/Esc releases the overlay
   to that current camera, never a stale entry pose or input flag. Pause, transition,
   disable and unload release ownership; flight controls must be released before
-  gameplay resumes. F9 has no camera button; Home keeps default fixed shots.
+  gameplay resumes. F9 has no camera button.
   Defeat keeps death/ragdoll stepping and the round result; its owner controls
   dead-hero input/reset. This tool adds no fiction, room content or clues;
   story §16/§21 and all nine art §16 checks remain mandatory.
@@ -5512,9 +5513,8 @@
   visible shape, not colliders, Lights, cameras or gameplay components.
   Existing plans keep collision, contacts, routes and contextual-action
   ownership; the unfolded sofa keeps the live sleep-surface contract.
-  Furniture validation uses physical inner wall bounds. Sofa, table/chair,
-  south-west bookcase, refrigerator and calendar dressing follow the accepted
-  `2026-10-21` plan; sleeping and kitchen approaches stay clear.
+  Household batches by room/finish/day range. Fridge magnets ride the leaf,
+  covers follow bed actions. Curtains filter the window. Rack and bin clear paths.
   `HomeApartmentDressing` owns visual day groups, and
   `HomeApartmentDayController` samples the calendar on build or resident
   return (user `2026-12-15`). Dressing, balcony and alarm display mode hold
@@ -6267,8 +6267,8 @@
   collider-free clock. Prepared startup reads actual05:00 through the opening dream; legacy only: Reusable four-digit/28-segment
   display flickers05:59 across the silent five-second menu boundary; Wake Up
   sets solid06:00/session time and a spatial22050Hz mono mechanical SFX/World
-  ring/bounded rattle. Clock/sleep shot holds3 unscaled seconds, then ring stops
-  before camera/wake. Later visits read session time silently except final7.
+  ring/bounded rattle. Sofa shot holds through the 3 s alarm and rise.
+  Later visits read session time silently except final7.
   The2026-09-05 refinement scales body/display to60%(.276×.162×.144m), retains
   nightstand and readable closer shot; rattle scales, timing/audio handoff stay
   (6s BedExit/1.15 opening multiplier).
@@ -7196,11 +7196,10 @@
   reflection, lighting and brushing interaction retain their existing form.
 - **Accepted architecture exception — 2026-09-06, explicit user request — a
   geometric bathroom mirror:** the user asked for a real reflection «как в
-  старых играх делали с копией комнаты». Accepted as exactly that and nothing
-  else: no `RenderTexture`, no second camera, no stencil, no reflection matrix
-  and no new light. `HomeBathroomMirrorOpeningBuilder` turns the plate's
+  старых играх делали с копией комнаты». Keep the gameplay camera. No
+  `RenderTexture`, extra camera, stencil, reflected camera or new light. `HomeBathroomMirrorOpeningBuilder` turns the plate's
   footprint into a real hole — the authored `Home Back Wall` and `Home Bathroom
-  Back Tile` keep their objects, meshes and the wall's `10 × 3.4 × 0.24`
+  Back Tile` keep their objects, meshes and the wall's
   collider but stop drawing, and eleven runtime boxes redraw the same wallpaper
   and tile around the opening: the thick wall around a cavity `0.30 m` wider
   than the hole (so `24 cm` of wall never reads as a tunnel), a `2 cm` skin cut
@@ -7215,8 +7214,8 @@
   at `300`, and the optional scarf surface correction at `410`) parents
   everything to a `Mirror Space` transform at
   `(0, 0, 2 × 3.866)` scaled `(1, 1, −1)`: a copy that carries its source's
-  local pose lands on its own reflection, which is why no reflection maths
-  appears at a single call site. The copies are renderer-only and hand-walked
+  local pose lands on its own reflection. The entrance uses that same
+  transform for its mesh submissions. The copies are renderer-only and hand-walked
   (`HomeMirrorSubtreeClone`) instead of instantiated, so no second toilet lid,
   light halo, particle system or audio source wakes up; five patches stand in
   for the apartment-sized floor, ceiling and walls that straddle the plane. The
@@ -7224,18 +7223,9 @@
   (animator, every other `MonoBehaviour`, colliders, lights, audio, particles,
   shadows) and driven bone for bone every frame, with one rule of its own: head
   geometry follows the body. In first person the real head casts shadows and
-  the mirror draws the whole rig. Hiding the body also hides its reflection. The mirrored world exists while
-  the pinned bathroom shot is active, including the `2026-09-07` first-person
-  brushing action's owned camera pose; at every other moment the original plate
-  is re-enabled and plugs the hole, so no shot and no prologue frame ever looks
-  into the void behind the wall, and the dirty pane is switched with it rather
-  than left hanging over a solid plate. What is copied is decided twice over: a
-  selection box in front of the plane, and the name every part of the bathroom
-  carries — the box alone also holds the near corner of the locked room's front
-  wall, which has no business standing in a reflection. Property blocks are
-  re-read every frame, not only on the frame the shot changes: the bathroom
-  tube's flicker and the apartment's day tints live in them, and a reflection
-  whose lamp is frozen while the real one stutters gives the whole trick away.
+  the mirror draws the whole rig. Hiding the body also hides its reflection.
+  Bathroom copies require both name and bounds checks. Refresh property
+  blocks each visible frame to match the tube flicker and day tints.
   The accepted `2026-09-08` brushing readability refinement above multiplies
   only the reflected head/neck RGB after that copy while the eye camera owns
   the action; all other property-block values still follow their sources.
@@ -7250,7 +7240,7 @@
   double the lamp on the real tile — so the user's choice of a darker
   reflection over a sixth realtime light is also the cheap and correct one. Not lifted: no second hero model, prefab or
   material — the twin is the same prefab, as `contextual-animation-standard`
-  rule 5 requires; nothing is reflected that the bathroom does not contain.
+  rule 5 requires.
   The `2026-09-07` exception above admits the brushing prop, foam, faucet and
   its water; the toilet anatomy, shower bridges/water and contact shadow stay
   out. No light is mirrored, so the reflection remains deliberately darker
@@ -7259,6 +7249,12 @@
 - **Accepted exception 2026-12-24, user.** Story §6/22, art §7. Home mirror holds
   the face for brushing and silent pistol rehearsal. Shared bathroom approach,
   Idle + right arm, passive grip. No shots.
+- **Accepted exception 2026-12-31, user — Home mirror, art §7, story §6.**
+  Keep the twin in the fixed bathroom view and its first-person actions.
+  Shoulder view opens the pane when sight lines through the doorway reach
+  the glass. Submit the visible entrance meshes for that camera and frame
+  only. On the fixed cut the backing closes the reflected door. Out of
+  view the plate plugs the hole.
 - **Accepted — Shower stall rebuild:** The stall keeps its footprint,
   tray collider and pinned names while gaining an L-rail, a
   four-fold entrance curtain group (closed at scale `1`, gathered by hand

@@ -60,7 +60,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Scarf request stays in speech. Wearing stops repeats. Empty hands,
   silent hero/no choice;Cat/dinner/news outside MVP.
 - `MainMenu`:0/EditorPlay; gusts, storm, menu theme. New Game/Debug/New Year/Quit. Story→
-  Home/day1/hero1/home1/open balcony, stopped05:00. Charcoal «Загрузка» bar: scene 20%, Home 80%; covers first draw.
+  Home/day1/hero1/home1/shut balcony door, stopped05:00. Charcoal «Загрузка» bar: scene 20%, Home 80%; covers first draw.
   Head shadows. Centre-out reveal, village fog. Cage: fused palm, drawn cheek, napes. Laugh, breath, knock. Empty car returns. Exit strike, «Пролог» to dust in coarse snow. Score fades at open door. Hum to latch.
   Red glow peaks at house. WASD/mouse; form seven coasts. Yellow drops rise, eaves frame chair, ridge shifts.
   Late ring, bent 04:59. Hidden body, mouse look, accelerating shaft fall. Slow bedside merge, creak.
@@ -125,7 +125,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
 - legacy-only Home opening: held bed loop/silent `05:59`/rare whole-clock flicker,
   five-second input lock/localized Wake Up-Quit. Wake sets `06:00`, starts
   clock/alarm, hides menu; alarm stops after three unscaled seconds.
-  Wake `6.9 s` (`6 s` exit at `1.15`): `2.25 s` camera glide→gameplay easing;
+  Legacy menu and debug sleep frame the sofa until the exit clip ends.
 - Home F9: reversible apartment day `1–7` and City-at-home/map.
   Opening/contextual/door/modal owners block it;
   map button retains the one-shot arrival request consumed after transition;
@@ -1608,11 +1608,9 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   needs fresh presses. Menus free cursor; focus return drops delta.
   `GameCursor` leases; authored cameras keep control. Fullscreen modals
   fade cinematics; balance keeps intoxication/falls;
-- Home's five authored fixed shots protect the player from
-  foreground occlusion through one explicit registry of logical furniture,
-  dressing, door and balcony-rail groups. Five 3D presentation samples cover
-  the head, both sides of the chest, pelvis and feet; the first four drive
-  reveal decisions, while low objects may still hide the feet naturally.
+- Home orbit (1.5 m, 62°) and fixed views use City tank controls. Held keys keep
+  their meaning across cuts. Bath/balcony furniture, door and rail groups
+  test head, chest sides and pelvis for occlusion. Feet can stay hidden.
   Blocking groups fade to their authored `0.15-0.23` visibility floors through
   one shared opaque alpha-clip dither material, with a `0.15 s` fade,
   `0.12 s` clear hold and `0.30 s` restore. The material retains Forward+
@@ -2088,7 +2086,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   its west wall thickens to `X=-3.28`, meeting the stove without moving kitchen/inner bounds.
   Its door reports the missing key without opening or consuming keys.
   Sleep is on the unfolded `2.55 x 1.15 m` west sofa, back west/head south.
-  No corner junk/late decor; bookcase/radio face east from the south-west corner.
+  SW bookcase/radio face east. SE armchair, side table, CRT/VHS, radiator and curtains.
   A `3.37 m` full kitchen includes four burners/oven, hollow sink, storage,
   worktop/utensils; upper storage lowers at original scale, flue shortens.
   Cooking is visual only. Table top `0.83 m` is flush to
@@ -2104,8 +2102,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   `SurfaceDamageManifest`/≤2 shared2048 linearRGBA atlases cover Home/Stairwell;
   continuous shell pieces share room-plane charts, objects/semantic aliases get
   local charts, mirrors inherit source. No per-renderer images/materials.
-  Cached MPB/shared Lit/dither variants restore originals exactly; days1–6/
-  geometry/UV0/lights/contacts/routes stay. Sleep's final opaque
+  Shared Lit/dither + MPBs restore exactly. Household poses replace each other.
+  Curtains temper the window. Sleep's final opaque
   commit atomically sets apartment7/hero dose floor7 on the held rig before wake.
   Override persists Home/Stairwell; calendar/quests/acts/alcohol stay. New session/
   F9 day clears it. debug is exactly reversible. Sobering/visits never clean;
@@ -2128,7 +2126,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   cursor aim starts only while browsing and freezes during pause/nested views.
   Clickable Close, interaction or cancel share the guarded close/seal path.
   World meshes/contact shadows restore as camera return begins; input/HUD at
-  completion, Home at its fixed shot. Home's cold strip/halo add no realtime
+  completion, Home resumes orbit. Home's cold strip/halo add no realtime
   `Light`; seal/hinge/thunk cues crossfade synchronized closed/open spatial loops;
 - while the outer refrigerator interaction holds the lit open state, one
   nested item browser highlights the vodka, egg or open stew can and
@@ -2208,10 +2206,9 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   door colliders. Finite glass debris pauses/clears. Consumables/equipment only;
   temporarily blocked actions disabled;
 - Home window/four-section glazed folding door/walkable balcony at4.7m in one
-  scene; bolted rails/stepped sill retain guards. E uses shared hero actions/hand contacts;
-  wood-mounted free-edge pulls and solid panels fold apartment-side, clear of
-  the deck. Casings clear structural reveals/header31mm and sit31mm proud of
-  facade skin. Initially open; ordinary collision rejects obstructed movement.
+  scene. Shut by default. E either way grips the latch, folds the leaves
+  inward, walks over the sill and closes from the other side. Separate shots
+  hand off to the balcony or shoulder. Rails, swept solid panels and 31mm casings stay.
   Final7's `HomeBalconyCorruptionBarrier` locks the closed dark-glass assembly;
   outside/threshold occupancy waits for the capsule fully inside. Debug1–6
   restores ordinary use/materials. Home omits eave/north screen; real shell/
@@ -2280,7 +2277,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   indefinitely with owned breath/shoulder/head idle+blink; palms IK/feet/pelvis
   remain fixed. Shared `interaction.stand_up` uses fresh E; held E does nothing.
   Bed-only interaction filter enables the prompt; motor/modal stay locked. E
-  releases the shared hold into2.8s stand in default camera; cleanup removes filter.
+  releases the hold into a 2.8 s stand in the sofa shot. Cleanup removes the filter.
   Room axes keep the lens steady. Support→face38°→hands/boots45°→face42°.
   Opening glide2.4s, montage holds one axis/lens.
   Clip contacts drive cloth/cushion/timber/boots; cloth/breath are quiet/low-passed.
@@ -2307,18 +2304,18 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
 - sofa-relative nightstand/27.6cm clock/reusable28-segment display. New Game
   reads prepared05:00 through the dream and takes over the alarm at contact. Legacy API opening
   flickers05:59 across its silent five-second menu lock; Wake sets06:00/session
-  time and spatial22050Hz mono mechanical SFX/World ring/rattle. Clock/sleep
-  shot holds3 unscaled seconds, ring stops before glide/6.9s wake(ordinary6s).
-  No cut/reload. Live clock follows session across visits except apartment7:
+  time and spatial 22050 Hz mono mechanical SFX/World ring/rattle. The ring
+  stops after 3 unscaled seconds. The sofa fills the frame through the 6.9 s rise.
+  Live clock follows session across visits except apartment7:
   same segments show impossible/nonchronological readouts each1.25s unpaused
   (.8Hz). Earlier states restore; actual calendar/audio stay, no clue/new lore;
 - one fully built bathroom with tiled surfaces, an ajar doorway, toilet,
-  shower tray and curtain, pedestal sink, a cloudy mirror that really reflects
-  (a hole in the wall with a mirrored copy of the bathroom and of the hero behind
-  it, active under the pinned bathroom shot, including owned first-person
-  brushing, without the former raised black crack strip), exposed rusty pipes,
-  leak stains and floor drain; the toilet cistern sits against the right wall
-  and its bowl faces into the room;
+  shower tray and curtain, pedestal sink, exposed rusty pipes, leak stains
+  and floor drain. The cistern sits against the right wall with the bowl
+  facing inward. Behind the cloudy pane stand a mirrored bathroom and a
+  copy of the hero. From the apartment the glass also shows the entrance.
+  The bathroom cut drops the entrance and keeps the twin for brushing
+  and rehearsal.
 - one Home-only atmosphere with a weaker hard-shadow directional/ambient base,
   three bounded shadowless practical pools aligned with the living pendant,
   kitchen fixture and cold bathroom tube. The bathroom point pool, tube and halo share
@@ -2337,8 +2334,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   runtime volume, at most 12 sparse dust motes, a calm room bed, spatial
   refrigerator/balcony layers, sparse domestic details and a short damped
   reverb snapshot without echo;
-- `HomeCameraPlan` cuts at the chair, kitchen partition and doorways.
-  Entry/sofa/kitchen/bath pan within limits. Balcony looks along the rail.
+- `HomeCameraPlan` tracks entry, sofa and kitchen without cutting.
+  The bath view tilts at the sill. Balcony looks along the rail.
   Gaussian depth 10.5–21 m. Fixed views ignore orbit, retain action handoffs,
   tank movement and quarter-strength intoxication/balance/fall rotation.
   Pendant/light `Y=2.35`, dust below ceiling;

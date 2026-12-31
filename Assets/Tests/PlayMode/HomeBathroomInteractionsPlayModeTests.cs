@@ -54,6 +54,102 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Apartment_TankSteeringSurvivesOrbitAndFixedShots()
+        {
+            yield return LoadHome();
+            var input = new InputTestFixture();
+            bool previousFocus = GameCursor.ApplicationFocused;
+            try
+            {
+                input.Setup();
+                var keyboard = InputSystem.AddDevice<Keyboard>();
+                keyboard.MakeCurrent();
+                GameInput.HandleApplicationFocus(true);
+                Time.captureDeltaTime = 1f / 30f;
+                PlayerMotor motor = home.Player.Motor;
+                Transform hero = motor.transform;
+                void Place(float x, float z)
+                {
+                    motor.Teleport(home.Room.TransformPoint(new Vector3(x, PlayerFactory.GroundedRootOffset, z)));
+                    hero.rotation = home.Room.rotation;
+                    Physics.SyncTransforms();
+                }
+                Place(2.23f, .24f);
+                yield return null;
+                GameInput.ReadMovement();
+                home.CameraFollow.RotateYaw(90f - home.CameraFollow.WalkingYaw);
+                home.CameraFollow.Snap();
+                Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
+                Assert.That(motor.FreeSteering, Is.False);
+                foreach (var key in new[] { keyboard.wKey, keyboard.sKey })
+                {
+                    bool entering = key == keyboard.wKey;
+                    Quaternion facing = hero.rotation;
+                    input.Press(key, queueEventOnly: true);
+                    for (int i = 0; i < 60 && home.CameraFollow.FixedPoseActive != entering; i++)
+                        yield return null;
+                    Assert.That(home.FixedCamera.ActiveShotKind, Is.EqualTo(entering
+                        ? HomeCameraShotKind.Bathroom : HomeCameraShotKind.MainRoom));
+                    Assert.That(home.CameraFollow.FixedPoseActive, Is.EqualTo(entering));
+                    Assert.That(motor.FreeSteering, Is.False);
+                    Assert.That(Quaternion.Angle(facing, hero.rotation), Is.LessThan(.1f));
+                    Assert.That((entering ? 1f : -1f) * Vector3.Dot(motor.RequestedPlanarVelocity, hero.forward),
+                        Is.Positive, "Holding a key through a cut must preserve the hero's heading.");
+                    input.Release(key, queueEventOnly: true);
+                    for (int i = 0; i < 12; i++) yield return null;
+                }
+
+                foreach (var (x, z, zone, fixedView) in new[]
+                {
+                    (2.32f, 1.69f, HomeCameraShotKind.Bathroom, true),
+                    (5.95f, -.83f, HomeCameraShotKind.Balcony, true),
+                    (1.1f, -1.9f, HomeCameraShotKind.MainRoom, false),
+                    (-4.4f, -.38f, HomeCameraShotKind.HomeSofa, false),
+                    (-4.85f, 1.80f, HomeCameraShotKind.HomeKitchen, false)
+                })
+                {
+                    Place(x, z);
+                    yield return null;
+                    Assert.That(home.FixedCamera.ActiveShotKind, Is.EqualTo(zone));
+                    Assert.That(home.CameraFollow.FixedPoseActive, Is.EqualTo(fixedView));
+                    if (!fixedView)
+                    {
+                        home.CameraFollow.RotateYaw(90f - home.CameraFollow.WalkingYaw);
+                        home.CameraFollow.Snap();
+                        Assert.That(Mathf.Abs(Mathf.DeltaAngle(hero.eulerAngles.y, home.CameraFollow.WalkingYaw)),
+                            Is.EqualTo(90f).Within(.1f));
+                    }
+                    foreach (var key in new[] { keyboard.wKey, keyboard.sKey, keyboard.aKey, keyboard.dKey })
+                    {
+                        Quaternion facing = hero.rotation;
+                        input.Press(key, queueEventOnly: true);
+                        for (int frame = 0; frame < 5; frame++) yield return null;
+                        Assert.That(motor.FreeSteering, Is.False);
+                        if (key == keyboard.wKey || key == keyboard.sKey)
+                        {
+                            float sign = key == keyboard.wKey ? 1f : -1f;
+                            Assert.That(sign * Vector3.Dot(motor.RequestedPlanarVelocity, hero.forward), Is.Positive);
+                            Assert.That(Quaternion.Angle(facing, hero.rotation), Is.LessThan(.1f));
+                        }
+                        else
+                        {
+                            float turn = Vector3.SignedAngle(facing * Vector3.forward, hero.forward, Vector3.up);
+                            Assert.That(key == keyboard.aKey ? -turn : turn, Is.Positive);
+                            Assert.That(motor.RequestedPlanarVelocity.sqrMagnitude, Is.LessThan(.001f));
+                        }
+                        input.Release(key, queueEventOnly: true);
+                        for (int frame = 0; frame < 10; frame++) yield return null;
+                    }
+                }
+            }
+            finally
+            {
+                input.TearDown();
+                GameInput.HandleApplicationFocus(previousFocus);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Toilet_FirstPersonStreamStainsAndRestores()
         {
             AssertToiletSpringResponse();

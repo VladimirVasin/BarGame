@@ -36,6 +36,29 @@ namespace BarPromenade
         public static Vector3 SpaceLocalPosition => new Vector3(0f, 0f, 2f * PlaneZ);
         public static Vector3 SpaceLocalScale => new Vector3(1f, 1f, -1f);
 
+        // Clip rays to both faces of the doorway. Its walking trigger extends
+        // beyond the actual jambs, so use the built partition depth here.
+        internal static bool TrySeeThroughDoor(Vector3 eye, HomeInteriorLayoutPlan plan, out Rect visible)
+        {
+            visible = OpeningXY;
+            if (eye.z >= PlaneZ) return false;
+            Rect door = plan.BathroomDoorway;
+            float wall = plan.BathroomBounds.yMin;
+            for (int face = -1; face <= 1; face += 2)
+            {
+                float depth = wall + face * HomeBathroomBuilder.PartitionThickness * .5f - eye.z;
+                if (depth <= 0f) continue;
+                float scale = (PlaneZ - eye.z) / depth;
+                visible = Rect.MinMaxRect(
+                    Mathf.Max(visible.xMin, eye.x + (door.xMin - eye.x) * scale),
+                    Mathf.Max(visible.yMin, eye.y - eye.y * scale),
+                    Mathf.Min(visible.xMax, eye.x + (door.xMax - eye.x) * scale),
+                    Mathf.Min(visible.yMax, eye.y + (HomeBathroomBuilder.DoorHeight - eye.y) * scale));
+                if (visible.width <= 0f || visible.height <= 0f) return false;
+            }
+            return true;
+        }
+
         /// <summary>A room-local point's reflection across the mirror plane.</summary>
         public static Vector3 Reflect(Vector3 roomPoint)
         {

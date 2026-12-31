@@ -2,20 +2,20 @@
   "schema_version": 1,
   "design_id": "home_interior_v1",
   "generator_version": "2.3.0",
-  "signature": "bf7f21c03272effd547aeafd9b131f58087038ee74a29b21932e838cb39582e0",
+  "signature": "013d3600cb6c88378f3950515c41ba2a95d762a541a86d6685febae2074119ed",
   "coordinates": "Unity local metres +X east +Y up +Z north",
   "source_conversion": "Y/Z swap and face rewinding; FBX -Z forward Y up",
   "report": {
-    "part_count": 418,
-    "triangle_count": 66492,
+    "part_count": 397,
+    "triangle_count": 64464,
     "day_decor_counts": [
       127,
-      133,
-      140,
-      157,
-      184,
-      216,
-      250
+      132,
+      137,
+      150,
+      168,
+      188,
+      206
     ],
     "positive_volume": true,
     "measured_bounds": true,
@@ -9330,7 +9330,7 @@
       "position": [
         -2.95,
         1.45,
-        2.35
+        2.44
       ],
       "rotation": [
         0,
@@ -9340,19 +9340,19 @@
       "size": [
         0.6599999999999997,
         2.9,
-        3.06
+        2.88
       ],
       "bounds_min": [
         -0.32999999999999985,
         -1.45,
-        -1.53
+        -1.44
       ],
       "bounds_max": [
         0.32999999999999985,
         1.45,
-        1.53
+        1.44
       ],
-      "triangles": 68,
+      "triangles": 20,
       "collider": true,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -9380,7 +9380,7 @@
       "position": [
         -1.5625,
         1.45,
-        0.91
+        0.9099999999999999
       ],
       "rotation": [
         0,
@@ -9390,19 +9390,19 @@
       "size": [
         3.4349999999999996,
         2.9,
-        0.18
+        0.18000000000000005
       ],
       "bounds_min": [
         -1.7174999999999998,
         -1.45,
-        -0.09
+        -0.09000000000000002
       ],
       "bounds_max": [
         1.7174999999999998,
         1.45,
-        0.09
+        0.09000000000000002
       ],
-      "triangles": 68,
+      "triangles": 20,
       "collider": true,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -15742,7 +15742,7 @@
       ],
       "fit": "fixed",
       "min_day": 2,
-      "max_day": 7,
+      "max_day": 4,
       "position": [
         -2.0300000000000002,
         0.99,
@@ -15846,10 +15846,10 @@
       ],
       "fit": "fixed",
       "min_day": 2,
-      "max_day": 7,
+      "max_day": 4,
       "position": [
         -2.389982212735826,
-        0.89,
+        0.887,
         0.4760850960275025
       ],
       "rotation": [
@@ -15896,10 +15896,10 @@
       ],
       "fit": "fixed",
       "min_day": 2,
-      "max_day": 7,
+      "max_day": 4,
       "position": [
         -2.3102107816337885,
-        0.89,
+        0.887,
         0.37285547798625407
       ],
       "rotation": [
@@ -15946,65 +15946,15 @@
       ],
       "fit": "fixed",
       "min_day": 2,
-      "max_day": 7,
+      "max_day": 4,
       "position": [
         -2.2991759294168634,
-        0.89,
+        0.887,
         0.5028480443027931
       ],
       "rotation": [
         0,
         423.874176837783,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day2 Ashtray End 3",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 2,
-      "max_day": 7,
-      "position": [
-        -2.3952065064649783,
-        0.89,
-        0.4145419656172621
-      ],
-      "rotation": [
-        0,
-        561.3267518896675,
         0
       ],
       "size": [
@@ -16046,7 +15996,7 @@
       ],
       "fit": "fixed",
       "min_day": 3,
-      "max_day": 7,
+      "max_day": 5,
       "position": [
         -2.1900000000000004,
         0.9724999999999999,
@@ -16098,7 +16048,7 @@
       ],
       "fit": "fixed",
       "min_day": 3,
-      "max_day": 7,
+      "max_day": 5,
       "position": [
         -1.5000000000000002,
         1.005,
@@ -16202,10 +16152,10 @@
       ],
       "fit": "fixed",
       "min_day": 3,
-      "max_day": 7,
+      "max_day": 5,
       "position": [
         -2.3808152612940097,
-        0.896,
+        0.893,
         0.39185636885712183
       ],
       "rotation": [
@@ -16252,10 +16202,10 @@
       ],
       "fit": "fixed",
       "min_day": 3,
-      "max_day": 7,
+      "max_day": 5,
       "position": [
         -2.260008753475373,
-        0.896,
+        0.893,
         0.4411069823525362
       ],
       "rotation": [
@@ -16302,10 +16252,10 @@
       ],
       "fit": "fixed",
       "min_day": 3,
-      "max_day": 7,
+      "max_day": 5,
       "position": [
         -2.3823123447509884,
-        0.896,
+        0.893,
         0.4865125637506015
       ],
       "rotation": [
@@ -16352,115 +16302,15 @@
       ],
       "fit": "fixed",
       "min_day": 3,
-      "max_day": 7,
+      "max_day": 5,
       "position": [
         -2.3229123666839637,
-        0.896,
+        0.893,
         0.37035974257674364
       ],
       "rotation": [
         0,
         635.8112652566746,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day3 Ashtray End 4",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 3,
-      "max_day": 7,
-      "position": [
-        -2.288130827684159,
-        0.896,
-        0.4960978823984151
-      ],
-      "rotation": [
-        0,
-        773.2638403085591,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day3 Ashtray End 5",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 3,
-      "max_day": 7,
-      "position": [
-        -2.3987791693640315,
-        0.896,
-        0.42698363101345593
-      ],
-      "rotation": [
-        0,
-        910.7164153604436,
         0
       ],
       "size": [
@@ -16502,10 +16352,10 @@
       ],
       "fit": "fixed",
       "min_day": 3,
-      "max_day": 7,
+      "max_day": 3,
       "position": [
         -6.610285714285714,
-        0.62,
+        0.602,
         0.7299999999999993
       ],
       "rotation": [
@@ -16554,7 +16404,7 @@
       ],
       "fit": "fixed",
       "min_day": 4,
-      "max_day": 7,
+      "max_day": 6,
       "position": [
         -1.9200000000000002,
         0.9824999999999999,
@@ -16606,7 +16456,7 @@
       ],
       "fit": "fixed",
       "min_day": 4,
-      "max_day": 7,
+      "max_day": 6,
       "position": [
         -1.5999999999999999,
         0.99,
@@ -16658,9 +16508,9 @@
       ],
       "fit": "fixed",
       "min_day": 4,
-      "max_day": 7,
+      "max_day": 6,
       "position": [
-        -2.25,
+        -2.21,
         0.9724999999999999,
         0.060000000000000005
       ],
@@ -16814,10 +16664,10 @@
       ],
       "fit": "fixed",
       "min_day": 4,
-      "max_day": 7,
+      "max_day": 6,
       "position": [
         -2.2972038330089735,
-        0.902,
+        0.899,
         0.3781581740995893
       ],
       "rotation": [
@@ -16864,10 +16714,10 @@
       ],
       "fit": "fixed",
       "min_day": 4,
-      "max_day": 7,
+      "max_day": 6,
       "position": [
         -2.3123440654475855,
-        0.902,
+        0.899,
         0.507736754978969
       ],
       "rotation": [
@@ -16914,10 +16764,10 @@
       ],
       "fit": "fixed",
       "min_day": 4,
-      "max_day": 7,
+      "max_day": 6,
       "position": [
         -2.3888110524701256,
-        0.902,
+        0.899,
         0.4020360683364316
       ],
       "rotation": [
@@ -16964,10 +16814,10 @@
       ],
       "fit": "fixed",
       "min_day": 4,
-      "max_day": 7,
+      "max_day": 6,
       "position": [
         -2.2610016263155,
-        0.902,
+        0.899,
         0.42820065981106636
       ],
       "rotation": [
@@ -17014,165 +16864,15 @@
       ],
       "fit": "fixed",
       "min_day": 4,
-      "max_day": 7,
+      "max_day": 6,
       "position": [
         -2.372853619219595,
-        0.902,
+        0.899,
         0.4953495015314675
       ],
       "rotation": [
         0,
         847.748353675566,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day4 Ashtray End 5",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 4,
-      "max_day": 7,
-      "position": [
-        -2.335856318357256,
-        0.902,
-        0.370245404916246
-      ],
-      "rotation": [
-        0,
-        985.2009287274506,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day4 Ashtray End 6",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 4,
-      "max_day": 7,
-      "position": [
-        -2.278517471846648,
-        0.902,
-        0.4874294138161046
-      ],
-      "rotation": [
-        0,
-        1122.653503779335,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day4 Ashtray End 7",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 4,
-      "max_day": 7,
-      "position": [
-        -2.3999998800279423,
-        0.902,
-        0.4398704003330386
-      ],
-      "rotation": [
-        0,
-        1260.1060788312195,
         0
       ],
       "size": [
@@ -17214,10 +16914,10 @@
       ],
       "fit": "fixed",
       "min_day": 4,
-      "max_day": 7,
+      "max_day": 4,
       "position": [
         -6.610285714285714,
-        0.645,
+        0.602,
         0.7299999999999993
       ],
       "rotation": [
@@ -17528,9 +17228,9 @@
       "min_day": 5,
       "max_day": 7,
       "position": [
-        -1.3800000000000001,
+        -1.3299999999999998,
         0.9724999999999999,
-        0.5
+        0.39
       ],
       "rotation": [
         0,
@@ -17737,7 +17437,7 @@
       "max_day": 7,
       "position": [
         -2.2616388661990383,
-        0.908,
+        0.899,
         0.4550583991661471
       ],
       "rotation": [
@@ -17787,7 +17487,7 @@
       "max_day": 7,
       "position": [
         -2.3905453629025413,
-        0.908,
+        0.899,
         0.4751320228708735
       ],
       "rotation": [
@@ -17837,7 +17537,7 @@
       "max_day": 7,
       "position": [
         -2.3091514305408873,
-        0.908,
+        0.899,
         0.3731768217494217
       ],
       "rotation": [
@@ -17887,7 +17587,7 @@
       "max_day": 7,
       "position": [
         -2.300173665040826,
-        0.908,
+        0.899,
         0.5033276380650908
       ],
       "rotation": [
@@ -17937,7 +17637,7 @@
       "max_day": 7,
       "position": [
         -2.3947957582029726,
-        0.908,
+        0.899,
         0.41351397125082967
       ],
       "rotation": [
@@ -17987,212 +17687,12 @@
       "max_day": 7,
       "position": [
         -2.264353947237205,
-        0.908,
+        0.899,
         0.41569782403437094
       ],
       "rotation": [
         0,
         1059.6854420944576,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day5 Ashtray End 6",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 5,
-      "max_day": 7,
-      "position": [
-        -2.3619294839363922,
-        0.908,
-        0.5022937240462926
-      ],
-      "rotation": [
-        0,
-        1197.138017146342,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day5 Ashtray End 7",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 5,
-      "max_day": 7,
-      "position": [
-        -2.348600009091408,
-        0.908,
-        0.3725163748617524
-      ],
-      "rotation": [
-        0,
-        1334.5905921982264,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day5 Ashtray End 8",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 5,
-      "max_day": 7,
-      "position": [
-        -2.2706645973915176,
-        0.908,
-        0.47713906295653297
-      ],
-      "rotation": [
-        0,
-        1472.043167250111,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day5 Ashtray End 9",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 5,
-      "max_day": 7,
-      "position": [
-        -2.3988268953940803,
-        0.908,
-        0.45276160140469346
-      ],
-      "rotation": [
-        0,
-        1609.4957423019955,
         0
       ],
       "size": [
@@ -18234,10 +17734,10 @@
       ],
       "fit": "fixed",
       "min_day": 5,
-      "max_day": 7,
+      "max_day": 5,
       "position": [
         -6.610285714285714,
-        0.67,
+        0.702,
         0.7299999999999993
       ],
       "rotation": [
@@ -18961,7 +18461,7 @@
       "max_day": 7,
       "position": [
         -2.3262231205606145,
-        0.914,
+        0.899,
         0.5098980341762224
       ],
       "rotation": [
@@ -19011,7 +18511,7 @@
       "max_day": 7,
       "position": [
         -2.3800475618625745,
-        0.914,
+        0.899,
         0.39105879495137275
       ],
       "rotation": [
@@ -19061,7 +18561,7 @@
       "max_day": 7,
       "position": [
         -2.260035011712252,
-        0.914,
+        0.899,
         0.44221368784956505
       ],
       "rotation": [
@@ -19111,7 +18611,7 @@
       "max_day": 7,
       "position": [
         -2.3830413543570117,
-        0.914,
+        0.899,
         0.48567947819288093
       ],
       "rotation": [
@@ -19161,7 +18661,7 @@
       "max_day": 7,
       "position": [
         -2.321811959618679,
-        0.914,
+        0.899,
         0.37048053513789214
       ],
       "rotation": [
@@ -19211,7 +18711,7 @@
       "max_day": 7,
       "position": [
         -2.289023197206993,
-        0.914,
+        0.899,
         0.49675298787608524
       ],
       "rotation": [
@@ -19261,262 +18761,12 @@
       "max_day": 7,
       "position": [
         -2.398564727256497,
-        0.914,
+        0.899,
         0.42589758260998845
       ],
       "rotation": [
         0,
         1271.6225305133491,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day6 Ashtray End 7",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 6,
-      "max_day": 7,
-      "position": [
-        -2.269951081260774,
-        0.914,
-        0.4040260183153175
-      ],
-      "rotation": [
-        0,
-        1409.0751055652336,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day6 Ashtray End 8",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 6,
-      "max_day": 7,
-      "position": [
-        -2.349913497416754,
-        0.914,
-        0.5071077687055151
-      ],
-      "rotation": [
-        0,
-        1546.5276806171182,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day6 Ashtray End 9",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 6,
-      "max_day": 7,
-      "position": [
-        -2.360707659388307,
-        0.914,
-        0.37709499499331
-      ],
-      "rotation": [
-        0,
-        1683.9802556690026,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day6 Ashtray End 10",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 6,
-      "max_day": 7,
-      "position": [
-        -2.2648407389026817,
-        0.914,
-        0.46557871562943554
-      ],
-      "rotation": [
-        0,
-        1821.4328307208873,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day6 Ashtray End 11",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 6,
-      "max_day": 7,
-      "position": [
-        -2.3953003264997985,
-        0.914,
-        0.4652164105102158
-      ],
-      "rotation": [
-        0,
-        1958.8854057727715,
         0
       ],
       "size": [
@@ -19558,10 +18808,10 @@
       ],
       "fit": "fixed",
       "min_day": 6,
-      "max_day": 7,
+      "max_day": 6,
       "position": [
         -6.610285714285714,
-        0.6950000000000001,
+        0.702,
         0.7299999999999993
       ],
       "rotation": [
@@ -19868,9 +19118,9 @@
       "min_day": 7,
       "max_day": 7,
       "position": [
-        -1.4600000000000002,
+        -1.29,
         0.99,
-        0.62
+        0.65
       ],
       "rotation": [
         0,
@@ -20389,7 +19639,7 @@
       "max_day": 7,
       "position": [
         -2.3963405121491776,
-        0.92,
+        0.899,
         0.4623368853644547
       ],
       "rotation": [
@@ -20439,7 +19689,7 @@
       "max_day": 7,
       "position": [
         -2.2962299654449696,
-        0.92,
+        0.899,
         0.3786845470851594
       ],
       "rotation": [
@@ -20489,7 +19739,7 @@
       "max_day": 7,
       "position": [
         -2.313417464635701,
-        0.92,
+        0.899,
         0.5080074960639765
       ],
       "rotation": [
@@ -20539,7 +19789,7 @@
       "max_day": 7,
       "position": [
         -2.388203335277499,
-        0.92,
+        0.899,
         0.40111077575246523
       ],
       "rotation": [
@@ -20589,7 +19839,7 @@
       "max_day": 7,
       "position": [
         -2.260823659375559,
-        0.92,
+        0.899,
         0.42929327791472616
       ],
       "rotation": [
@@ -20639,7 +19889,7 @@
       "max_day": 7,
       "position": [
         -2.373723559266974,
-        0.92,
+        0.899,
         0.4946648915212256
       ],
       "rotation": [
@@ -20689,7 +19939,7 @@
       "max_day": 7,
       "position": [
         -2.3347524845157617,
-        0.92,
+        0.899,
         0.3701615156885014
       ],
       "rotation": [
@@ -20739,312 +19989,12 @@
       "max_day": 7,
       "position": [
         -2.27927396006276,
-        0.92,
+        0.899,
         0.4882376292150179
       ],
       "rotation": [
         0,
         1483.5596189322407,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day7 Ashtray End 8",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 7,
-      "max_day": 7,
-      "position": [
-        -2.399989077074083,
-        0.92,
-        0.43876343608413704
-      ],
-      "rotation": [
-        0,
-        1621.0121939841251,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day7 Ashtray End 9",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 7,
-      "max_day": 7,
-      "position": [
-        -2.2776016304382694,
-        0.92,
-        0.3935843682874799
-      ],
-      "rotation": [
-        0,
-        1758.4647690360098,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day7 Ashtray End 10",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 7,
-      "max_day": 7,
-      "position": [
-        -2.3372165547996246,
-        0.92,
-        0.5096270158546523
-      ],
-      "rotation": [
-        0,
-        1895.9173440878942,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day7 Ashtray End 11",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 7,
-      "max_day": 7,
-      "position": [
-        -2.3717652396014577,
-        0.92,
-        0.3838246961643035
-      ],
-      "rotation": [
-        0,
-        2033.3699191397784,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day7 Ashtray End 12",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 7,
-      "max_day": 7,
-      "position": [
-        -2.2612450473311707,
-        0.92,
-        0.4531436860700139
-      ],
-      "rotation": [
-        0,
-        2170.822494191663,
-        0
-      ],
-      "size": [
-        0.013,
-        0.013,
-        0.064
-      ],
-      "bounds_min": [
-        -0.0065,
-        -0.0065,
-        -0.032
-      ],
-      "bounds_max": [
-        0.0065,
-        0.0065,
-        0.032
-      ],
-      "triangles": 92,
-      "collider": false,
-      "grid_columns": 0,
-      "grid_rows": 0,
-      "max_depth": 0,
-      "grid_top_heights": [],
-      "grid_bottom_heights": []
-    },
-    {
-      "name": "Day7 Ashtray End 13",
-      "semantic_name": "",
-      "aliases": [],
-      "patterns": [],
-      "role": "decor",
-      "group": "home.furniture.table",
-      "sheet": "Plain",
-      "tint": [
-        0.42,
-        0.35,
-        0.24,
-        1
-      ],
-      "fit": "fixed",
-      "min_day": 7,
-      "max_day": 7,
-      "position": [
-        -2.389540766857201,
-        0.92,
-        0.4768089266626514
-      ],
-      "rotation": [
-        0,
-        2308.2750692435475,
         0
       ],
       "size": [
@@ -21089,7 +20039,7 @@
       "max_day": 7,
       "position": [
         -6.610285714285714,
-        0.72,
+        0.602,
         0.7299999999999993
       ],
       "rotation": [
@@ -21396,9 +20346,9 @@
       "min_day": 7,
       "max_day": 7,
       "position": [
-        -6.281714285714286,
-        0.7,
-        -0.11000000000000049
+        -5.978114285714286,
+        0.716,
+        0.6239999999999994
       ],
       "rotation": [
         0,
@@ -21406,19 +20356,19 @@
         0
       ],
       "size": [
-        2.05,
-        0.28,
-        0.9199999999999999
+        0.54,
+        0.31000000000000005,
+        0.4501428571428572
       ],
       "bounds_min": [
-        -1.025,
-        -0.14,
-        -0.45999999999999996
+        -0.27,
+        -0.15500000000000003,
+        -0.2250714285714286
       ],
       "bounds_max": [
-        1.025,
-        0.14,
-        0.45999999999999996
+        0.27,
+        0.155,
+        0.2250714285714286
       ],
       "triangles": 516,
       "collider": false,
@@ -21446,7 +20396,7 @@
       ],
       "fit": "fixed",
       "min_day": 6,
-      "max_day": 7,
+      "max_day": 6,
       "position": [
         -6.176571428571429,
         0.76,

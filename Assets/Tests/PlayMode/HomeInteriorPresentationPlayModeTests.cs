@@ -50,9 +50,42 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        [PrebuildSetup(typeof(HomeInteriorCaptureAssetsSetup))]
+        public IEnumerator DiningCorner_WallpaperMeetsWithoutOverlap()
+        {
+            GameSessionState.TryStartGameTimeAt(5 * 60 + 32);
+            Assert.That(GameSessionState.TrySetDebugGameDay(7), Is.True);
+            yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior, LoadSceneMode.Single);
+            var home = Object.FindAnyObjectByType<HomeInteriorRoot>();
+            Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(7));
+            Bounds west = home.Room.Find("Home Locked Room West Wall").GetComponent<Renderer>().bounds;
+            Bounds front = home.Room.Find("Home Locked Room Front Left").GetComponent<Renderer>().bounds;
+            Bounds solid = home.Room.Find("Home Locked Room Collision").GetComponent<BoxCollider>().bounds;
+            Assert.That(west.min.z, Is.EqualTo(front.max.z).Within(.0001f),
+                "The runs must meet behind the wallpaper without a gap or double faces.");
+            Assert.That(west.min.x, Is.EqualTo(front.min.x).Within(.0001f));
+            Assert.That(front.min.x, Is.EqualTo(solid.min.x).Within(.0001f));
+            Assert.That(front.min.z, Is.EqualTo(solid.min.z).Within(.0001f));
+
+            if (System.Environment.GetEnvironmentVariable("BARGAME_CAPTURE_HOME_CORNER") != "1") yield break;
+            home.Player.Motor.Teleport(home.Room.TransformPoint(
+                new Vector3(-2.9f, PlayerFactory.GroundedRootOffset, -1f)));
+            home.Player.GameObject.transform.rotation = Quaternion.Euler(0f, -30f, 0f);
+            home.CameraFollow.SetCinematicMotionEnabled(false);
+            home.CameraFollow.RotatePitch(-home.CameraFollow.CurrentOrbitPitch);
+            foreach (int yaw in new[] { -34, -30, -26 })
+            {
+                home.CameraFollow.RotateYaw(yaw - home.CameraFollow.WalkingYaw);
+                home.CameraFollow.Snap();
+                yield return null;
+                AreaCaptureFixture.CaptureCurrentCamera(home.CameraFollow.Camera, "HomeCorner", $"view{yaw}", 1280, 720);
+            }
+        }
+
+        [UnityTest]
         [Category("HomeCameraComposition")]
         public IEnumerator
-            HomeScene_BuildsBathroomAtmosphereAndThreeStableFixedShots()
+            HomeScene_ShoulderViewReturnsFromBathroomWithAtmosphere()
         {
             AsyncOperation load =
                 SceneManager.LoadSceneAsync(
@@ -281,23 +314,14 @@ namespace BarPromenade.Tests.PlayMode
                 Object.FindObjectsByType<AudioListener>(
                     FindObjectsInactive.Exclude),
                 Has.Length.EqualTo(1));
-            Assert.That(home.CameraFollow.FixedPoseActive, Is.True);
-            Assert.That(
-                home.FixedCamera.ActiveShotKind,
-                Is.EqualTo(HomeCameraShotKind.MainRoom));
-            Assert.That(
-                home.Player.Visual,
-                Is.TypeOf<Player3DCharacterPresentation>());
-
-            Vector3 mainPosition =
-                home.CameraFollow.FixedBasePosition;
-            Quaternion mainRotation =
-                home.CameraFollow.FixedBaseRotation;
-            float mainFov =
-                home.CameraFollow.FixedBaseFieldOfView;
-            Rect mainHold = home.FixedCamera.ActiveShot.HoldBounds;
-            Assert.That(mainFov, Is.EqualTo(52f).Within(0.001f));
-            Assert.That(mainPosition.y, Is.EqualTo(2.4f).Within(0.001f));
+            Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
+            Assert.That(home.FixedCamera.ActiveShotKind, Is.EqualTo(HomeCameraShotKind.MainRoom));
+            Assert.That(home.Player.Visual, Is.TypeOf<Player3DCharacterPresentation>());
+            Assert.That(home.Player.Motor.CameraRelativeWalking, Is.False);
+            home.CameraFollow.SetCinematicMotionEnabled(false);
+            home.CameraFollow.Snap();
+            Vector3 mainPosition = camera.transform.position;
+            Assert.That(home.CameraFollow.FollowFieldOfView, Is.EqualTo(62f));
             Assert.That(
                 home.Layout.TryGetFurniture(
                     HomeFurnitureKind.Bookcase,
@@ -332,63 +356,36 @@ namespace BarPromenade.Tests.PlayMode
                 Is.False,
                 "The lower fixed camera must not sit inside the bookcase.");
             AssertPlayerVisible(camera, home.Player.GameObject.transform);
-            AssertEmitterVisible(camera, mainEmitter);
+            // The player can turn around to look at the entry fixtures.
+            home.CameraFollow.RotateYaw(180f - home.CameraFollow.WalkingYaw);
+            home.CameraFollow.RotatePitch(-14f - home.CameraFollow.CurrentOrbitPitch);
+            home.CameraFollow.Snap();
             AssertEntryDoorLamp(
                 home,
                 camera,
                 exitDoorRenderer);
-            Assert.That(
-                Physics.CheckSphere(
-                    mainPosition,
-                    0.08f,
-                    ~0,
-                    QueryTriggerInteraction.Ignore),
-                Is.False,
-                "The main fixed-camera anchor must not intersect geometry.");
-
-            home.Player.Motor.Teleport(
-                new Vector3(
-                    cornerBookcase.Bounds.xMax +
-                    playerController.radius +
-                    0.02f,
-                    0.12f,
-                    mainPosition.z));
-            yield return null;
-            Assert.That(
-                home.FixedCamera.ActiveShotKind,
-                Is.EqualTo(HomeCameraShotKind.HomeSofa));
-            AssertPlayerVisible(
-                camera,
-                home.Player.GameObject.transform);
-            AssertForegroundBookcaseOcclusionContract(
-                home,
-                cornerBookcaseCollider);
-
-            AssertPlayerPresentationInFrame(camera, home.Player.Visual);
-            home.Player.Motor.Teleport(new Vector3(-4.85f, 0.12f, 1.80f));
-            yield return null;
-            Assert.That(
-                home.FixedCamera.ActiveShotKind,
-                Is.EqualTo(HomeCameraShotKind.HomeKitchen));
-            AssertPlayerPresentationInFrame(camera, home.Player.Visual);
-            Assert.That(Physics.CheckSphere(
-                    home.CameraFollow.FixedBasePosition, 0.08f, ~0,
-                    QueryTriggerInteraction.Ignore), Is.False,
-                "The kitchen camera must stand clear of the furniture.");
-
-            home.Player.Motor.Teleport(
-                new Vector3(
-                    mainHold.center.x,
-                    home.Layout.PlayerSpawn.y,
-                    mainHold.center.y));
-            yield return null;
-
-            Assert.That(
-                home.FixedCamera.ActiveShotKind,
-                Is.EqualTo(HomeCameraShotKind.MainRoom));
-            AssertPlayerPresentationInFrame(
-                camera,
-                home.Player.Visual);
+            home.CameraFollow.RotateYaw(-home.CameraFollow.WalkingYaw);
+            home.CameraFollow.RotatePitch(13f - home.CameraFollow.CurrentOrbitPitch);
+            home.CameraFollow.Snap();
+            foreach (var (position, zone) in new[]
+            {
+                (new Vector3(cornerBookcase.Bounds.xMax + playerController.radius + .02f, .12f, -2.25f),
+                    HomeCameraShotKind.HomeSofa),
+                (new Vector3(-4.85f, .12f, 1.80f), HomeCameraShotKind.HomeKitchen),
+                (home.Layout.PlayerSpawn, HomeCameraShotKind.MainRoom)
+            })
+            {
+                home.Player.Motor.Teleport(position);
+                yield return null;
+                yield return null;
+                Assert.That(home.FixedCamera.ActiveShotKind, Is.EqualTo(zone));
+                Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
+                home.CameraFollow.Snap();
+                AssertPlayerVisible(camera, home.Player.GameObject.transform);
+                Assert.That(Physics.CheckSphere(camera.transform.position, .08f, ~0,
+                    QueryTriggerInteraction.Ignore), Is.False);
+            }
+            AssertForegroundBookcaseOcclusionContract(home, cornerBookcaseCollider);
 
             Quaternion playerHeading = home.Player.GameObject.transform.rotation;
             home.Player.Motor.Teleport(
@@ -448,19 +445,8 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 home.FixedCamera.ActiveShotKind,
                 Is.EqualTo(HomeCameraShotKind.MainRoom));
-            Assert.That(
-                Vector3.Distance(
-                    camera.transform.position,
-                    mainPosition),
-                Is.LessThan(0.001f));
-            Assert.That(
-                Quaternion.Angle(
-                    home.CameraFollow.FixedBaseRotation,
-                    mainRotation),
-                Is.LessThan(0.01f));
-            Assert.That(
-                camera.fieldOfView,
-                Is.EqualTo(mainFov).Within(0.001f));
+            Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
+            Assert.That(camera.fieldOfView, Is.EqualTo(62f).Within(.1f));
             AssertPlayerVisible(camera, home.Player.GameObject.transform);
             LogAssert.NoUnexpectedReceived();
         }
@@ -524,6 +510,7 @@ namespace BarPromenade.Tests.PlayMode
                     group.Renderers[index].sharedMaterial,
                     Is.SameAs(HomeOcclusionResources.DitherMaterial));
             }
+            Assert.That(home.PlayerOcclusion.GetVisibility(group), Is.EqualTo(1f));
         }
 
         private static void AssertFurnitureOcclusionCoverage(

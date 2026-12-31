@@ -215,7 +215,7 @@ namespace BarPromenade.Tests.PlayMode
                     HomeBalconyResources
                         .GlassMaterial));
             Assert.That(home.BalconyDoor, Is.Not.Null);
-            Assert.That(home.BalconyDoor.IsOpen, Is.True);
+            Assert.That(home.BalconyDoor.IsClosed, Is.True);
             Assert.That(home.BalconyDoor.Panels, Has.Length.EqualTo(4));
             Assert.That(home.BalconyDoor.PanelColliders, Has.Length.EqualTo(4));
             foreach (Transform panel in home.BalconyDoor.Panels)
@@ -258,8 +258,8 @@ namespace BarPromenade.Tests.PlayMode
                         0.31f,
                         ~0,
                         QueryTriggerInteraction.Ignore),
-                    Is.False,
-                    "The apartment and balcony must share a capsule-clear doorway.");
+                    Is.True,
+                    "The closed panels must prevent walking through without E.");
             }
 
             Camera camera = Camera.main;
@@ -1399,11 +1399,11 @@ namespace BarPromenade.Tests.PlayMode
                     activation.xMin + 1.10f,
                     PlayerHomeBalconyGeometry.DoorCenterZ)
             };
-            Assert.That(home.BalconyDoor.IsOpen, Is.True);
+            Assert.That(home.BalconyDoor.IsClosed, Is.True);
             foreach (BoxCollider panel in home.BalconyDoor.PanelColliders)
                 Assert.That(home.Room.InverseTransformPoint(panel.bounds.max).x,
                     Is.LessThan(PlayerHomeBalconyGeometry.HomeFacadeX + .10f),
-                    "The folded solid sections must stay on the room side of the balcony shot.");
+                    "The closed solid sections must stay on the room side of the balcony shot.");
             for (int sampleIndex = 0; sampleIndex < samples.Length; sampleIndex++)
             {
                 home.Player.Motor.Teleport(
@@ -1415,7 +1415,7 @@ namespace BarPromenade.Tests.PlayMode
                 home.PlayerOcclusion.RefreshImmediate();
                 Assert.That(home.PlayerOcclusion.GetVisibility(doorGroup),
                     Is.EqualTo(1f).Within(.001f),
-                    "The folded door must leave the balcony view clear without fading its joinery.");
+                    "The closed door must leave the balcony view clear without fading its joinery.");
             }
 
 

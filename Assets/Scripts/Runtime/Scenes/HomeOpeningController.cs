@@ -23,11 +23,9 @@ namespace BarPromenade
         }
 
         private const float ClockFieldOfView = 42f;
-        private const float SleeperFieldOfView = 57f;
         // BedExit now carries its own four beats over six seconds, so the
         // opening only stretches it a little rather than doubling it.
         public const float OpeningWakeDurationMultiplier = 1.15f;
-        public const float WakeCameraPathHeight = 0.32f;
 
         // The day-start screen is deliberately one small vertical card.
         // Keep these logical rects together so drawing and pointer hitboxes
@@ -50,18 +48,6 @@ namespace BarPromenade
         private bool initialClockFramePending;
         private bool restored;
         private bool newGamePending;
-        private Vector3 wakeCameraStartPosition;
-        private Quaternion wakeCameraStartRotation;
-        private float wakeCameraStartFieldOfView;
-        private Vector3 wakeCameraPathControlPosition;
-        private Vector3 wakeCameraTargetPosition;
-        private Quaternion wakeCameraTargetRotation;
-        private float wakeCameraTargetFieldOfView;
-        private Vector3 wakeCameraFinalPosition;
-        private Quaternion wakeCameraFinalRotation;
-        private float wakeCameraFinalFieldOfView;
-        private float wakeCameraMotionDurationSeconds;
-
         public bool IsInitialized { get; private set; }
         public bool IsNewGameProfile { get; private set; }
         public bool QuitRequested { get; private set; }
@@ -77,13 +63,7 @@ namespace BarPromenade
             private set;
         } = HomeOpeningMenuOption.WakeUp;
         public bool IsCameraTransitioning =>
-            IsNewGameProfile ? home != null && home.Sleep.IsCameraReturning :
-            timeline != null &&
-            timeline.Phase == HomeOpeningPhase.Waking &&
-            timeline.PhaseElapsedSeconds <
-            wakeCameraMotionDurationSeconds;
-        public Vector3 WakeCameraTargetPosition =>
-            wakeCameraTargetPosition;
+            IsNewGameProfile && home != null && home.Sleep.IsCameraReturning;
 
         private HomeOpeningPhase NewGamePhase
         {
@@ -301,15 +281,8 @@ namespace BarPromenade
                 home.AlarmClock.StopRinging();
             }
 
-            if (timeline.Phase ==
-                HomeOpeningPhase.Waking)
-            {
-                ApplyWakeCameraTransition();
-            }
-            else
-            {
-                ApplyCameraPose(OpeningCameraPose.Clock);
-            }
+            ApplyCameraPose(timeline.Phase == HomeOpeningPhase.ClockHold
+                ? OpeningCameraPose.Clock : OpeningCameraPose.Sleeper);
 
             if (timeline.Phase ==
                 HomeOpeningPhase.AwaitingWake)
@@ -354,7 +327,6 @@ namespace BarPromenade
                 return false;
             }
 
-            BeginWakeCameraTransition();
             return true;
         }
 
@@ -433,171 +405,19 @@ namespace BarPromenade
                 return;
             }
 
-            ResolveCameraPose(
-                pose,
-                out Vector3 position,
-                out Quaternion rotation,
-                out float fieldOfView);
-            home.CameraFollow.SetFixedPose(
-                position,
-                rotation,
-                fieldOfView);
             appliedCameraPose = pose;
-            if (pose == OpeningCameraPose.Clock)
+            if (pose == OpeningCameraPose.Sleeper)
             {
-                // The alarm clock macro: the dial sharp, the dark
-                // flat behind it a wash.
-                CinematicDepthOfField.Begin(
-                    Vector3.Distance(
-                        position,
-                        home.AlarmClock.transform.position),
-                    4f);
-            }
-        }
-
-        private void BeginWakeCameraTransition()
-        {
-            wakeCameraStartPosition =
-                home.CameraFollow.FixedBasePosition;
-            wakeCameraStartRotation =
-                home.CameraFollow.FixedBaseRotation;
-            wakeCameraStartFieldOfView =
-                home.CameraFollow.FixedBaseFieldOfView;
-            ResolveCameraPose(
-                OpeningCameraPose.Sleeper,
-                out wakeCameraTargetPosition,
-                out wakeCameraTargetRotation,
-                out wakeCameraTargetFieldOfView);
-            wakeCameraPathControlPosition =
-                Vector3.Lerp(
-                    wakeCameraStartPosition,
-                    wakeCameraTargetPosition,
-                    0.5f) +
-                Vector3.up * WakeCameraPathHeight;
-            HomeCameraShot gameplayShot =
-                home.FixedCamera.ActiveShot;
-            wakeCameraFinalPosition =
-                gameplayShot.Position;
-            wakeCameraFinalRotation =
-                gameplayShot.Rotation;
-            wakeCameraFinalFieldOfView =
-                gameplayShot.FieldOfView;
-            wakeCameraMotionDurationSeconds =
-                Mathf.Max(
-                    HomeOpeningTimeline
-                        .WakeCameraTransitionSeconds,
-                    (float)home.AnimatedInteraction
-                        .ExitDurationSeconds);
-        }
-
-        private void ApplyWakeCameraTransition()
-        {
-            if (timeline.WakeCameraTransitionComplete)
-            {
-                ApplyWakeCameraSettle();
+                CinematicDepthOfField.End();
+                home.ShowSleepingSofa();
                 return;
             }
 
-            float blend =
-                timeline.WakeCameraTransitionBlend;
-            float inverseBlend = 1f - blend;
-            Vector3 position =
-                inverseBlend *
-                inverseBlend *
-                wakeCameraStartPosition +
-                2f *
-                inverseBlend *
-                blend *
-                wakeCameraPathControlPosition +
-                blend *
-                blend *
-                wakeCameraTargetPosition;
-            home.CameraFollow.SetFixedPose(
-                position,
-                Quaternion.Slerp(
-                    wakeCameraStartRotation,
-                    wakeCameraTargetRotation,
-                    blend),
-                Mathf.Lerp(
-                    wakeCameraStartFieldOfView,
-                    wakeCameraTargetFieldOfView,
-                    blend));
-            CinematicDepthOfField.SetFocusDistance(
-                Vector3.Distance(
-                    position,
-                    home.Bed.transform.position +
-                    Vector3.up * 0.4f));
-        }
-
-        private void ApplyWakeCameraSettle()
-        {
-            float settleDuration =
-                wakeCameraMotionDurationSeconds -
-                HomeOpeningTimeline
-                    .WakeCameraTransitionSeconds;
-            float progress =
-                settleDuration > 0f
-                    ? (timeline.PhaseElapsedSeconds -
-                       HomeOpeningTimeline
-                           .WakeCameraTransitionSeconds) /
-                      settleDuration
-                    : 1f;
-            float blend = SmootherStep(progress);
-            home.CameraFollow.SetFixedPose(
-                Vector3.Lerp(
-                    wakeCameraTargetPosition,
-                    wakeCameraFinalPosition,
-                    blend),
-                Quaternion.Slerp(
-                    wakeCameraTargetRotation,
-                    wakeCameraFinalRotation,
-                    blend),
-                Mathf.Lerp(
-                    wakeCameraTargetFieldOfView,
-                    wakeCameraFinalFieldOfView,
-                    blend));
-            appliedCameraPose =
-                blend < 1f
-                    ? OpeningCameraPose.Sleeper
-                    : OpeningCameraPose.None;
-            if (blend >= 1f)
-            {
-                // The gameplay shot has taken over; the wake close-up
-                // is finished.
-                CinematicDepthOfField.End();
-            }
-        }
-
-        private void ResolveCameraPose(
-            OpeningCameraPose pose,
-            out Vector3 position,
-            out Quaternion rotation,
-            out float fieldOfView)
-        {
-            if (pose == OpeningCameraPose.Clock)
-            {
-                Vector3 target =
-                    home.AlarmClock.transform.position +
-                    new Vector3(0f, -0.009f, 0f);
-                position =
-                    target +
-                    home.AlarmClock.transform.TransformDirection(
-                        new Vector3(-0.34f, 0.29f, -0.885f));
-                rotation = LookAt(position, target);
-                fieldOfView = ClockFieldOfView;
-            }
-            else
-            {
-                // Aim between the hips and the chest of the man on the
-                // mattress, not at the pelvis bone itself.
-                Vector3 target =
-                    home.BedInteractionPlan.ActionHipPosition +
-                    new Vector3(0f, 0.14f, 0f);
-                position =
-                    new Vector3(-4.54f, 2.25f, -2.82f);
-                rotation = LookAt(position, target);
-                fieldOfView = SleeperFieldOfView;
-            }
+            Transform clock = home.AlarmClock.transform;
+            Vector3 target = clock.position + new Vector3(0f, -.009f, 0f);
+            Vector3 position = target + clock.TransformDirection(new Vector3(-.34f, .29f, -.885f));
+            home.CameraFollow.SetFixedPose(position, LookAt(position, target), ClockFieldOfView);
+            CinematicDepthOfField.Begin(Vector3.Distance(position, clock.position), 4f);
         }
 
         private void ApplyClockDisplay()

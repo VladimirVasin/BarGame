@@ -406,7 +406,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(Vector3.Distance(hero.Registry.Anchors.Pelvis.position, seat.Plan.ActionHipPosition),
                 Is.LessThan(.03f), "The seated pelvis must meet the visible chair rather than float beside it.");
             Assert.That(home.Player.Motor.InputEnabled, Is.False);
-            Assert.That(home.CameraFollow.FixedPoseActive, Is.True);
+            Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
             using (var captures = new HomeCaptures(camera))
             {
                 CaptureDetail(captures, "day-07-dining-seated", new Vector3(-.6f, 1.8f, -2.9f),
@@ -421,7 +421,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return null;
             Assert.That(Vector3.Distance(home.Player.GameObject.transform.position, seat.Plan.EntryRootPosition),
                 Is.LessThan(.03f));
-            Assert.That(home.CameraFollow.FixedPoseActive, Is.True);
+            Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
             Assert.That(home.Player.ContactShadow.enabled, Is.EqualTo(shadowEnabled));
             for (int index = 0; index < rendererStates.Length; index++)
                 Assert.That(home.Player.Visual.Renderers[index].enabled, Is.EqualTo(rendererStates[index]));
@@ -430,7 +430,7 @@ namespace BarPromenade.Tests.PlayMode
             EnterFreeCamera(freeCamera);
             using (var captures = new HomeCaptures(camera)) captures.Write("day-07-dining-stood-up-free-camera");
             Assert.That(freeCamera.Exit(), Is.True);
-            Assert.That(home.CameraFollow.FixedPoseActive, Is.True);
+            Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
         }
 
         private IEnumerator StandFromDiningSeatWithE(CityBenchSitInteraction seat)
@@ -600,8 +600,8 @@ namespace BarPromenade.Tests.PlayMode
                     "Closing the silent painting inspection did not release its animation, camera and hero input.");
                 yield return null;
                 Assert.That(home.InteractionPrompt.HasHeldPage, Is.False);
-                Assert.That(home.CameraFollow.FixedPoseActive, Is.True);
-                Assert.That(Vector3.Distance(camera.transform.position, ordinaryCamera.position), Is.LessThan(.01f));
+                Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
+                Assert.That(Vector3.Distance(camera.transform.position, home.CameraFollow.ResolveReleasePose().position), Is.LessThan(.03f));
                 Assert.That(Quaternion.Angle(camera.transform.rotation, ordinaryCamera.rotation), Is.LessThan(.1f));
                 Assert.That(camera.fieldOfView, Is.EqualTo(ordinaryLens).Within(.01f));
                 Assert.That(Vector3.Distance(home.Player.GameObject.transform.position, painting.Staging.Exit.RootPosition),
