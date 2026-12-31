@@ -42,7 +42,17 @@ namespace BarPromenade
                 // Mesh vertices are in room metres. Preserve the closed pose as
                 // magnets join the moving leaf and linen joins the sleep group.
                 string group = null;
-                if (zone == "Fridge")
+                if (zone is "LeftSlipper" or "RightSlipper")
+                {
+                    Transform shoe = dressing.transform.Find(zone);
+                    if (!shoe)
+                    {
+                        shoe = new GameObject(zone).transform;
+                        shoe.SetParent(dressing.transform, false);
+                    }
+                    renderer.transform.SetParent(shoe, true);
+                }
+                else if (zone == "Fridge")
                 {
                     renderer.transform.SetParent(fridge, true);
                     group = HomeInteriorWorldBuilder.RefrigeratorOccluderId;

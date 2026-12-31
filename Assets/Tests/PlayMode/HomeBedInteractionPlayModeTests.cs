@@ -677,7 +677,11 @@ namespace BarPromenade.Tests.PlayMode
             {
                 AssertHandsClearActualBedding($"BedExit stand at {home.AnimatedInteraction.ClipProgress:P1}");
                 AreaCaptureFixture.CaptureHomeBedMotionFrame(home, "BedExit", (float)Time.timeAsDouble);
-                AssertSleepGameplayCamera();
+                if (home.Sleep.IsActive)
+                {
+                    Assert.That(home.CameraFollow.FixedPoseActive, Is.True);
+                    AssertWakeFraming(idleAnchors.Head);
+                }
                 if (home.AnimatedInteraction.ClipProgress >= 1f)
                 {
                     sawStandingTerminal = true;

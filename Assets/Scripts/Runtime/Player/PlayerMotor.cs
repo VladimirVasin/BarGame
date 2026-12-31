@@ -388,8 +388,11 @@ namespace BarPromenade
 
         private float balanceHeadingWeaveDegrees;
 
+        internal uint TeleportVersion { get; private set; }
+
         public void Teleport(Vector3 position)
         {
+            TeleportVersion++;
             ClearRoadContact();
             if (presentation is Player3DCharacterPresentation model) model.ResetStreetPose();
             Reposition(position);

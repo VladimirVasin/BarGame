@@ -9,7 +9,7 @@ namespace BarPromenade
         private const float PocketWalkDelay = 3f;
         private float rainExposure, pocketRain, walkingSeconds;
         private bool pocketsSettled;
-        internal bool BareFeet => pocketWardrobe && pocketWardrobe.IsConfigured &&
+        internal bool BareFeet => slippers?.Worn != true && pocketWardrobe && pocketWardrobe.IsConfigured &&
             (pocketWardrobe.HasAppearanceLease || pocketWardrobe.GetEquippedItem("boots") == null);
 
         internal static bool EnteredPockets(float before, float after) =>

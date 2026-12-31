@@ -1303,6 +1303,7 @@ namespace BarPromenade
             // Leather flex follows the completed foot/shin transforms, including
             // combat contact samples made before the next rendered frame.
             bootDeformation?.ApplyPose();
+            slippers?.Present();
         }
 
         internal void RestoreCorpseStepPose() => corpseStepPose?.Restore();
@@ -3733,6 +3734,7 @@ namespace BarPromenade
                     streetChange = false;
                 }
                 ApplyActionWeight();
+                if (IsClipActive) RestSleepingArm();
                 PublishSecondaryMotionClock();
             }
         }

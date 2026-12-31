@@ -358,7 +358,7 @@ namespace BarPromenade
             FixedCamera.Initialize(
                 CameraFollow,
                 Player.GameObject.transform,
-                HomeCameraPlan.Create(Layout, BalconyLayout), BalconyDoor);
+                HomeCameraPlan.Create(Layout, BalconyLayout), BalconyDoor, Layout);
             DiningSeat = HomeDiningSeatPlan.Build(Room, Layout, Player, camera);
             Painting = HomeWallPainting.Build(Room);
             Wardrobe = Room.GetComponentInChildren<HomeWardrobeInteraction>();
@@ -430,6 +430,8 @@ namespace BarPromenade
             yield return new CompositionStep("exterior_life", 0.90f);
             phaseTimer.Restart();
             BuildBedInteraction();
+            var hero = (Player3DCharacterPresentation)Player.Visual;
+            hero.BindHomeSlippers(Room.GetComponentInChildren<HomeApartmentDressing>(true), Bed);
             BuildRefrigeratorInteraction();
             BuildBalconySmokingInteraction();
             BuildBathroomSceneInteractions();
@@ -562,16 +564,8 @@ namespace BarPromenade
 
         internal void ShowSleepingSofa()
         {
-            // A high side view keeps both armrests and the rising head in
-            // the same frame. Widen vertically for narrower displays.
-            Vector3 center = BedInteractionPlan.ActionHipPosition;
-            center.z -= HomeBedInteractionPlan.ActionHipFootwardOffset;
-            center.y = 0f;
-            Vector3 eye = Room.TransformPoint(center + new Vector3(2.15f, 2.66f, -.07f));
-            Vector3 aim = Room.TransformPoint(center + new Vector3(.26f, .60f, 0f));
-            float aspect = Mathf.Max(.64f, CameraFollow.Camera.aspect);
-            float fov = Mathf.Max(40.5f, Camera.HorizontalToVerticalFieldOfView(66f, aspect));
-            CameraFollow.SetFixedPose(eye, Quaternion.LookRotation(aim - eye), Mathf.Min(fov, 100f));
+            Bed.UseSlowWake();
+            CameraFollow.BeginSofaShot(this);
         }
 
         private void FinishDebugWake(PlayerAnimatedInteractionPhase phase)

@@ -5,6 +5,7 @@ namespace BarPromenade
     public sealed partial class Player3DCharacterPresentation
     {
         private object sleepBodyOwner;
+        private Transform sleepingEye;
         private float sleepNightmare, sleepRecovery, sleepStartle, sleepSeatedIdle, sleepBodySeconds;
         private bool sleepBodyApplied, openingAftershock, sleepCurlApplied;
         private Quaternion sleepChestBase, sleepNeckBase, sleepHeadBase;
@@ -39,19 +40,58 @@ namespace BarPromenade
             sleepNightmare = sleepRecovery = sleepStartle = sleepSeatedIdle = sleepBodySeconds = 0f;
         }
 
+        // Correct the sampled arm before exposing even the first frame to a
+        // camera. The sofa runs along room +Z. Aim each segment along the seam
+        // separately so a near-straight elbow cannot flip to the other IK pole.
+        private void RestSleepingArm()
+        {
+            float t = activeClipNormalizedTime;
+            float weight = ActiveClipName switch
+            {
+                "BedEnter" => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.84f, .983f, t)),
+                "BedSleepLoop" => 1f,
+                "BedExit" => 1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.055f, .163f, t)),
+                _ => 0f
+            };
+            if (weight <= 0f || !leftHandBone || !leftUpperArmBone || !leftForearmBone) return;
+            Vector3 hip = pelvisBone.position;
+            Vector3 elbow = hip + new Vector3(-.292f, .018f, -.18f);
+            Vector3 wrist = hip + new Vector3(-.257f, .013f, .102f);
+            Aim(leftUpperArmBone, leftForearmBone, elbow, weight);
+            Aim(leftForearmBone, leftHandBone, wrist, weight);
+            if (hangoverHand)
+            {
+                var palm = hangoverHand.GetAnatomicalFrame(true);
+                Quaternion open = palm.ResolveHandRotation(Vector3.up + .55f * Vector3.right, Vector3.forward);
+                leftHandBone.rotation = Quaternion.Slerp(leftHandBone.rotation, open, weight);
+            }
+
+            static void Aim(Transform joint, Transform tip, Vector3 target, float amount)
+            {
+                Quaternion swing = Quaternion.FromToRotation(tip.position - joint.position, target - joint.position);
+                joint.rotation = Quaternion.Slerp(Quaternion.identity, swing, amount) * joint.rotation;
+            }
+        }
+
         private void ApplySleepBodyPresentation()
         {
             RestoreSleepBodyPresentation();
             if (!isActiveAndEnabled || ragdollPoseActive || !IsClipActive) return;
-            // The free hand relaxes across both sleeping seams, including a
-            // direct debug wake. Never curl a palm bearing the seated load.
+            slippers?.GuideFeet(ActiveClipName, activeClipNormalizedTime);
+            bool slow = sleepBodyOwner is HomeBedInteraction;
+            bool loop = ActiveClipName == "BedSleepLoop";
+            bool exit = ActiveClipName == "BedExit";
             float tClip = activeClipNormalizedTime;
+            float rub = slow && exit ? WakeGesture(tClip, .073f, .168f, .246f, .307f) : 0f;
+            float inhale = loop ? WakeGesture(tClip, 0f, .32f, .43f, .79f) : 0f;
+            if (loop && (slow || sleepBodyOwner == null))
+                faceDeformation?.ApplyBreathing(.14f + .8f * inhale, 0f);
             float curl = ActiveClipName switch
             {
                 "BedEnter" => .09f * Mathf.SmoothStep(0f, 1f, (tClip - .80f) / .20f),
                 "BedSleepLoop" => .09f + .055f * WakeGesture(tClip, .18f, .46f, .51f, .83f)
                     + .22f * sleepNightmare + .29f * sleepStartle,
-                "BedExit" => .09f * (1f - Mathf.SmoothStep(0f, 1f, tClip / .13f)),
+                "BedExit" => .09f * (1f - Mathf.SmoothStep(0, 1, tClip / .13f)) + .42f * rub,
                 _ => 0f
             };
             if (curl > 0f && hangoverHand && hangoverHand.isActiveAndEnabled && hangoverHand.FreeForSurface(true))
@@ -59,8 +99,8 @@ namespace BarPromenade
                 hangoverHand.SurfaceCurl(true, curl);
                 sleepCurlApplied = true;
             }
-            if (sleepBodyOwner == null ||
-                (!openingAftershock && sleepNightmare + sleepRecovery + sleepStartle + sleepSeatedIdle <= .00001f)) return;
+            if (!(slow && (loop || exit && tClip < .31f)) && !openingAftershock &&
+                sleepNightmare + sleepRecovery + sleepStartle + sleepSeatedIdle <= .00001f) return;
             sleepChestBase = chestBone.localRotation;
             sleepNeckBase = neckBone.localRotation;
             sleepHeadBase = headBone.localRotation;
@@ -125,7 +165,29 @@ namespace BarPromenade
                 yaw += search;
                 roll -= 4f * guard;
             }
-            chestBone.rotation = Quaternion.AngleAxis(chestPitch, right) * chestBone.rotation;
+            // Let a turn finish across the loop seam. Shoulders follow the cheek
+            // with a delay, while the pelvis and the loaded right palm stay put.
+            float shift = 0f;
+            if (slow && (loop || exit))
+            {
+                float time = Mathf.Repeat(sleepBodySeconds, 23f);
+                float settle = loop ? 1f : 1f - Mathf.SmoothStep(0f, 1f, tClip / .115f);
+                float look = WakeGesture(time, 2.4f, 4.9f, 7.1f, 9.6f)
+                    - .72f * WakeGesture(time, 13.1f, 15.6f, 17.2f, 20.9f);
+                shift = (WakeGesture(time, 2.9f, 5.2f, 6.6f, 9.3f)
+                    - .7f * WakeGesture(time, 13.6f, 15.8f, 16.9f, 20.5f)) * settle;
+                yaw += 11f * look * settle;
+                if (exit)
+                {
+                    shift += WakeGesture(tClip, .025f, .065f, .074f, .13f);
+                    yaw += 8f * WakeGesture(tClip, .018f, .053f, .06f, .12f) - 5f * rub;
+                    pitch += 4f * rub;
+                }
+                chestPitch += .8f * inhale + 1.5f * Mathf.Abs(shift);
+                roll -= 3f * shift;
+            }
+            chestBone.rotation = Quaternion.AngleAxis(6f * shift, up) *
+                Quaternion.AngleAxis(chestPitch, right) * chestBone.rotation;
             if (guard > 0f)
             {
                 Vector3 ribs = Vector3.Lerp(chestBone.position, neckBone.position, .32f) +
@@ -139,6 +201,22 @@ namespace BarPromenade
                 Quaternion.AngleAxis(yaw * .5f, up) * Quaternion.AngleAxis(roll * .5f, forward);
             headBone.rotation = headTurn * headBone.rotation;
 
+            if (rub > 0f && hangoverHand)
+            {
+                if (!sleepingEye) sleepingEye = headBone.Find("face.eye.L");
+                Vector3 normal = headBone.TransformDirection(headPitchProbeHeadForward);
+                float sweep = Mathf.Sin(Mathf.InverseLerp(.168f, .246f, tClip) * 4f * Mathf.PI);
+                Vector3 lid = sleepingEye.position + normal * .039f + right * (.013f * sweep - .009f)
+                    - up * (.016f + .005f * sweep);
+                var palm = hangoverHand.GetAnatomicalFrame(true);
+                Quaternion touch = palm.ResolveHandRotation(-normal, up + .6f * right);
+                float arc = 4f * rub * (1f - rub);
+                leftTarget = Vector3.Lerp(leftTarget, palm.ResolveHandPosition(lid, touch), rub)
+                    + (forward * .19f - right * .052f) * arc;
+                leftRotation = Quaternion.Slerp(leftRotation, touch, rub);
+                Vector3 elbow = leftUpperArmBone.position - right * .18f - up * .25f + forward * .29f;
+                leftHint = Vector3.Lerp(leftHint, elbow, rub);
+            }
             // Solve both wrists from their targets after moving the chest.
             LimbTwoBoneIk.Solve(leftUpperArmBone, leftForearmBone, leftHandBone,
                 leftTarget, leftRotation, leftHint);
@@ -152,6 +230,7 @@ namespace BarPromenade
 
         private void RestoreSleepBodyPresentation()
         {
+            slippers?.RestoreLegs();
             if (sleepCurlApplied)
             {
                 if (hangoverHand && hangoverHand.isActiveAndEnabled) hangoverHand.SurfaceCurl(true, 0f);

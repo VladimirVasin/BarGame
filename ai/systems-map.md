@@ -172,10 +172,10 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Road, park and ground navigation | Masks follow physical bounds; exclusions retain corner overlap, safe eastern street margins stay open. | `RoadWalkableArea`, `CityGroundTraversalPlan{,ner}`, `CityRoadGroundBoundaryPlanner` | Current |
 | Player motor | Inertial tank gait, sprint launch, pace stops, foot contacts. Aim, snow and air. | `PlayerMotor`, `PlayerPoseMatcher`, `PlayerBodyDynamics` | Current |
 | Third-person chase camera | Orbit/RMB;.5m right/1.9m back/aim1.4;physical body follows;collision/dolly/fixed-modal. | `PlayerCameraFollow`, `IntoxicationDollyZoomModel` | Current |
-| Home camera | Shoulder orbit. Tank in all views. Sofa through wake. | `HomeCameraPlan`, `HomeFixedCameraController`, `FixedCameraFocus` | Current |
+| Home camera | Shoulder orbit. Sofa to shoulder and through bath door. Tank controls. | `HomeCameraPlan`, `HomeFixedCameraController`, `HomeBathroomPassage` | Current |
 | Home player visibility | Grouped occluder dither and fixed-shot rules keep the hero visible without changing collision. | `HomeOcclusion{Registry,Resolver}`, `HomePlayerOcclusionController` | Current |
 | Modular 3D hero presentation | Face, seven forms, cold/fatigue, rain hunch, stair pace/feet, plants, pockets, idle gaze/gestures, mirror/FP/portrait. | `Player3D*`, `StrideSupport`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
-| Hero wardrobe | Fitting pose, briefs, jeans+belt, shower lease, session/checkpoint. | `PlayerWardrobe`, `HomeWardrobeInteraction` | Current |
+| Hero wardrobe | Fitting, briefs, jeans+belt, home slippers, shower lease, session/checkpoint. | `PlayerWardrobe`, `HomeWardrobeInteraction` | Current |
 | Hero hair | Nine guides reuse rotations across growth stages. Live wind/falls, pause and mirror. | `PlayerHair`, `SecondaryMotionBakeRuntime` | Current |
 | Hero jacket cloth | Open collar, sprung hem through falls, folds and hand access. Surface solver in Editor. | `PlayerJacketCloth*`, `PlayerClothPhysicsPolicy` | Current |
 | Wearable scarf | Hero/mouth/mirror;5s area height;Combat:rig,0physics. Owned ray buffers/pose-mask leases. | `PlayerScarf*`, `PlayerClothPhysicsPolicy`, `GameSessionState` | Current |
@@ -183,7 +183,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Alpine frost presentation | Session frost; scarf halves growth, full frost stops cues; warm zones thaw. | `AlpineColdExposure{Model,Driver}`, `AlpineColdFrostPass`, `AlpineFrostAudio` | Current |
 | Silent Hill attention | Layered gaze reacts to nearby authored targets within rig limits and yields to contextual ownership. | `PlayerAttention{Rules,Controller,Magnet}`, `IntoxicationHeadModel` | Current |
 | Continuous 3D player interactions | Positioned entry/exit/contact continuity; optional exit hold/tail timing; owned presentation/input cleanup. | `PlayerAnimatedInteraction{Timeline,Controller}`, `PlayerDoorAction{Plan,Controller,Target}` | Current |
-| Sofa sleep and wake | Two hand-supported pelvis steps with seated stops; domed pillow dents and recovers. | `HomeBedInteraction{,Plan}`, `PlayerAnimatedInteractionPelvisPath` | Current |
+| Sofa sleep and wake | Eye rub, alternating leg reaches with palm support, then slippers. Pillow dents and recovers. | `HomeBedInteraction{,Plan}`, `PlayerAnimatedInteractionPelvisPath` | Current |
 | City bench and park game-table seats | Shared sit/rest/stand; owning seat retains E/prompt and nested handlers through cleanup. | `CityParkBenchPlanner`, `CityBenchSit{Plan,WorldBuilder}` | Current |
 | City sedans and parking | Traffic, exhaust, impact, lots, delivery. | `CityTrafficExhaust`, `CityAmbientTraffic`, `CityRoadVehicleFeedback`, `{Ridge,District}Parking*`, `CityParkingLife` | Current |
 | Ferryman radio and road speech | Three stations, playheads and cabin reactions persist; passenger exit switches the radio off. | `LastRouteRadioMusicPlayer`, `LastRouteRideSpeech{Session,View}` | Current |

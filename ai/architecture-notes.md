@@ -459,8 +459,13 @@
 
 - **Accepted exception 2026-12-31, user — apartment, art §7, story §6/11.**
   Home uses City movement with shoulder orbit and fixed bath and balcony
-  shots. Held keys keep their direction. Manual wake frames the whole sofa tightly.
-  Return to orbit only after standing. Film chair and CRT at the window. Calendar decor,
+  shots. HomeBathroomPassage eases into the corner and turns out from the focused view.
+  The mirror follows the lens and the zone follows the hero. Held keys keep
+  their direction. Manual wake starts wide. Track the eyes through the rub.
+  BedExit pairs each palm push with the opposite leg reaching forward, then lowers each foot directly into its slipper. Household soles follow ankle axes. Wardrobe previews slippers locally, removes them for shoes or bathing and rolls back on cancel.
+  Widen on rising. PlayerCameraFollow.Home
+  clears the locked room and circles to his shoulder as play resumes. Dampen hand motion at rest.
+  Keep the seated title frame still until E. Film chair and CRT at the window. Calendar decor,
   shared finishes, existing lights and passes. Film stays separate.
 
 - **Accepted 2026-10-30 — surrounding Home city view:**
@@ -6267,7 +6272,7 @@
   collider-free clock. Prepared startup reads actual05:00 through the opening dream; legacy only: Reusable four-digit/28-segment
   display flickers05:59 across the silent five-second menu boundary; Wake Up
   sets solid06:00/session time and a spatial22050Hz mono mechanical SFX/World
-  ring/bounded rattle. Sofa shot holds through the 3 s alarm and rise.
+  ring/bounded rattle. Stay on the face through the alarm, then pull back.
   Later visits read session time silently except final7.
   The2026-09-05 refinement scales body/display to60%(.276×.162×.144m), retains
   nightstand and readable closer shot; rattle scales, timing/audio handoff stay

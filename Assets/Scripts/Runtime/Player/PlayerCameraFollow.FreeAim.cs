@@ -165,6 +165,8 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            EndSofaShot();
+            WalkingAroundSofa = false;
             CancelAimTransition();
             GameCursor.Release(this);
             mouseLookResetPending = true;

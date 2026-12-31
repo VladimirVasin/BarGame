@@ -91,6 +91,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior, LoadSceneMode.Single);
             var home = Object.FindAnyObjectByType<HomeInteriorRoot>();
             Assert.That(home.Arrival, Is.EqualTo(arrival));
+            home.CameraFollow.Camera.aspect = 16f / 9f;
             Time.captureDeltaTime = 1f / 30f;
             if (home.Opening != null)
             {
@@ -116,32 +117,150 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(viewport.x, Is.InRange(.025f, .975f), world.ToString());
                 Assert.That(viewport.y, Is.InRange(.025f, .975f), world.ToString());
             }
-            foreach (float x in new[] { sofa.Bounds.xMin, sofa.Bounds.xMax })
-            foreach (float z in new[] { sofa.Bounds.yMin, sofa.Bounds.yMax })
-            foreach (float y in new[] { 0f, sofa.Height })
-                InFrame(home.Room.TransformPoint(new Vector3(x, y, z)));
-            float ArmX(float z) => camera.WorldToViewportPoint(
-                home.Room.TransformPoint(new Vector3(sofa.Bounds.xMax, .72f, z))).x;
-            Assert.That(ArmX(sofa.Bounds.yMax) - ArmX(sofa.Bounds.yMin),
-                Is.GreaterThan(.74f * Mathf.Min(1f, (16f / 9f) / camera.aspect)), "Keep the sofa large.");
-            var head = ((Player3DCharacterPresentation)home.Player.Visual).Registry.Anchors.Head;
-            bool capture = System.Environment.GetEnvironmentVariable("BARGAME_CAPTURE_SLEEPING_SOFA") == "1";
-            if (capture) AreaCaptureFixture.CaptureCurrentCamera(camera, "SleepingSofa", arrival.ToString(), 960, 540);
-            bool exiting = false;
-            for (int frame = 0; frame < 480 && home.AnimatedInteraction.IsActive; frame++)
+            void CheckSofa()
             {
+                for (int i = 0; i < 8; i++)
+                    InFrame(home.Room.TransformPoint(new Vector3((i & 1) == 0 ? sofa.Bounds.xMin : sofa.Bounds.xMax,
+                        (i & 2) == 0 ? 0f : sofa.Height, (i & 4) == 0 ? sofa.Bounds.yMin : sofa.Bounds.yMax)));
+            }
+            var rig = ((Player3DCharacterPresentation)home.Player.Visual).Registry;
+            var head = rig.Anchors.Head;
+            Transform leftKnee = rig.AnatomicalParts.First(p => p.Part == Player3DAnatomicalPart.LeftShin).Bone;
+            Transform rightKnee = rig.AnatomicalParts.First(p => p.Part == Player3DAnatomicalPart.RightShin).Bone;
+            Transform left = head.Find("face.eye.L"), right = head.Find("face.eye.R");
+            Assert.That(left && right, Is.True);
+            Vector3 face = (left.position + right.position) * .5f;
+            Vector3 eyes = camera.WorldToViewportPoint(face);
+            Assert.That(eyes.x, Is.InRange(.16f, .40f));
+            Assert.That(eyes.y, Is.InRange(.34f, .74f));
+            Assert.That(eyes.z * 2f * Mathf.Tan(lens * .5f * Mathf.Deg2Rad), Is.GreaterThan(1f),
+                "Start wide before moving in to the face.");
+            InFrame(leftKnee.position);
+            InFrame(rightKnee.position);
+            var elbow = rig.AnatomicalParts.First(p => p.Part == Player3DAnatomicalPart.LeftForearm).Bone;
+            var wrist = rig.AnatomicalParts.First(p => p.Part == Player3DAnatomicalPart.LeftHand).Bone;
+            Transform slipperL = home.Room.Find("LeftSlipper"), slipperR = home.Room.Find("RightSlipper");
+            float highestElbow = 0, closestWrist = float.PositiveInfinity;
+            bool rightFirst = false, bothDown = false, halfBlink = false, pause = false;
+            Vector3 dockL = slipperL.position, dockR = slipperR.position;
+            float leftSlide = 0f, rightSlide = 0f, drift = 0f;
+            Vector2 gathered = default, firstPush = default, secondPush = default;
+            float highestAnkleAfterPush = 0f;
+            var skin = (SkinnedMeshRenderer)rig.FaceAtlas.Renderer;
+            int jaw = skin.sharedMesh.GetBlendShapeIndex("Face.Jaw");
+            float lowJaw = 100f, highJaw = 0f;
+            Assert.That(elbow.position.y - rig.Anchors.Pelvis.position.y, Is.LessThan(.10f));
+            bool capture = System.Environment.GetEnvironmentVariable("BARGAME_CAPTURE_SLEEPING_SOFA") == "1";
+            if (capture) Assert.That(AudioListener.volume, Is.Zero);
+            Vector3 first = shot.position;
+            int sample = 0;
+            float peakStep = 0f, peakTurn = 0f, peakLens = 0f;
+            void Sample()
+            {
+                Vector3 eye = camera.transform.position;
+                peakStep = Mathf.Max(peakStep, Vector3.Distance(shot.position, eye));
+                peakTurn = Mathf.Max(peakTurn, Quaternion.Angle(shot.rotation, camera.transform.rotation));
+                peakLens = Mathf.Max(peakLens, Mathf.Abs(lens - camera.fieldOfView));
+                shot = new Pose(eye, camera.transform.rotation);
+                lens = camera.fieldOfView;
+            }
+            // Read the frame after the last rig and accessory pass, including in
+            // batch where the coroutine resumes before LateUpdate.
+            var probe = home.gameObject.AddComponent<HomeBathroomPresentationProbe>();
+            probe.Observe = () =>
+            {
+                var phase = home.AnimatedInteraction.Phase;
+                if (capture && sample % (phase == PlayerAnimatedInteractionPhase.Looping ? 24 : 6) == 0)
+                    AreaCaptureFixture.CaptureCurrentCamera(camera, "SofaOperator", $"{arrival}-{sample:0000}", 768, 432);
+                sample++;
+                float l = Vector3.Distance(rig.Anchors.LeftFoot.position, slipperL.position);
+                float r = Vector3.Distance(rig.Anchors.RightFoot.position, slipperR.position);
+                if (phase == PlayerAnimatedInteractionPhase.Idle)
+                    drift = Mathf.Max(drift, Mathf.Max(l, r));
+                if (phase == PlayerAnimatedInteractionPhase.Looping)
+                {
+                    highestElbow = Mathf.Max(highestElbow, elbow.position.y - rig.Anchors.Pelvis.position.y);
+                    float mouth = skin.GetBlendShapeWeight(jaw);
+                    lowJaw = Mathf.Min(lowJaw, mouth);
+                    highJaw = Mathf.Max(highJaw, mouth);
+                }
+                if (phase == PlayerAnimatedInteractionPhase.Exiting)
+                {
+                    float t = home.AnimatedInteraction.ClipProgress;
+                    var expression = ((Player3DCharacterPresentation)home.Player.Visual).CurrentFacialExpression;
+                    halfBlink |= t < .08f && expression == PlayerFacialExpression.HalfBlink;
+                    if (t > .17f && t < .245f && expression == PlayerFacialExpression.ClosedBlink)
+                        closestWrist = Mathf.Min(closestWrist, Vector3.Distance(wrist.position, left.position));
+                    // Measure before either leg drops to a slipper. Positive X
+                    // crosses the front seam of the sofa towards the room.
+                    if (t >= .307f && t <= .55f)
+                    {
+                        Vector2 feet = new Vector2(rig.Anchors.RightFoot.position.x, rig.Anchors.LeftFoot.position.x);
+                        if (t < .317f) gathered = feet;
+                        if (t > .41f && t < .435f) firstPush = feet;
+                        if (t > .542f) secondPush = feet;
+                    }
+                    if (t > .55f && t < .86f)
+                        highestAnkleAfterPush = Mathf.Max(highestAnkleAfterPush,
+                            Mathf.Max(rig.Anchors.RightFoot.position.y, rig.Anchors.LeftFoot.position.y));
+                    if (t > .68f && t < .74f)
+                        rightSlide = Mathf.Max(rightSlide, -slipperR.InverseTransformPoint(rig.Anchors.RightFoot.position).z);
+                    if (t > .80f && t < .86f)
+                        leftSlide = Mathf.Max(leftSlide, -slipperL.InverseTransformPoint(rig.Anchors.LeftFoot.position).z);
+                    rightFirst |= t < .78f && r < .15f && l > .26f;
+                    bothDown |= rightFirst && t < .875f && l < .15f && r < .15f;
+                    pause |= bothDown && home.AnimatedInteraction.IsExitHoldActive;
+                }
+            };
+            bool exiting = false;
+            // Wake from opposite ends of the continuous camera move.
+            int wakeFrame = home.Opening == null ? 430 : 57;
+            Vector3 firstRetreat = default;
+            for (int frame = 0; frame < wakeFrame + 610 && home.AnimatedInteraction.IsActive; frame++)
+            {
+                Sample();
                 Assert.That(home.CameraFollow.FixedPoseActive, Is.True);
-                Assert.That(Vector3.Distance(shot.position, camera.transform.position), Is.LessThan(.001f));
-                Assert.That(Quaternion.Angle(shot.rotation, camera.transform.rotation), Is.LessThan(.05f));
-                Assert.That(camera.fieldOfView, Is.EqualTo(lens).Within(.001f));
                 InFrame(head.position);
+                if (home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Exiting &&
+                    home.AnimatedInteraction.ClipProgress > .54f) CheckSofa();
                 exiting |= home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Exiting;
-                if (frame == 8)
+                if (frame <= wakeFrame)
+                {
+                    Vector3 midpoint = (left.position + right.position) * .5f;
+                    InFrame(midpoint);
+                    Vector3 offset = shot.position - midpoint;
+                    if (frame == 0) firstRetreat = offset;
+                    if (frame == 420)
+                        Assert.That(firstRetreat.magnitude - offset.magnitude, Is.GreaterThan(.8f));
+                    if (frame < 57)
+                    {
+                        Assert.That(Vector3.Dot(offset, home.Room.forward), Is.GreaterThan(.64f),
+                            "The wide view should stay on the foot side of the sofa.");
+                        Vector3 bearing = home.Room.InverseTransformDirection(camera.transform.forward);
+                        float turnToHead = Mathf.Atan2(-bearing.z, -bearing.x) * Mathf.Rad2Deg;
+                        Assert.That(turnToHead, Is.InRange(15f, 29f),
+                            "Look along the sofa towards the bedside clock.");
+                        Assert.That(camera.WorldToViewportPoint(midpoint).x, Is.InRange(.16f, .4f),
+                            "Keep the sleeping face clear of the frame edge.");
+                        InFrame(rig.Anchors.Pelvis.position);
+                        InFrame(leftKnee.position);
+                        InFrame(rightKnee.position);
+                    }
+                    if (frame == wakeFrame)
+                    {
+                        Assert.That(peakStep, Is.LessThan(.016f), "Sleeping camera moved too far in one frame.");
+                        Assert.That(peakTurn, Is.LessThan(.7f), "Sleeping camera panned too quickly.");
+                    }
+                }
+                if (frame == 57)
+                    Assert.That(Vector3.Distance(first, shot.position), Is.GreaterThan(.09f),
+                        "The operator must already be moving beside the sleeping hero.");
+                if (frame == wakeFrame)
                 {
                     if (home.Opening != null) Assert.That(home.Opening.TryWake(), Is.True);
                     else inputFixture.Press(keyboard.eKey, queueEventOnly: true);
                 }
-                if (frame == 9)
+                if (frame == wakeFrame + 1)
                 {
                     if (home.Opening == null) inputFixture.Release(keyboard.eKey, queueEventOnly: true);
                     else
@@ -153,11 +272,66 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 yield return null;
             }
+            if (!home.Opening) Assert.That(highJaw - lowJaw, Is.GreaterThan(4f), "Face must breathe with the body");
+            Assert.That(firstPush.x - gathered.x, Is.GreaterThan(.25f), "Right leg leads the first push");
+            Assert.That(firstPush.y, Is.EqualTo(gathered.y).Within(.035f), "Left heel waits on the cushion");
+            Assert.That(secondPush.y - firstPush.y, Is.GreaterThan(.25f), "Left leg follows on the second push");
+            Assert.That(secondPush.x, Is.EqualTo(firstPush.x).Within(.035f), "Right foot waits beyond the seam");
+            Assert.That(highestAnkleAfterPush, Is.LessThan(home.BedInteractionPlan.SeatHipPosition.y),
+                "Feet should descend from the edge without gathering back up");
+            Assert.That(Mathf.Min(leftSlide, rightSlide), Is.GreaterThan(.17f), "Enter from behind the strap");
+            Assert.That(highestElbow, Is.LessThan(.10f), "Elbow floated above the sofa");
+            Assert.That(halfBlink, Is.True);
+            Assert.That(closestWrist, Is.LessThan(.16f), "Rub the closed eye");
+            Assert.That(rightFirst && bothDown && pause, Is.True, "Right foot, left foot, then a seated pause");
             Assert.That(exiting, Is.True, $"Wake stalled at {home.Opening?.Phase}, {home.AnimatedInteraction.Phase}");
             Assert.That(home.AnimatedInteraction.Phase, Is.EqualTo(PlayerAnimatedInteractionPhase.Idle));
             yield return null;
             Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
             Assert.That(home.Player.Motor.InputEnabled, Is.True);
+            Assert.That(home.CameraFollow.WalkingAroundSofa, Is.True);
+            Transform hero = home.Player.Motor.transform;
+            Vector3 stood = hero.position;
+            for (int frame = 0; frame < 95; frame++)
+            {
+                Sample();
+                InFrame(head.position);
+                Vector3 eye = camera.transform.position;
+                Assert.That(HomeLockedRoomPlan.CollisionBounds.Contains(new Vector2(eye.x, eye.z)), Is.False,
+                    $"Operator entered the sealed room at {eye}");
+                if (frame == 15) inputFixture.Press(keyboard.wKey, queueEventOnly: true);
+                if (frame == 40) inputFixture.Release(keyboard.wKey, queueEventOnly: true);
+                yield return null;
+            }
+            probe.Observe = null;
+            Assert.That(drift, Is.LessThan(.16f), "Both slippers follow the stride");
+            Assert.That(home.CameraFollow.WalkingAroundSofa, Is.False);
+            Assert.That(Vector3.Distance(stood, hero.position), Is.GreaterThan(.4f));
+            Assert.That(Vector3.Dot(camera.transform.forward, hero.forward), Is.GreaterThan(.88f));
+            Assert.That(peakStep, Is.LessThan(.24f), "Cut while taking the shoulder.");
+            Assert.That(peakTurn, Is.LessThan(9f), "Pan jumped.");
+            Assert.That(peakLens, Is.LessThan(1.5f), "Lens jumped.");
+            // Observe a full weight shift after the operator's last step.
+            Vector3 shoulder = hero.position + Vector3.up * 1.45f;
+            Assert.That(camera.WorldToViewportPoint(shoulder).z, Is.InRange(1.03f, 1.17f));
+            Pose rest = new Pose(camera.transform.position, camera.transform.rotation);
+            for (int frame = 0; frame < 125; frame++)
+            {
+                yield return null;
+                Assert.That(Vector3.Distance(camera.transform.position, rest.position), Is.LessThan(.03f),
+                    "The stationary operator is still swaying sideways.");
+                Assert.That(Quaternion.Angle(camera.transform.rotation, rest.rotation), Is.LessThan(.42f),
+                    "Keep the horizon quiet at rest.");
+            }
+            var wardrobe = rig.GetComponent<PlayerWardrobe>();
+            wardrobe.SetSlot("boots", HeroOutfit.Sneakers);
+            yield return null;
+            Assert.That(Vector3.Distance(slipperL.position, dockL), Is.LessThan(.005f));
+            Assert.That(Vector3.Distance(slipperR.position, dockR), Is.LessThan(.005f));
+            wardrobe.SetSlot("boots", null);
+            yield return null;
+            Assert.That(Vector3.Distance(slipperL.position, rig.Anchors.LeftFoot.position), Is.LessThan(.16f));
+            Assert.That(Vector3.Distance(slipperR.position, rig.Anchors.RightFoot.position), Is.LessThan(.16f));
         }
 
         [UnityTest]
@@ -1662,8 +1836,8 @@ namespace BarPromenade.Tests.PlayMode
                 Is.EqualTo(
                     PlayerAnimatedInteractionPhase.Looping));
             Assert.That(
-                home.CameraFollow.FixedBasePosition,
-                Is.EqualTo(clockCameraPosition));
+                Vector3.Distance(home.CameraFollow.FixedBasePosition, clockCameraPosition),
+                Is.LessThan(.1f), "Ringing must continue the operator's movement.");
             Assert.That(home.Opening.IsCameraTransitioning, Is.False);
 
             home.AlarmClock.SetDisplayVisible(false);

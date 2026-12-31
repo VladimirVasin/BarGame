@@ -76,30 +76,6 @@
       ]
     },
     {
-      "name": "D11Room_Linen",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D11Room_Shadow",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D11Room_Teal",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
       "name": "D12Bath_Curtain",
       "position": [
         0.0,
@@ -236,6 +212,14 @@
       ]
     },
     {
+      "name": "D12Room_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
       "name": "D12Room_Ochre",
       "position": [
         0.0,
@@ -245,6 +229,14 @@
     },
     {
       "name": "D12Room_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D12Room_Teal",
       "position": [
         0.0,
         0.0,
@@ -684,6 +676,54 @@
       ]
     },
     {
+      "name": "D17LeftSlipper_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17LeftSlipper_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17LeftSlipper_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17RightSlipper_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17RightSlipper_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17RightSlipper_Teal",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
       "name": "D17Room_Braid",
       "position": [
         0.0,
@@ -717,6 +757,14 @@
     },
     {
       "name": "D17Room_Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Room_Shadow",
       "position": [
         0.0,
         0.0,
@@ -805,30 +853,6 @@
     },
     {
       "name": "D22Kitchen_Ivory",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D22Room_Linen",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D22Room_Shadow",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D22Room_Teal",
       "position": [
         0.0,
         0.0,
@@ -957,14 +981,6 @@
     },
     {
       "name": "D33Room_Paper",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D33Room_Shadow",
       "position": [
         0.0,
         0.0,
@@ -1301,14 +1317,6 @@
     },
     {
       "name": "D44Room_Paper",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D44Room_Shadow",
       "position": [
         0.0,
         0.0,
@@ -1660,14 +1668,6 @@
       ]
     },
     {
-      "name": "D55Room_Shadow",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
       "name": "D55Room_Teal",
       "position": [
         0.0,
@@ -2012,31 +2012,7 @@
       ]
     },
     {
-      "name": "D66Room_Linen",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
       "name": "D66Room_Paper",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D66Room_Shadow",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D66Room_Teal",
       "position": [
         0.0,
         0.0,
@@ -2189,6 +2165,22 @@
     },
     {
       "name": "D67Room_Braid",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Room_Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D67Room_Teal",
       "position": [
         0.0,
         0.0,
@@ -2396,31 +2388,7 @@
       ]
     },
     {
-      "name": "D77Room_Linen",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
       "name": "D77Room_Paper",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D77Room_Shadow",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D77Room_Teal",
       "position": [
         0.0,
         0.0,
@@ -2452,43 +2420,43 @@
       ]
     }
   ],
-  "triangles": 80100,
-  "geometry_signature": "c7ebe9fe892215cce4ea76a6a5c322e58a78e1c1a1ef9a1a2653726f33d808e5",
+  "triangles": 76048,
+  "geometry_signature": "9019d269ece9f1704133bb81f57275546270fecd8dfb57c2d07f022e1a86de41",
   "calendar": [
     {
       "day": 1,
-      "batches": 91,
-      "triangles": 18900
+      "batches": 97,
+      "triangles": 19068
     },
     {
       "day": 2,
-      "batches": 92,
-      "triangles": 19060
+      "batches": 98,
+      "triangles": 19228
     },
     {
       "day": 3,
-      "batches": 94,
-      "triangles": 19596
+      "batches": 100,
+      "triangles": 19764
     },
     {
       "day": 4,
-      "batches": 98,
-      "triangles": 21004
+      "batches": 104,
+      "triangles": 21172
     },
     {
       "day": 5,
-      "batches": 101,
-      "triangles": 21696
+      "batches": 107,
+      "triangles": 21864
     },
     {
       "day": 6,
-      "batches": 96,
-      "triangles": 23188
+      "batches": 102,
+      "triangles": 23356
     },
     {
       "day": 7,
-      "batches": 94,
-      "triangles": 23972
+      "batches": 100,
+      "triangles": 24212
     }
   ],
   "tracks": {
@@ -2631,40 +2599,15 @@
     "RightSlipper": [
       [
         1,
-        1,
-        "Room"
-      ],
-      [
-        2,
-        3,
-        "Room"
-      ],
-      [
-        4,
-        4,
-        "Room"
-      ],
-      [
-        5,
-        6,
-        "Room"
+        7,
+        "RightSlipper"
       ]
     ],
     "LeftSlipper": [
       [
         1,
-        2,
-        "Room"
-      ],
-      [
-        3,
-        5,
-        "Room"
-      ],
-      [
-        6,
         7,
-        "Room"
+        "LeftSlipper"
       ]
     ],
     "Runner": [

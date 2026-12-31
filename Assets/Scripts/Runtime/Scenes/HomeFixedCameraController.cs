@@ -518,6 +518,9 @@ namespace BarPromenade
         private HomeCameraShotSelector selector;
         private HomeBalconyFoldingDoorInteraction balconyDoor;
         private bool doorShot, exteriorDoorShot;
+        private HomeBathroomPassage passage;
+        internal bool InBathroomPassage => passage != null && passage.Active;
+        internal void FinishBathroomPassage() => passage?.FinishForAction();
         private float zoomFieldOfView;
         private float zoomVelocity;
 
@@ -534,7 +537,8 @@ namespace BarPromenade
             PlayerCameraFollow follow,
             Transform cameraTarget,
             IReadOnlyList<HomeCameraShot> cameraShots,
-            HomeBalconyFoldingDoorInteraction foldingDoor = null)
+            HomeBalconyFoldingDoorInteraction foldingDoor = null,
+            HomeInteriorLayoutPlan apartment = null)
         {
             if (follow == null)
             {
@@ -588,6 +592,11 @@ namespace BarPromenade
             cameraFollow = follow;
             target = cameraTarget;
             selector = nextSelector;
+            passage = apartment != null && follow.ApartmentOrbit &&
+                cameraTarget.TryGetComponent<PlayerMotor>(out var motor) &&
+                selector.TryGetShot(HomeCameraShotKind.Bathroom, out var bathroom)
+                ? new HomeBathroomPassage(follow, motor, bathroom, apartment)
+                : null;
             ActiveShot = initialShot;
             IsInitialized = true;
             if (!UsesOrbit(ActiveShot)) ApplyShot(ActiveShot);
@@ -674,6 +683,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            passage?.Reset();
             if (IsInitialized && cameraFollow != null)
             {
                 cameraFollow.ClearFixedPose();
@@ -702,7 +712,15 @@ namespace BarPromenade
             bool changed =
                 selected.Kind != ActiveShot.Kind;
             bool leavingFixedRoom = !UsesOrbit(ActiveShot);
+            bool wasBath = ActiveShot.Kind == HomeCameraShotKind.Bathroom;
             ActiveShot = selected;
+            if (passage != null)
+            {
+                bool bath = selected.Kind == HomeCameraShotKind.Bathroom;
+                if (forceApply || doorShot || (balconyDoor && balconyDoor.HasDoorShot) ||
+                    (!bath && !UsesOrbit(selected))) passage.Reset();
+                else if (passage.Advance(bath, bath != wasBath, Time.deltaTime)) return;
+            }
             // Keep area selection live for the outside air and music. The two
             // contact shots cut across the open doorway only after the sill.
             if (balconyDoor && balconyDoor.HasDoorShot)
@@ -723,7 +741,7 @@ namespace BarPromenade
             doorShot = false;
             if (UsesOrbit(selected))
             {
-                // A doorway cuts at the threshold, never interpolate through the partition.
+                // Teleports and the balcony retain their immediate handoff.
                 if (leavingFixedRoom) cameraFollow.ClearFixedPose();
                 else if (forceApply) cameraFollow.ResumeApartmentOrbit();
                 return;

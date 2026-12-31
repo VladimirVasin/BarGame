@@ -54,6 +54,119 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Apartment_BathroomPassageTracksBothCrossings()
+        {
+            yield return LoadHome();
+            var input = new InputTestFixture();
+            bool previousFocus = GameCursor.ApplicationFocused;
+            bool capture = System.Environment.GetEnvironmentVariable("BARGAME_CAPTURE_BATH_TAKE") == "1";
+            try
+            {
+                input.Setup();
+                var keyboard = InputSystem.AddDevice<Keyboard>();
+                keyboard.MakeCurrent();
+                GameInput.HandleApplicationFocus(true);
+                Time.captureDeltaTime = 1f / 30f;
+                var motor = home.Player.Motor;
+                var camera = home.CameraFollow.Camera;
+                camera.aspect = 16f / 9f;
+                Assert.That(AudioListener.volume, Is.Zero);
+                motor.Teleport(new Vector3(2.18f, PlayerFactory.GroundedRootOffset, -.95f));
+                motor.transform.rotation = Quaternion.identity;
+                home.CameraFollow.RotateYaw(-home.CameraFollow.WalkingYaw);
+                home.CameraFollow.Snap();
+                yield return null;
+                yield return null;
+                Rect door = home.Layout.BathroomDoorway;
+                Vector3 last = camera.transform.position;
+                Quaternion rotation = camera.transform.rotation;
+                float lens = camera.fieldOfView;
+                int crossings = 0, frame = 0, passageFrames = 0;
+                float turn = 0f, zoom = 0f;
+                // The doorway writes in Update, the shoulder in LateUpdate.
+                // Compare consecutive presented poses, not two different phases.
+                var probe = camera.gameObject.AddComponent<HomeBathroomPresentationProbe>();
+                Vector3 eye = last, previousStep = default;
+                Quaternion presented = rotation;
+                float fov = lens, previousZoom = 0f, maxStepChange = 0f, maxZoomChange = 0f;
+                probe.Observe = () =>
+                {
+                    eye = camera.transform.position;
+                    presented = camera.transform.rotation;
+                    fov = camera.fieldOfView;
+                };
+                void Sample()
+                {
+                    Vector3 step = eye - last;
+                    maxStepChange = Mathf.Max(maxStepChange, (step - previousStep).magnitude);
+                    maxZoomChange = Mathf.Max(maxZoomChange, Mathf.Abs(fov - lens - previousZoom));
+                    previousStep = step;
+                    previousZoom = fov - lens;
+                    if (home.FixedCamera.InBathroomPassage) passageFrames++;
+                    if (Vector3.Distance(last, eye) > .12f)
+                        Assert.Fail($"Jump at {frame}: {last:F3} to {eye:F3}, hero {motor.transform.position:F3}");
+                    turn = Mathf.Max(turn, Quaternion.Angle(rotation, presented));
+                    zoom = Mathf.Max(zoom, Mathf.Abs(fov - lens));
+                    float wall = home.Layout.BathroomBounds.yMin;
+                    if ((eye.z >= wall) != (last.z >= wall))
+                    {
+                        Vector3 point = Vector3.Lerp(last, eye, (wall - last.z) / (eye.z - last.z));
+                        Assert.That(point.x, Is.InRange(door.xMin + .1f, door.xMax - .1f));
+                        Assert.That(point.y, Is.LessThan(HomeBathroomBuilder.DoorHeight - .1f));
+                        crossings++;
+                    }
+                    if (capture && frame % 4 == 0)
+                        AreaCaptureFixture.CaptureCurrentCamera(camera, "HomeBathTake", $"take-{frame:000}", 640, 360);
+                    frame++;
+                    last = eye;
+                    rotation = presented;
+                    lens = fov;
+                }
+                foreach (bool entering in new[] { true, false })
+                {
+                    passageFrames = 0;
+                    var key = entering ? keyboard.wKey : keyboard.sKey;
+                    input.Press(key, queueEventOnly: true);
+                    int i = 0;
+                    while (i++ < 70 && (entering ? motor.transform.position.z < 1.85f : motor.transform.position.z > -.95f))
+                    {
+                        yield return null;
+                        Sample();
+                    }
+                    input.Release(key, queueEventOnly: true);
+                    for (i = 0; i < 75; i++)
+                    {
+                        yield return null;
+                        Sample();
+                    }
+                    Assert.That(home.FixedCamera.InBathroomPassage, Is.False,
+                        $"Unfinished crossing, hero {motor.transform.position:F3}, eye {last:F3}");
+                    Assert.That(passageFrames, Is.GreaterThanOrEqualTo(45),
+                        "Leave time for the operator to walk through and settle in either direction.");
+                    Assert.That(home.CameraFollow.FixedPoseActive, Is.EqualTo(entering));
+                    Assert.That(camera.fieldOfView, Is.EqualTo(entering ? 78f : 62f).Within(.25f));
+                    Assert.That(home.BathroomMirror.IsActive, Is.EqualTo(entering));
+                    Assert.That(crossings, Is.EqualTo(entering ? 1 : 2));
+                    if (entering)
+                    {
+                        if (capture) TestContext.WriteLine($"Bath entry max step change {maxStepChange:F5}, turn {turn:F3}, zoom change {maxZoomChange:F4}");
+                        Assert.That(maxStepChange, Is.LessThan(.015f), "Operator stopped between shoulder and doorway.");
+                        Assert.That(maxZoomChange, Is.LessThan(.09f), "Lens stopped at the doorway.");
+                        Assert.That(turn, Is.LessThan(2.45f), "Turn into the corner was too fast.");
+                    }
+                }
+                probe.Observe = null;
+                Assert.That(turn, Is.LessThan(4.5f), "Camera whipped around the doorway.");
+                Assert.That(zoom, Is.LessThan(.8f), "Lens changed too quickly.");
+            }
+            finally
+            {
+                input.TearDown();
+                GameInput.HandleApplicationFocus(previousFocus);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Apartment_TankSteeringSurvivesOrbitAndFixedShots()
         {
             yield return LoadHome();
@@ -86,7 +199,8 @@ namespace BarPromenade.Tests.PlayMode
                     bool entering = key == keyboard.wKey;
                     Quaternion facing = hero.rotation;
                     input.Press(key, queueEventOnly: true);
-                    for (int i = 0; i < 60 && home.CameraFollow.FixedPoseActive != entering; i++)
+                    for (int i = 0; i < 60 && (home.CameraFollow.FixedPoseActive != entering ||
+                        (home.FixedCamera.ActiveShotKind == HomeCameraShotKind.Bathroom) != entering); i++)
                         yield return null;
                     Assert.That(home.FixedCamera.ActiveShotKind, Is.EqualTo(entering
                         ? HomeCameraShotKind.Bathroom : HomeCameraShotKind.MainRoom));
@@ -94,7 +208,7 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(motor.FreeSteering, Is.False);
                     Assert.That(Quaternion.Angle(facing, hero.rotation), Is.LessThan(.1f));
                     Assert.That((entering ? 1f : -1f) * Vector3.Dot(motor.RequestedPlanarVelocity, hero.forward),
-                        Is.Positive, "Holding a key through a cut must preserve the hero's heading.");
+                        Is.Positive, "Holding a key through a doorway must preserve the hero's heading.");
                     input.Release(key, queueEventOnly: true);
                     for (int i = 0; i < 12; i++) yield return null;
                 }

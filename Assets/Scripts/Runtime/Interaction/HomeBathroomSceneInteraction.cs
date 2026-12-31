@@ -284,7 +284,10 @@ namespace BarPromenade
                 return;
             }
 
-            Host.FixedCamera?.ReapplyActiveShot();
+            if (Host.FixedCamera != null && Host.FixedCamera.InBathroomPassage &&
+                Host.FixedCamera.ActiveShotKind == HomeCameraShotKind.Bathroom)
+                Host.FixedCamera.FinishBathroomPassage();
+            else Host.FixedCamera?.ReapplyActiveShot();
             if (Host.FixedCamera != null &&
                 Host.FixedCamera.ActiveShotKind !=
                 HomeCameraShotKind.Bathroom)
@@ -325,6 +328,7 @@ namespace BarPromenade
             exitInputArmTime =
                 Time.unscaledTime + ExitInputDebounceSeconds;
             stopPromptShown = false;
+            if (Host.FixedCamera != null && Host.FixedCamera.InBathroomPassage) return;
             CaptureCameraPath();
             OnSceneCaptured();
         }
@@ -373,6 +377,12 @@ namespace BarPromenade
             {
                 CancelScene();
                 return;
+            }
+            if (!cameraPathCaptured)
+            {
+                if (Host.FixedCamera != null && Host.FixedCamera.InBathroomPassage) return;
+                CaptureCameraPath();
+                OnSceneCaptured();
             }
             if (releasingCamera)
             {

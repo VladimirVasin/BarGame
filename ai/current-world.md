@@ -125,7 +125,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
 - legacy-only Home opening: held bed loop/silent `05:59`/rare whole-clock flicker,
   five-second input lock/localized Wake Up-Quit. Wake sets `06:00`, starts
   clock/alarm, hides menu; alarm stops after three unscaled seconds.
-  Legacy menu and debug sleep frame the sofa until the exit clip ends.
+  Legacy/debug start wide. He stirs, rubs an eye, reaches the edge R then L, puts on slippers and stands.
 - Home F9: reversible apartment day `1–7` and City-at-home/map.
   Opening/contextual/door/modal owners block it;
   map button retains the one-shot arrival request consumed after transition;
@@ -1548,7 +1548,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   `1.75 m`:31 body bones/55 actions. Sculpted face, stubble to beard.
   Olive M-65/four pocket flaps/right repair; oxblood 1460s/welt/ankle flex.
   `PlayerWardrobe`:Home UI/session/checkpoint. Shirt/jacket/jeans+belt/boots.
-  Story/Debug Home in briefs. E wakes Debug. Pistol belt, both shoulder straps and compact holster over shirt or on skin after first equip. Stowing keeps pistol inside. Jacket hides gear. Mirrors follow. Left wrist ink. Swept hair/12 bones.
+  Story/Debug Home in briefs. E wakes Debug. Wardrobe offers bare feet, home-only slippers and owned street shoes. Pistol belt, both shoulder straps and compact holster over shirt or on skin after first equip. Stowing keeps pistol inside. Jacket hides gear. Mirrors follow. Left wrist ink. Swept hair/12 bones.
   Rigged elbow folds, pocket bulge, rain hunch. No live or baked cloth.
   Editor authoring/scarf-sling policy stay;garment folds/joint volume.
   Hair:bounded motion/contacts/pause-reset/mirrors;arms copy jacket;hair→scarf.
@@ -1608,8 +1608,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   needs fresh presses. Menus free cursor; focus return drops delta.
   `GameCursor` leases; authored cameras keep control. Fullscreen modals
   fade cinematics; balance keeps intoxication/falls;
-- Home orbit (1.5 m, 62°) and fixed views use City tank controls. Held keys keep
-  their meaning across cuts. Bath/balcony furniture, door and rail groups
+- Home orbit (1.1 m, 62°) and fixed views use City tank controls. Held keys keep
+  their meaning across views. Bath/balcony furniture, door and rail groups
   test head, chest sides and pelvis for occlusion. Feet can stay hidden.
   Blocking groups fade to their authored `0.15-0.23` visibility floors through
   one shared opaque alpha-clip dither material, with a `0.15 s` fade,
@@ -2272,13 +2272,13 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Cut entry plays one5.2s nonverbal `HomeSleepStartle` via2D Gameplay SFX.
   The2.1s cut/cool overlay previews forms toward7; opaque1.92s commits dose/room.
   Precommit cancel restores the session form; a.65s `Horror` close-up follows.
-  `BedExit` extends the planted right arm before R→L boots, minimum3s recovery at.87/bow/breath,
+  `BedExit` extends the planted right arm before R→L feet, minimum3s recovery at.87/bow/breath,
   then6.8s camera return while that landmark stays held. `AwaitingStandUp` waits
   indefinitely with owned breath/shoulder/head idle+blink; palms IK/feet/pelvis
   remain fixed. Shared `interaction.stand_up` uses fresh E; held E does nothing.
   Bed-only interaction filter enables the prompt; motor/modal stay locked. E
-  releases the hold into a 2.8 s stand in the sofa shot. Cleanup removes the filter.
-  Room axes keep the lens steady. Support→face38°→hands/boots45°→face42°.
+  releases the hold into a 2.8 s stand as the lens retreats. Cleanup removes the filter.
+  Room axes keep the lens steady. Support→face38°→hands/feet45°→face42°.
   Opening glide2.4s, montage holds one axis/lens.
   Clip contacts drive cloth/cushion/timber/boots; cloth/breath are quiet/low-passed.
   Breath follows chest, spaced≥6s; no wide return/idle loop; calm has no gasp.
@@ -2305,7 +2305,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   reads prepared05:00 through the dream and takes over the alarm at contact. Legacy API opening
   flickers05:59 across its silent five-second menu lock; Wake sets06:00/session
   time and spatial 22050 Hz mono mechanical SFX/World ring/rattle. The ring
-  stops after 3 unscaled seconds. The sofa fills the frame through the 6.9 s rise.
+  stops after 3 unscaled seconds. From the clock or Debug, hold close on the eyes. Pull back with the rise, then circle into live shoulder follow. Movement resumes during the arc.
   Live clock follows session across visits except apartment7:
   same segments show impossible/nonchronological readouts each1.25s unpaused
   (.8Hz). Earlier states restore; actual calendar/audio stay, no clue/new lore;
@@ -2314,7 +2314,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   and floor drain. The cistern sits against the right wall with the bowl
   facing inward. Behind the cloudy pane stand a mirrored bathroom and a
   copy of the hero. From the apartment the glass also shows the entrance.
-  The bathroom cut drops the entrance and keeps the twin for brushing
+  The lens crossing drops the entrance and keeps the twin for brushing
   and rehearsal.
 - one Home-only atmosphere with a weaker hard-shadow directional/ambient base,
   three bounded shadowless practical pools aligned with the living pendant,
@@ -2335,7 +2335,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   refrigerator/balcony layers, sparse domestic details and a short damped
   reverb snapshot without echo;
 - `HomeCameraPlan` tracks entry, sofa and kitchen without cutting.
-  The bath view tilts at the sill. Balcony looks along the rail.
+  HomeBathroomPassage follows the shoulder under the lintel, settles into the corner and pans from the held view to follow him out. Balcony looks along the rail.
   Gaussian depth 10.5–21 m. Fixed views ignore orbit, retain action handoffs,
   tank movement and quarter-strength intoxication/balance/fall rotation.
   Pendant/light `Y=2.35`, dust below ceiling;

@@ -48,6 +48,11 @@ namespace BarPromenade
         private bool ownsWakeFace;
         private bool wakeFaceSettled;
         private bool startledWake;
+        private bool slowWake;
+        private float bedsideSeconds;
+        private PlayerFacialExpression wakeExpression;
+
+        internal void UseSlowWake() => slowWake = true;
 
         public string PromptKey =>
             sleepPresentation != null && sleepPresentation.WaitingForStandUp
@@ -217,6 +222,14 @@ namespace BarPromenade
 
         public bool RequestWake(float durationMultiplier)
         {
+            if (slowWake)
+            {
+                float scale = durationMultiplier;
+                wakeExpression = PlayerFacialExpression.ClosedBlink;
+                return BeginWake(wakeExpression, new PlayerAnimatedInteractionExitTiming(
+                    AbruptWakeClipSplit, 5.6f * scale, 6.6f * scale,
+                    WakeRecoveryClipProgress, 1.35f * scale, 2.25f * scale));
+            }
             return ownsActiveInteraction &&
                    controller != null &&
                    controller.Phase ==
@@ -280,6 +293,30 @@ namespace BarPromenade
 
         private void Update()
         {
+            if (slowWake && ownsActiveInteraction)
+            {
+                bedsideSeconds += Time.deltaTime;
+                float t = ownsWakeFace ? controller.ClipProgress : 0f;
+                float seated = ownsWakeFace ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.80f, .86f, t)) *
+                    (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.87f, .91f, t))) : 0f;
+                heroPresentation.TrySetSleepBodyPresentation(this, 0f, 0f, bedsideSeconds, seatedIdle01: seated);
+                if (!ownsWakeFace) return;
+                // Heavy eyelids, a false start, squeeze during the rub, then refocus.
+                PlayerFacialExpression expression = t switch
+                {
+                    < .009f => PlayerFacialExpression.ClosedBlink,
+                    < .024f => PlayerFacialExpression.HalfBlink,
+                    < .041f => PlayerFacialExpression.ClosedBlink,
+                    < .085f => PlayerFacialExpression.HalfBlink,
+                    < .160f => PlayerFacialExpression.Neutral,
+                    < .252f => PlayerFacialExpression.ClosedBlink,
+                    < .288f => PlayerFacialExpression.HalfBlink,
+                    _ => PlayerFacialExpression.Neutral
+                };
+                if (expression != wakeExpression && heroPresentation.TrySetContextualFacialExpression(this, expression))
+                    wakeExpression = expression;
+                return;
+            }
             if (ownsWakeFace && !wakeFaceSettled && controller != null &&
                 controller.Phase == PlayerAnimatedInteractionPhase.Exiting &&
                 controller.PhaseProgress >= AbruptWakeStartSeconds /
@@ -441,6 +478,9 @@ namespace BarPromenade
 
         private void ReleaseWakeFace()
         {
+            if (slowWake && heroPresentation) heroPresentation.ReleaseSleepBodyPresentation(this);
+            slowWake = false;
+            bedsideSeconds = 0f;
             if (ownsWakeFace) heroPresentation?.ReleaseContextualFacialExpression(this);
             ownsWakeFace = false;
             wakeFaceSettled = false;

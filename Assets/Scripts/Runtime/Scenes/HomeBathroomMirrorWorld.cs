@@ -160,8 +160,9 @@ namespace BarPromenade
         private bool SeesMirrorFromApartment()
         {
             PlayerCameraFollow follow = home.CameraFollow;
-            if (!follow || !follow.ApartmentOrbit || follow.FixedPoseActive ||
-                home.FixedCamera.ActiveShotKind != HomeCameraShotKind.MainRoom) return false;
+            if (!follow || !follow.ApartmentOrbit) return false;
+            if (!home.FixedCamera.InBathroomPassage && (follow.FixedPoseActive ||
+                home.FixedCamera.ActiveShotKind != HomeCameraShotKind.MainRoom)) return false;
             Camera view = follow.Camera;
             if (!view || !view.isActiveAndEnabled) return false;
             Vector3 eye = home.Room.InverseTransformPoint(view.transform.position);
@@ -255,7 +256,9 @@ namespace BarPromenade
             }
 
             bool ready = home && home.FixedCamera && home.FixedCamera.IsInitialized;
-            bool bathroom = ready && home.FixedCamera.ActiveShotKind == HomeCameraShotKind.Bathroom;
+            bool bathroom = ready && (home.FixedCamera.InBathroomPassage
+                ? home.CameraFollow.Camera.transform.position.z > home.Layout.BathroomDoorway.yMax
+                : home.FixedCamera.ActiveShotKind == HomeCameraShotKind.Bathroom);
             bool apartment = ready && !bathroom && SeesMirrorFromApartment();
             if (apartment != ReflectingApartment)
             {

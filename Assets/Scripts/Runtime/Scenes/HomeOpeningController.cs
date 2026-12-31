@@ -1,5 +1,4 @@
 ﻿using System;
-using BarPromenade.Rendering;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -15,13 +14,6 @@ namespace BarPromenade
     [DisallowMultipleComponent]
     public sealed class HomeOpeningController : MonoBehaviour
     {
-        private enum OpeningCameraPose
-        {
-            None = 0,
-            Clock = 1,
-            Sleeper = 2
-        }
-
         private const float ClockFieldOfView = 42f;
         // BedExit now carries its own four beats over six seconds, so the
         // opening only stretches it a little rather than doubling it.
@@ -42,7 +34,6 @@ namespace BarPromenade
 
         private HomeInteriorRoot home;
         private HomeOpeningTimeline timeline;
-        private OpeningCameraPose appliedCameraPose;
         private GUIStyle selectedStyle;
         private GUIStyle optionStyle;
         private bool initialClockFramePending;
@@ -147,7 +138,7 @@ namespace BarPromenade
                 timeline = new HomeOpeningTimeline();
                 timeline.Begin();
                 ApplyClockDisplay();
-                ApplyCameraPose(OpeningCameraPose.Clock);
+                StartClockShot();
                 initialClockFramePending = true;
                 IsInitialized = true;
             }
@@ -281,9 +272,6 @@ namespace BarPromenade
                 home.AlarmClock.StopRinging();
             }
 
-            ApplyCameraPose(timeline.Phase == HomeOpeningPhase.ClockHold
-                ? OpeningCameraPose.Clock : OpeningCameraPose.Sleeper);
-
             if (timeline.Phase ==
                 HomeOpeningPhase.AwaitingWake)
             {
@@ -394,30 +382,13 @@ namespace BarPromenade
             }
         }
 
-        private void ApplyCameraPose(
-            OpeningCameraPose pose)
+        private void StartClockShot()
         {
-            if (home == null ||
-                home.CameraFollow == null ||
-                pose == OpeningCameraPose.None ||
-                pose == appliedCameraPose)
-            {
-                return;
-            }
-
-            appliedCameraPose = pose;
-            if (pose == OpeningCameraPose.Sleeper)
-            {
-                CinematicDepthOfField.End();
-                home.ShowSleepingSofa();
-                return;
-            }
-
             Transform clock = home.AlarmClock.transform;
             Vector3 target = clock.position + new Vector3(0f, -.009f, 0f);
             Vector3 position = target + clock.TransformDirection(new Vector3(-.34f, .29f, -.885f));
             home.CameraFollow.SetFixedPose(position, LookAt(position, target), ClockFieldOfView);
-            CinematicDepthOfField.Begin(Vector3.Distance(position, clock.position), 4f);
+            home.ShowSleepingSofa();
         }
 
         private void ApplyClockDisplay()
@@ -446,11 +417,9 @@ namespace BarPromenade
 
             home.AlarmClock.StopRinging();
             home.AlarmClock.FollowSessionTime();
-            CinematicDepthOfField.End();
             modalLock.Restore();
             home.FixedCamera.RestoreGameplayCamera();
             restored = true;
-            appliedCameraPose = OpeningCameraPose.None;
             enabled = false;
         }
 
@@ -467,7 +436,6 @@ namespace BarPromenade
             home?.AlarmClock?.StopRinging();
             home?.AnimatedInteraction?
                 .CancelActiveInteraction();
-            CinematicDepthOfField.End();
             modalLock.Restore();
             if (home != null &&
                 home.FixedCamera != null &&
@@ -477,7 +445,6 @@ namespace BarPromenade
             }
 
             restored = true;
-            appliedCameraPose = OpeningCameraPose.None;
             enabled = false;
         }
 

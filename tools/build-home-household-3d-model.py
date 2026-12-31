@@ -160,7 +160,10 @@ class Household(view.flat.theater.House):
             (-0.025, 0.146),
             (-0.066, 0.096),
         ]
-        film.sweep(self, "Shadow", [[pt(u, v, h) for u, v in edge] for h in (0, 0.023)])
+        if not boot:
+            sign = -1 if "LeftSlipper" in self.prefix else 1
+            edge = [(u * sign * 1.12, v * 1.08) for u, v in edge[::sign]]
+        film.sweep(self, "Shadow", [[pt(u, v, h) for u, v in edge] for h in (0, 0.023 if boot else 0.012)])
         film.sweep(
             self,
             "Oak" if boot else "Teal",
@@ -176,19 +179,24 @@ class Household(view.flat.theater.House):
                         (0.15, 0.38, -0.064),
                     ]
                     if boot
-                    else [(0.023, 0.97, 0), (0.037, 0.95, 0), (0.041, 0.78, 0)]
+                    else [(0.011, 0.99, 0), (0.019, 0.95, 0), (0.021, 0.84, 0)]
                 )
             ],
         )
         if not boot:
-            film.sweep(
-                self,
-                "Linen",
-                [
-                    [pt(0.061 * cos(t), v, 0.034 + 0.071 * sin(t)) for t in (0, 0.65, 1.3, 1.93, 2.56, 3.14)]
-                    for v in (0.003, 0.083)
-                ],
-            )
+            # Sweep the fabric cross-section over the instep. Capping a
+            # longitudinal extrusion would seal the opening in front of the toes.
+            rings = []
+            for u, height in (
+                (-.065, 0), (-.062, .43), (-.049, .79), (-.027, .96), (0, 1),
+                (.027, .96), (.049, .79), (.062, .43), (.065, 0),
+            ):
+                rings.append([
+                    pt(u, v, .017 + (.109 - .34 * v) * height + edge)
+                    for v, edge in ((.006, .002), (.009, 0), (.084, 0), (.087, .002),
+                                    (.084, .006), (.009, .006))
+                ])
+            film.sweep(self, "Linen", rings)
         else:
             for v in (0.023, 0.052, 0.08):
                 self.rod("Linen", pt(-0.032, v, 0.12 - 0.47 * v), pt(0.032, v, 0.12 - 0.47 * v), 0.004, 5)
@@ -258,21 +266,10 @@ def bedroom(a):
                 for v, f in ((-0.34, 0.57), (-0.295, 0.54), (-0.27, 0.5))
             ],
         )
-    for first, last, x, z, t in (
-        (1, 1, -5.482, -0.565, 1.57),
-        (2, 3, -5.423, -0.72, 0.22),
-        (4, 4, -5.293, -0.95, -0.62),
-        (5, 6, -5.563, -1.192, 2.35),
-    ):
-        a.pose("Room", "RightSlipper", first, last)
-        a.shoe(x, 0, z, t)
-    for first, last, x, z, t in (
-        (1, 2, -5.482, -0.378, 1.57),
-        (3, 5, -5.53, -0.326, 2.19),
-        (6, 7, -5.49, 0.82, -1.12),
-    ):
-        a.pose("Room", "LeftSlipper", first, last)
-        a.shoe(x, 0, z, t)
+    # Each slipper has its own movable root at the sole centre, toe towards +Z.
+    for side in ("RightSlipper", "LeftSlipper"):
+        a.pose(side, side)
+        a.shoe(0, 0, 0, 0)
     # A woven runner, with nested lozenges and a corner lifted by foot traffic.
     for start, last, x, z, lift in (
         (1, 2, -4.384, -0.192, 0),

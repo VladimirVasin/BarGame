@@ -527,7 +527,7 @@ namespace BarPromenade
                    !fixedCamera.isActiveAndEnabled ||
                    !fixedCamera.IsInitialized ||
                    home.CameraFollow == null ||
-                   !home.CameraFollow.FixedPoseActive ||
+                   !home.CameraFollow.FixedPoseActive || fixedCamera.InBathroomPassage ||
                    (home.Opening != null &&
                     home.Opening.isActiveAndEnabled) ||
                    (home.RefrigeratorInteraction != null &&

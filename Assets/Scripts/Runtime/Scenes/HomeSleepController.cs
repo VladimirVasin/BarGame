@@ -21,7 +21,7 @@ namespace BarPromenade
         public const float StartleSeconds = .65f;
         private const float OpeningAftershockSeconds = 7.2f;
         public const float CameraReturnSeconds = 6.8f;
-        public const float FaceCameraDistanceScale = 1.45f;
+        public const float FaceCameraDistanceScale = .96f;
         private const float CutCommitSeconds = 1.92f;
         private readonly BarMinigameModalLock modal = new BarMinigameModalLock();
         private readonly ContextualCameraDirector cameraDirector = new ContextualCameraDirector();
@@ -376,8 +376,7 @@ namespace BarPromenade
             ReleaseSeatedCamera();
             if (normalOpening && cameraAcquired)
             {
-                // Keep the last seated shot through the stand animation.
-                // Restore releases it only after the rig has finished.
+                // Start the operator's retreat exactly on the held title frame.
                 Camera lens = home.CameraFollow.Camera;
                 Pose held = new Pose(lens.transform.position, lens.transform.rotation);
                 float fov = lens.fieldOfView;
@@ -386,6 +385,7 @@ namespace BarPromenade
                 cameraReturned = true;
                 home.CameraFollow.SetFixedPose(held.position, held.rotation, fov);
             }
+            home.CameraFollow.BeginSofaShot(home, fromSeat: true);
             home.Player.Interactor.SetInputEnabled(false);
             idleExitElapsed = 0f;
             SetFace(AwakeExpression);
@@ -470,6 +470,16 @@ namespace BarPromenade
             Vector3 focus = trackedFace;
             Vector3 position = focus + (Vector3.up * .53f + roomSide * .23f + footward * .04f) *
                 FaceCameraDistanceScale;
+            // The ordinary sleep has time for one quiet step away and back
+            // before the nightmare. Keep the entry and wake contacts unchanged.
+            if (Phase == HomeSleepPhase.FaceHold)
+            {
+                float t = Mathf.Clamp01(elapsed / FaceHoldSeconds);
+                float retreat = Mathf.Sin(Mathf.PI * t);
+                float slide = Mathf.Sin(Mathf.PI * Mathf.InverseLerp(.14f, 1f, t));
+                position += (roomSide * .055f + Vector3.up * .035f) * (retreat * retreat)
+                    + footward * (.035f * slide * slide);
+            }
             Pose pose = new Pose(position, Quaternion.LookRotation(focus - position, -footward));
             float fov = 38f;
             if (waking)
@@ -503,6 +513,19 @@ namespace BarPromenade
                     focus += (footward * .28f - Vector3.up * .18f) * (push - seated);
                     focus += Vector3.up * (.32f * seated);
                     fov = Mathf.Lerp(fov, 48f, push);
+                }
+                // Preserve the precise dream contact, then sidestep towards the
+                // pillow. Settle again before the writing attaches to the wall.
+                if (normalOpening)
+                {
+                    float close = SmoothCameraProgress(wakeElapsed / 1.7f) *
+                        (1f - SmoothCameraProgress((wakeElapsed - 3.4f) / 2.6f));
+                    focus = Vector3.Lerp(focus, trackedFace, close);
+                    position = Vector3.Lerp(position, trackedFace + roomSide * .43f + Vector3.up * .38f, close);
+                    fov = Mathf.Lerp(fov, 34f, close);
+                    float move = Mathf.Sin(Mathf.PI * reframe);
+                    position -= footward * (.20f * move);
+                    position += Vector3.up * ((.045f + .012f * Mathf.Sin(wakeElapsed * 3f)) * move);
                 }
                 pose = new Pose(position, Quaternion.LookRotation(focus - position,
                     Vector3.Slerp(wakeStartUp, Vector3.up, reframe)));

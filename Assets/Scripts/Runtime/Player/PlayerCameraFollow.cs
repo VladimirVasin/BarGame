@@ -200,7 +200,20 @@ namespace BarPromenade
                 fixedBaseRotation,
                 fixedFocusOffset);
         internal bool ApartmentOrbit { get; private set; }
-        private float FollowDistance => ApartmentOrbit ? 1.5f : isInterior ? interiorDistance : exteriorDistance;
+        internal float DoorApproach { get; set; }
+        private bool settlingShoulder;
+        private float fixedShoulderTime;
+
+        internal void EndBathroomPassage(bool leaving)
+        {
+            if (leaving) ReleaseFixedPoseToOrbit();
+            else ResumeApartmentOrbit();
+            settlingShoulder = true;
+        }
+
+        private float FollowDistance => ApartmentOrbit ? Mathf.Lerp(1.1f, .87f, DoorApproach) : isInterior ? interiorDistance : exteriorDistance;
+        // Follow the damped last step down to a quiet breathing hold.
+        private float ShoulderMotionWeight => Mathf.SmoothStep(.16f, 1f, movementSpeedWeight / .35f);
         private float FollowHeight => ApartmentOrbit ? 1.45f : isInterior ? interiorFocusHeight : exteriorFocusHeight;
         public float FollowFieldOfView => ApartmentOrbit ? 62f : isInterior
             ? interiorFieldOfView
@@ -252,10 +265,12 @@ namespace BarPromenade
             followCombatActor = target != null ? target.GetComponent<CombatActor>() : null;
             isInterior = interior;
             ApartmentOrbit = interior && apartmentOrbit;
+            DoorApproach = 0f;
             collisionMask =
                 collisionMask.value &
                 CityPedestrianCollision.NonPedestrianMask &
                 CityBusCollision.NonBusMask;
+            EndSofaShot();
             fixedPoseActive = false;
             FixedPoseCrop = 0f;
             ClearFixedFocusState();
@@ -359,6 +374,7 @@ namespace BarPromenade
                     "Fixed camera field of view is outside its authored lens range.");
             }
 
+            WalkingAroundSofa = false;
             CancelAimTransition();
             if (!fixedPoseActive)
             {
@@ -479,6 +495,11 @@ namespace BarPromenade
         internal void ResumeApartmentOrbit()
         {
             if (!fixedPoseActive || !controlledCamera || !followTarget) return;
+            if (sofaHome)
+            {
+                WalkAroundSofa();
+                return;
+            }
             // Keep the player's last mouse heading, even after a reverse shot.
             var eye = controlledCamera.transform;
             var start = new Pose(eye.position, eye.rotation);
@@ -497,6 +518,7 @@ namespace BarPromenade
                 return;
             }
 
+            EndSofaShot();
             fixedPoseActive = false;
             FixedPoseCrop = 0f;
             ClearFixedFocusState();
@@ -732,6 +754,7 @@ namespace BarPromenade
 
         public void Snap()
         {
+            WalkingAroundSofa = settlingShoulder = false;
             gaitView = default;
             CancelAimTransition();
             if (controlledCamera == null)
@@ -796,6 +819,7 @@ namespace BarPromenade
                 return;
             }
 
+            if (ApartmentOrbit && (GameTimeScaleRuntime.IsPaused || PauseMenuController.IsAnyPaused)) return;
             // The capsule, pose and follow spring must advance on the same clock.
             // Cinematic and UI cameras keep their independent time domain.
             float deltaTime = WalkingView ? Time.deltaTime : Time.unscaledDeltaTime;
@@ -803,6 +827,7 @@ namespace BarPromenade
                 AdvanceFreeAimHitKick(Time.deltaTime);
             if (fixedPoseActive)
             {
+                if (sofaHome) UpdateSofaShot(Time.deltaTime);
                 UpdateFixedPose(deltaTime);
                 return;
             }
@@ -880,6 +905,13 @@ namespace BarPromenade
             // Composition is downstream of the movement basis. Turning the
             // shoulders must never steer the next frame of held input.
             if (WalkingView) desiredRotation = Quaternion.AngleAxis(gaitView.Yaw, Vector3.up) * desiredRotation;
+            if (ApartmentOrbit)
+            {
+                // Shoulders lag a pan, then settle when the mouse stops.
+                float lean = Mathf.Clamp(yawVelocity * .009f, -1.6f, 1.6f);
+                desiredRotation *= Quaternion.Euler(0f, .52f * Mathf.Sin(cinematicTime * 1.48f) * cinematicMotionWeight * ShoulderMotionWeight,
+                    -lean * cinematicMotionWeight);
+            }
             Vector3 focusPoint =
                 currentFocusPoint + desiredRotation * localFocusOffset;
             float allowedDistance = GetCollisionAdjustedDistance(
@@ -904,11 +936,37 @@ namespace BarPromenade
                         deltaTime);
             }
 
+            bool guideShoulder = ApartmentOrbit && (settlingShoulder || DoorApproach > .001f);
+            Vector3 priorEye = guideShoulder || WalkingAroundSofa ? controlledCamera.transform.position : default;
+            Quaternion priorAim = guideShoulder ? controlledCamera.transform.rotation : default;
+            float priorLens = guideShoulder ? controlledCamera.fieldOfView : 0f;
             AdvanceDollyZoom(deltaTime);
             ResolveDollyZoom();
             ApplyAimTransition(
                 cameraPivot - desiredRotation * Vector3.forward * dollyDistance,
                 desiredRotation, dollyFieldOfView, focusPoint);
+            if (WalkingAroundSofa) AdvanceSofaArc(deltaTime, priorEye);
+            else if (guideShoulder)
+            {
+                // The shoulder boom can regain its full length in a single
+                // frame beside the leaf. Walk the actual eye back into place.
+                Transform eye = controlledCamera.transform;
+                float step = Mathf.Min(deltaTime, .05f);
+                Vector3 wanted = eye.position;
+                // Match a moving hero, but don't sprint the last few centimetres
+                // when he has already stopped outside the bathroom.
+                float pace = walkingMotor ? walkingMotor.PlanarVelocity.magnitude : 0f;
+                Vector3 next = Vector3.MoveTowards(priorEye, wanted, Mathf.Max(2.65f, pace + .55f) * step);
+                if ((wanted - next).sqrMagnitude > .000001f || settlingShoulder)
+                    eye.position = SweepPassage(priorEye, next);
+                Quaternion wantedAim = eye.rotation;
+                eye.rotation = Quaternion.RotateTowards(priorAim, wantedAim, (settlingShoulder ? 118f : 255f) * step);
+                float lens = controlledCamera.fieldOfView;
+                controlledCamera.fieldOfView = Mathf.MoveTowards(priorLens, lens, (settlingShoulder ? 19f : 38f) * step);
+                settlingShoulder = (eye.position - wanted).sqrMagnitude > .00001f ||
+                    Quaternion.Angle(eye.rotation, wantedAim) > .1f ||
+                    Mathf.Abs(controlledCamera.fieldOfView - lens) > .01f || aimTransitionActive;
+            }
         }
 
         private void OnEnable() => RefreshCursor();
@@ -960,6 +1018,15 @@ namespace BarPromenade
                     pitchOffset,
                     0f,
                     rollOffset);
+            if (ApartmentOrbit && fixedFocus.Enabled)
+            {
+                fixedShoulderTime = Mathf.Min(.45f, fixedShoulderTime + deltaTime);
+                float hold = Mathf.SmoothStep(0f, 1f, fixedShoulderTime / .45f);
+                SmoothMovementSpeed(walkingMotor ? walkingMotor.PlanarVelocity.magnitude : 0f, deltaTime);
+                ShoulderMotion(cinematicTime, out Vector3 angles);
+                reaction *= Quaternion.Euler(angles * (.78f * cinematicMotionWeight * ShoulderMotionWeight * hold));
+            }
+            else fixedShoulderTime = 0f;
             ApplyFixedPose(FixedFocusedRotation * reaction);
             ConfigureCamera();
         }
@@ -1107,15 +1174,25 @@ namespace BarPromenade
             {
                 // Carry most of the root instantly. The existing focus spring
                 // absorbs the remainder, especially vertical kerb corrections.
-                currentFocusPoint += gaitView.Carry(displacement);
+                currentFocusPoint += ApartmentOrbit && CinematicMotionEnabled
+                    ? new Vector3(displacement.x * .38f, displacement.y * .22f, displacement.z * .38f)
+                    : gaitView.Carry(displacement);
             }
             else currentFocusPoint += displacement * (1f - FocusOverrideWeight);
+            // The operator's last step follows the spring after the capsule stops.
+            if (walking && ApartmentOrbit)
+                displacement = displacement * .55f + focusVelocity * (.75f * deltaTime);
             gaitView.Advance(walking ? walkingMotor : null, deltaTime);
             displacement.y = 0f;
             previousTargetPosition = followTarget.position;
             float observedSpeed = deltaTime > 0.0001f
                 ? displacement.magnitude / deltaTime
                 : 0f;
+            SmoothMovementSpeed(observedSpeed, deltaTime);
+        }
+
+        private void SmoothMovementSpeed(float observedSpeed, float deltaTime)
+        {
             float targetWeight = fullMovementSpeed > 0f
                 ? Mathf.Clamp01(observedSpeed / fullMovementSpeed)
                 : 0f;
@@ -1144,7 +1221,7 @@ namespace BarPromenade
                     deltaTime);
 
             Vector3 lag = targetFocusPoint - currentFocusPoint;
-            float limit = ApartmentOrbit ? .085f : WalkingView ? Mathf.Min(maximumFocusLag, .31f) : maximumFocusLag;
+            float limit = ApartmentOrbit ? (CinematicMotionEnabled ? .19f : .085f) : WalkingView ? Mathf.Min(maximumFocusLag, .31f) : maximumFocusLag;
             if (limit > 0f && lag.sqrMagnitude > limit * limit)
             {
                 currentFocusPoint =
@@ -1197,7 +1274,14 @@ namespace BarPromenade
             float walkLateral = Mathf.Sin(walkPhase);
             float walkPitch = Mathf.Sin(walkPhase * 2f + 0.4f);
             float walkRoll = Mathf.Sin(walkPhase + 0.2f);
-            float idleWeight = 1f - movementSpeedWeight * 0.35f;
+            if (ApartmentOrbit)
+            {
+                // Weight shifts outlast a change of stride. Keep the horizon quiet at the sill.
+                walkRoll = walkRoll * (1f - .7f * DoorApproach) + .35f * Mathf.Sin(walkPhase + idleLateral);
+                walkLateral *= 1.7f;
+            }
+            float shoulder = ApartmentOrbit ? ShoulderMotionWeight : 1f;
+            float idleWeight = (1f - movementSpeedWeight * 0.35f) * shoulder;
             float weight = cinematicMotionWeight;
 
             localFocusOffset = new Vector3(
@@ -1224,6 +1308,18 @@ namespace BarPromenade
                  walkRollAmplitude *
                  movementSpeedWeight) *
                 weight;
+
+            if (ApartmentOrbit)
+            {
+                Vector3 drift = ShoulderMotion(cinematicTime, out Vector3 angles);
+                float step = movementSpeedWeight * weight;
+                float shift = Mathf.Sin(walkPhase + .32f * idleLateral);
+                float driftWeight = weight * shoulder;
+                localFocusOffset += drift * driftWeight + new Vector3(.039f * shift,
+                    -.028f * Mathf.Cos(2f * walkPhase - .36f), .02f * walkVertical) * step;
+                pitchOffset += angles.x * driftWeight + .48f * walkPitch * step;
+                rollOffset += angles.z * driftWeight + .92f * shift * step;
+            }
 
             IntoxicationProfile intoxication =
                 IntoxicationStageRules.Evaluate(
@@ -1270,7 +1366,7 @@ namespace BarPromenade
             // cannot start on the far side of a wall beside the hero.
             Vector3 right = rotation * Vector3.right;
             cameraPivot = focusPoint + right * GetCameraClearance(
-                focusPoint, right, ApartmentOrbit ? .34f : RightShoulderOffset);
+                focusPoint, right, ApartmentOrbit ? Mathf.Lerp(.29f, .12f, DoorApproach) : RightShoulderOffset);
             float idealDistance = FollowDistance;
             // The sweep reaches as far as a full pull-out would, so the
             // one cast that shortens the ordinary arm also measures the
@@ -1294,13 +1390,30 @@ namespace BarPromenade
             return Mathf.Min(idealDistance, obstruction);
         }
 
+        // The authored observation point has 11 cm behind it. Sweep the near
+        // rectangle's bounding sphere instead of the much wider orbit boom.
+        internal Vector3 SweepPassage(Vector3 start, Vector3 end)
+        {
+            Vector3 step = end - start;
+            float length = step.magnitude;
+            if (length < .00001f) return start;
+            float halfHeight = controlledCamera.nearClipPlane *
+                Mathf.Tan(Mathf.Max(78f, controlledCamera.fieldOfView) * Mathf.Deg2Rad * .5f);
+            float radius = Mathf.Clamp(halfHeight * Mathf.Sqrt(1f + controlledCamera.aspect * controlledCamera.aspect),
+                .085f, .1f);
+            Vector3 direction = step / length;
+            float reach = GetCameraClearance(start, direction, length, probeRadius: radius);
+            return start + direction * reach;
+        }
+
         private float GetCameraClearance(Vector3 origin, Vector3 direction, float reach,
-            Transform ignoredTarget = null, float freeDistance = -1f)
+            Transform ignoredTarget = null, float freeDistance = -1f, float probeRadius = 0f)
         {
             if (reach <= .0001f) return 0f;
+            float radius = probeRadius > 0f ? probeRadius : collisionRadius;
             int hitCount = Physics.SphereCastNonAlloc(
                 origin,
-                collisionRadius,
+                radius,
                 direction,
                 collisionHits,
                 reach,
@@ -1311,11 +1424,11 @@ namespace BarPromenade
             while (hitCount == collisionHits.Length && collisionHits.Length < 1024)
             {
                 collisionHits = new RaycastHit[Mathf.Min(1024, collisionHits.Length * 2)];
-                hitCount = Physics.SphereCastNonAlloc(origin, collisionRadius, direction,
+                hitCount = Physics.SphereCastNonAlloc(origin, radius, direction,
                     collisionHits, reach, collisionMask, QueryTriggerInteraction.Ignore);
             }
             RaycastHit[] hits = hitCount == collisionHits.Length
-                ? Physics.SphereCastAll(origin, collisionRadius, direction, reach,
+                ? Physics.SphereCastAll(origin, radius, direction, reach,
                     collisionMask, QueryTriggerInteraction.Ignore) : collisionHits;
             if (!ReferenceEquals(hits, collisionHits)) hitCount = hits.Length;
             float clearance = freeDistance < 0f ? reach : freeDistance;
@@ -1330,8 +1443,8 @@ namespace BarPromenade
                 }
 
                 float limit = Mathf.Max(
-                    0.01f,
-                    hit.distance - collisionPadding);
+                    probeRadius > 0f ? 0f : .01f,
+                    hit.distance - (probeRadius > 0f ? .003f : collisionPadding));
                 clearance = Mathf.Min(clearance, limit);
             }
 
@@ -1514,7 +1627,7 @@ namespace BarPromenade
         /// </summary>
         private void ResolveDollyZoom()
         {
-            float baseFieldOfView = FollowFieldOfView;
+            float baseFieldOfView = FollowFieldOfView + DoorApproach * 5f;
             if (WalkingView && currentIntoxication <= .001f && targetIntoxication <= .001f &&
                 releaseWeight <= .001f && CinematicMotionEnabled)
                 baseFieldOfView += gaitView.Lens;
