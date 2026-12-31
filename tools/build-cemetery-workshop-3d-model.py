@@ -18,7 +18,7 @@ sys.path.insert(0, str(TOOLS))
 import itertools
 
 import interior_kit as kit
-from atlas_kit import PixelCanvas
+from atlas_kit import PixelCanvas, decode_generated_png
 from bar_parts import u_rotated
 from world_contact_finishes import BARE_METAL, PAINTED_STEEL, RUBBER, WOOD, response
 
@@ -70,7 +70,50 @@ RECT.update(
 )
 
 
-def portrait(tile, kind):
+def santa_planes(plane):
+    """One pattern for the reference sheet, the work in progress and the finished stone."""
+    # Shoulders, fur collar and the broad planes beneath the beard.
+    plane(2, (6, 115), (12, 99), (34, 85), (67, 85), (89, 99), (94, 115))
+    plane(1, (11, 100), (27, 84), (72, 84), (89, 100), (77, 97), (73, 105), (49, 114), (26, 102))
+    plane(4, (23, 48), (76, 48), (83, 72), (78, 70), (82, 84), (75, 81),
+          (72, 96), (66, 93), (62, 108), (57, 104), (48, 118), (35, 106),
+          (34, 99), (28, 103), (26, 88), (19, 91), (23, 78), (16, 80))
+    plane(5, (20, 64), (51, 74), (61, 92), (52, 106), (53, 97), (46, 108),
+          (34, 92), (34, 98), (23, 82), (28, 84))
+    plane(3, (57, 86), (77, 67), (72, 85), (68, 82), (64, 96))
+    plane(2, (33, 77), (68, 77), (56, 91), (45, 91))
+    plane(1, (38, 78), (62, 78), (55, 88), (45, 88))
+    plane(5, (42, 79), (58, 79), (54, 82), (46, 82))
+
+    # Stocking cap folded over to the left, with a bright rolled brim.
+    plane(2, (13, 37), (17, 24), (36, 11), (54, 8), (73, 19), (79, 39),
+          (27, 38), (29, 26), (21, 31), (18, 39))
+    plane(3, (17, 24), (36, 11), (54, 8), (66, 17), (45, 14), (35, 21))
+    plane(1, (28, 30), (41, 20), (31, 34))
+    plane(5, (6, 39), (10, 33), (16, 32), (21, 38), (20, 46), (14, 51), (8, 48))
+    plane(4, (8, 48), (15, 45), (21, 38), (20, 46), (14, 51))
+    plane(2, (25, 43), (76, 43), (74, 69), (63, 76), (38, 76), (25, 64))
+    plane(3, (26, 44), (58, 44), (53, 58), (48, 71), (28, 68))
+    plane(5, (22, 36), (37, 31), (65, 31), (80, 36), (79, 48), (65, 44),
+          (37, 44), (23, 48))
+    plane(4, (65, 31), (80, 36), (79, 48), (65, 44), (71, 39))
+    for sign in (-1, 1):
+        def mirrored(level, *points, sign=sign):
+            plane(level, *((50 + sign * u, v) for u, v in points))
+
+        # Bushy eyebrows, dark eyes, cheeks and upturned halves of the moustache.
+        mirrored(5, (3, 53), (6, 48), (16, 46), (23, 52), (16, 51), (10, 54))
+        mirrored(1, (5, 58), (11, 54), (16, 55), (20, 59), (14, 58), (11, 61))
+        mirrored(4, (10, 64), (17, 60), (23, 62), (19, 68))
+        mirrored(1, (0, 70), (13, 69), (24, 75), (32, 69), (28, 81), (17, 86), (0, 78))
+        mirrored(5, (0, 71), (12, 67), (23, 73), (32, 67), (29, 76),
+                 (18, 82), (7, 79), (0, 76))
+        mirrored(4, (7, 79), (17, 78), (29, 76), (18, 82))
+    plane(2, (41, 65), (46, 60), (55, 60), (60, 66), (56, 72), (45, 72))
+    plane(4, (41, 65), (46, 60), (55, 60), (56, 66), (46, 70))
+
+
+def portrait(tile, kind, holiday=False):
     """Broad cut planes shared by the working drawing and the half-pecked stone."""
     h, w = tile.shape[:2]
     yy, xx = np.mgrid[:h, :w]
@@ -81,13 +124,38 @@ def portrait(tile, kind):
 
     def plane(level, *points):
         inside = np.zeros_like(edge)
+        outline = np.zeros_like(edge) if holiday else edge
         for (a, b), (c, d) in zip(points, points[1:] + points[:1]):
             if d != b:
                 inside ^= ((b > y) != (d > y)) & (x < a + (y - b) * (c - a) / (d - b))
             t = np.clip(((x - a) * (c - a) + (y - b) * (d - b)) / ((a - c) ** 2 + (b - d) ** 2), 0, 1)
-            edge[:] |= (x - a - t * (c - a)) ** 2 + (y - b - t * (d - b)) ** 2 < 0.145
+            outline[:] |= (x - a - t * (c - a)) ** 2 + (y - b - t * (d - b)) ** 2 < 0.145
+        if holiday:
+            # The moustache and rolled brim cover the construction lines below.
+            edge[inside] = False
+            edge[:] |= outline
         tone[inside] = level
 
+    if holiday:
+        santa_planes(plane)
+    else:
+        portrait_planes(plane, kind)
+    if kind == "proof":
+        tile[edge] = [69, 68, 60, 27]
+        return
+    if kind == "work":
+        # Keep the tuft of the beard visible, leave the right cheek and coat in outline.
+        finished = (y < 108) & (x < 86 - 0.20 * y) if holiday else (y < 88) & (x < 84 - 0.29 * y)
+        tone[(~finished) & (~edge)] = 0
+        tone[(~finished) & edge] = 2
+    dots = ((xx % 5 - 2) ** 2 + (yy % 5 - 2) ** 2) <= 2
+    value = np.take([0, 16, 46, 80, 110, 143], tone) + dots * 32
+    mask = tone > 0
+    tile[mask, :3] += value[mask, None].astype(np.uint8)
+    tile[mask, 3] = 40
+
+
+def portrait_planes(plane, kind):
     plane(2, (9, 115), (15, 99), (40, 87), (61, 87), (87, 99), (93, 115))
     plane(4, (33, 92), (40, 79), (60, 79), (66, 92), (51, 117))
     plane(1, (46, 99), (51, 95), (55, 99), (54, 104), (57, 115), (46, 115), (49, 104))
@@ -128,22 +196,9 @@ def portrait(tile, kind):
         plane(1, (34, 75), (39, 68), (48, 65), (61, 67), (66, 75), (52, 71), (49, 73), (45, 71))
         plane(5, (38, 71), (43, 67), (49, 66), (46, 69))
         plane(1, (44, 75), (56, 75), (52, 77))
-    if kind == "proof":
-        tile[edge] = [69, 68, 60, 27]
-        return
-    # Interrupted field on one cheek. Only the guide lines remain on the jacket.
-    finished = (y < 88) & (x < 84 - 0.29 * y)
-    if kind == "work":
-        tone[(~finished) & (~edge)] = 0
-        tone[(~finished) & edge] = 2
-    dots = ((xx % 5 - 2) ** 2 + (yy % 5 - 2) ** 2) <= 2
-    value = np.take([0, 16, 46, 80, 110, 143], tone) + dots * 32
-    mask = tone > 0
-    tile[mask, :3] += value[mask, None].astype(np.uint8)
-    tile[mask, 3] = 40
 
 
-def atlas():
+def atlas(holiday=False):
     pixels = np.zeros((1024, 1024, 4), dtype=np.uint8)
     rng = np.random.default_rng(829)
     for key, (r, g, b, gloss) in PALETTE.items():
@@ -175,13 +230,35 @@ def atlas():
         tile[:, :, :3] = [r, g, b] + grain[:, :, None]
         tile[:, :, 3] = np.rint(gloss * 255)
         if key in ("work", "done", "proof"):
-            portrait(tile, key)
+            portrait(tile, key, holiday)
         pixels[y : y + h, x : x + w] = np.pad(tile, ((4, 4), (4, 4), (0, 0)), mode="edge")
     image = PixelCanvas(1024, 1024)
     image.pixels[:] = pixels.tobytes()
     from local_atlas_wear import canvas
     canvas("workshop", image)
     return image.png_bytes()
+
+
+def holiday_atlas(target, validate):
+    png = atlas(holiday=True)
+    if validate:
+        assert target.read_bytes() == png
+        original = (OUT / "Workshop.png").read_bytes()
+        assert original == atlas()
+        # Include the smoothness channel and gutters in this check.
+        before, after = (np.frombuffer(decode_generated_png(data)[2], np.uint8).reshape(1024, 1024, 4)
+                         for data in (original, png))
+        changed = np.any(before != after, axis=2)
+        for key in ("work", "done", "proof"):
+            x, y, w, h = RECT[key]
+            interior = changed[y+4 : y+h-4, x+4 : x+w-4]
+            assert interior.any(), key
+            interior[:] = False
+        assert not changed.any()
+    else:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(png)
+    print("SantaWorkshop", hashlib.sha256(png).hexdigest())
 
 
 class Part:
@@ -755,9 +832,15 @@ def generate():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model-dir", type=Path, default=OUT)
+    parser.add_argument("--model-dir", type=Path)
     parser.add_argument("--validate-only", action="store_true")
+    parser.add_argument("--holiday-only", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
+    if args.holiday_only:
+        destination = args.model_dir or OUT.parents[1] / "NewYearSet"
+        holiday_atlas(destination / "SantaWorkshop.png", args.validate_only)
+        sys.exit(0)
+    args.model_dir = args.model_dir or OUT
     model = generate()
     png = atlas()
     model["atlasSHA256"] = hashlib.sha256(png).hexdigest()

@@ -15,7 +15,7 @@
 
 | Index | Scene | Role |
 | --- | --- | --- |
-| 0 | `MainMenu` | Animated title art / New Game / Debug / Quit |
+| 0 | `MainMenu` | New Game / Debug / New Year / Quit |
 | 1 | `City` | Gameplay |
 | 2 | `DoorTransition` | Door presentation |
 | 3 | `BarInterior` | Gameplay |
@@ -32,6 +32,7 @@
 | 14 | `CityRidge` | Additive district |
 | 15 | `CityHallInterior` | Vestibule |
 | 16 | `TheaterInterior` | Hall and stage |
+| 17 | `NewYearSpecial` | Film or solo build |
 
 13 gameplay roots use `PlayerFactory`/`Resources/Player/Player3DV2.prefab`:
 one rig, sculpted face and civilian workwear; seven drink-dose appearances

@@ -156,7 +156,7 @@ namespace BarPromenade
         }
         private static readonly string[] FairIds = { "fair.vendor.0", "fair.vendor.1", "fair.vendor.2", "fair.vendor.3" };
         public const int FairVisitorCount = 3;
-        private static readonly string[] PortIds = { "port.captain", "port.deckhand", "port.crane.west", "port.crane.east", "port.docker" };
+        private static readonly string[] PortIds = { "port.captain", "port.deckhand", "port.crane.west", "port.crane.east", "port.docker", "port.docker.east" };
         /// <summary>
         /// The street population: permanent identities outlive the smaller
         /// presentation cache, so a repeat encounter meets the same person.

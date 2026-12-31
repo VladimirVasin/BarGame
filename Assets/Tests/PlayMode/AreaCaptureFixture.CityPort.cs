@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -12,7 +13,7 @@ namespace BarPromenade.Tests.PlayMode
     public sealed partial class AreaCaptureFixture
     {
         [UnityTest]
-        [Explicit("Operate the City crane and deliver its three physical loads to cold storage.")]
+        [Explicit("Join a live shift after mooring, climb, work alongside the west crane and collect outstanding wages.")]
         public IEnumerator CityPortManualCraneShift()
         {
             float previousStep = Time.captureDeltaTime;
@@ -31,7 +32,21 @@ namespace BarPromenade.Tests.PlayMode
             var station = port.CraneWork;
             var supply = city.Cannery;
             yield return VerifyPortTimetable(city, port);
-            Assert.That(port.CraneBases.Length, Is.EqualTo(1));
+            Assert.That(port.CraneBases.Length, Is.EqualTo(2));
+            Assert.That(crew.EastDocker, Is.Not.Null);
+            Assert.That(AudioListener.volume, Is.Zero);
+            int balance = GameSessionState.CashBalance;
+            var demo = new PortShift();
+            Assert.That(demo.Stored(6 * 360), Is.EqualTo(24));
+            for (int slot = 0; slot < 12; slot++)
+            {
+                double time = slot * PortShift.Interval + 10;
+                Assert.That(demo.TryReserve(time), Is.True);
+                Assert.That(demo.TryLand(time, true), Is.True);
+                Assert.That(demo.TryLand(time, true), Is.False);
+            }
+            Assert.That(demo.Remaining(3 * 360), Is.Zero);
+            Assert.That(demo.Earnings, Is.EqualTo(24));
             Assert.That(CityPortCycle.IsPlayerShiftOpen(359.999d), Is.False);
             Assert.That(CityPortCycle.IsPlayerShiftOpen(360d), Is.True);
             Assert.That(CityPortCycle.IsPlayerShiftOpen(839.999d), Is.True);
@@ -43,19 +58,13 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(station.CanInteract(hero), Is.False, "Before the morning shift.");
             SetPortForemanHour(7);
             Assert.That(station.CanInteract(hero), Is.False, "An early visit did not reserve the crane.");
-            yield return VerifyForemanSubtitle(camera, city, port, crew);
-            Assert.That(station.CanInteract(hero), Is.True, "The foreman's accepted offer grants the controls.");
-            SetPortForemanHour(15);
-            Assert.That(station.CanInteract(hero), Is.False, "The assignment expires at shift end.");
-            SetPortForemanHour(6);
-            GameSessionState.AdvanceGameTime(.1f);
-            Assert.That(station.CanInteract(hero), Is.False);
+            GameSessionState.AdvanceGameTime(240f);
+            supply.AutoAdvance = true;
+            yield return null;
+            Assert.That(port.Snapshot.Stage, Is.EqualTo(CityPortCycleStage.Unload));
+            Assert.That(CityFishSupplySession.Shift.Remaining(CityFishSupplySession.ShiftSeconds), Is.EqualTo(21));
             station.OfferTo(hero);
-            Assert.That(station.CanInteract(hero), Is.True, $"Assigned station active={station.isActiveAndEnabled}, transition={SceneTransitionService.IsTransitioning}, lock={BarMinigameModalLock.IsAnyLocked}");
-            CityFishSupplySession.TryStart(true);
-            double start = supply.Cycle.PortEventTime(CityPortCycle.UnloadStartSeconds);
-            CityFishSupplySession.TrySetDebugWorkingSeconds(start);
-            supply.ApplyAt(start);
+            Assert.That(station.CanInteract(hero), Is.True, "07:40 late arrival");
             crew.UseManualClock = false;
             foreach (Renderer part in ((Player3DCharacterPresentation)city.Player.Visual).Renderers)
                 if (part) part.enabled = true;
@@ -64,83 +73,237 @@ namespace BarPromenade.Tests.PlayMode
                 Vector3.forward * .85f);
             Physics.SyncTransforms();
             var animation = hero.GetComponent<PlayerAnimatedInteractionController>();
+            var body = hero.GetComponentInChildren<Player3DAssetRegistry>();
+            var fingers = body.GetComponent<NpcHandPose>();
+            var canopy = CityPortAssetProvider.FindPart(port.Dock.gameObject, "COL_Awning").GetComponent<Collider>();
+            Assert.That(canopy.bounds.min.x - station.transform.position.x, Is.GreaterThan(3f),
+                "Keep the ladder approach clear of the roof and posts.");
+            Vector3 first = CityPortAssetProvider.FindPart(port.CraneBases[1].gameObject, "ANCHOR_FirstRung").position;
+            Vector3 last = CityPortAssetProvider.FindPart(port.CraneBases[1].gameObject, "ANCHOR_LastRung").position;
+            Assert.That(Vector3.Distance(last - first, Vector3.up * 2.4f), Is.LessThan(.002f));
+            var ascending = new int[9];
+            var descending = new int[9];
+            var handholds = new int[6];
             station.Interact(hero);
             Assert.That(animation.IsActive, Is.True, "Contextual entry started with free hands.");
-            for (int frame = 0; frame < 180 && !station.DrivesHook && animation.IsActive; frame++) yield return null;
-            Assert.That(station.DrivesHook, Is.True, $"Reached controls. Rig={animation.Phase}, hero={hero.transform.position}, dock={station.transform.position}, running={GameSessionState.IsGameTimeRunning}, pause={GameTimeScaleRuntime.IsPaused}, port={port.Snapshot.Stage}/{port.Snapshot.SecondsInCargo}");
-            Assert.That(station.TryGrip(), Is.False, "An elevated hook cannot grab the cage.");
-            for (int index = 0; index < CityPortCycle.CargoCount; index++)
+            // A normal coroutine resumes between clip sampling and the final IK pass.
+            var late = hero.gameObject.AddComponent<WatchLateCapture>();
+            bool climb = false, transfer = false, pull = false, down = false;
+            Action sample = SampleLadder;
+            for (int frame = 0; frame < 200 && !station.DrivesHook && animation.IsActive; frame++)
             {
-                double stop = station.SupplyTimeLimit(supply.Cycle);
-                GameSessionState.AdvanceGameTime(300f);
-                Assert.That(CityFishSupplySession.Advance(1f, stop), Is.EqualTo(stop).Within(.001d));
-                supply.ApplyAt(stop);
-                Assert.That(port.Snapshot.LandedCargo, Is.EqualTo(index));
-                Vector3 pickup = port.PickupContact(index);
-                Vector3 radial = Vector3.ProjectOnPlane(pickup - port.CraneBases[0].position, Vector3.up);
-                Vector3 offset = radial.normalized * (radial.magnitude > 5f ? -.8f : .8f);
-                Aim(index == 0 ? pickup + offset : pickup);
-                if (index == 0)
-                    Assert.That(Vector3.Distance(station.Contact, pickup), Is.GreaterThan(.55f),
-                        "Approach the hatch without exact alignment or lowering the hook into the hold.");
-                Assert.That(station.TryGrip(), Is.True, "Attach cage " + index);
-                for (int frame = 0; frame < 180 && !station.Attached; frame++) yield return null;
-                Assert.That(station.Attached, Is.True, "One click seats the hook on the loop.");
-                Assert.That(Vector3.Distance(station.Contact, port.PickupContact(index)), Is.LessThan(.04f));
-                if (index == CityPortCycle.CargoCount - 1)
-                {
-                    SetPortForemanHour(14);
-                    GameSessionState.AdvanceGameTime(.1f);
-                    yield return null;
-                    Assert.That(CityPortCraneStation.ShiftOpen, Is.False);
-                    Assert.That(station.Attached, Is.True, "Finish the suspended load after closing.");
-                    Assert.That(station.PromptKey, Is.EqualTo("interaction.port_crane_last"));
-                }
-                Raise();
-                Assert.That(station.TryGrip(), Is.False, "No release above the trolley.");
-                if (index == 0)
-                {
-                    supply.ApplyAt(stop);
-                    yield return null;
-                    CaptureCurrentCamera(camera, SceneIds.City, "port-manual-crane-lift");
-                }
-                Aim(port.DropContact(index));
-                Assert.That(station.TryGrip(), Is.True, "Release on the waiting trolley.");
-                Assert.That(station.ReleasedUnit, Is.EqualTo(index));
-                Assert.That(station.TryGrip(), Is.False, "A repeat click cannot clone the load.");
-                if (index + 1 < CityPortCycle.CargoCount) Raise();
-                double slot = CityPortCycle.UnloadStartSeconds + index * CityPortCycle.CargoDurationSeconds;
-                supply.ApplyAt(supply.Cycle.PortEventTime(slot + 36d));
-                crew.ApplyAt(port.ElapsedSeconds);
-                Assert.That(Vector3.Distance(port.Trolley.position, port.Plan.World(port.Plan.LandingLocal(0))), Is.GreaterThan(1f));
-                Assert.That(port.Cargo[index].gameObject.activeSelf, Is.True);
-                Assert.That(Vector3.Distance(port.Cargo[index].position, port.Trolley.position), Is.LessThan(1f));
-                supply.ApplyAt(supply.Cycle.PortEventTime(slot + CityPortCycle.StoredAtSeconds + .1d));
-                Assert.That(supply.Snapshot.PortStored, Is.EqualTo(index + 1));
-                Assert.That(port.Cargo[index].gameObject.activeSelf, Is.False);
+                late.Pending = sample;
+                yield return null;
             }
-            supply.ApplyAt(supply.Cycle.StageStart(CityFishSupplyStage.PortToFactory));
-            Assert.That(supply.Snapshot.TruckFish, Is.EqualTo(CityPortCycle.CargoCount));
-            Assert.That(supply.Snapshot.AccountedUnits, Is.EqualTo(CityPortCycle.CargoCount));
+            Assert.That(station.DrivesHook && climb, Is.True, $"Climb {animation.Phase} at {hero.transform.position} to {station.transform.position}");
+            Assert.That(body.Anchors.Head.position.y, Is.GreaterThan(port.Plan.QuayTopY + 4f));
+            Assert.That(crew.FirstCraneOperator.Head.position.y, Is.GreaterThan(port.Plan.QuayTopY + 4f));
+            bool focused = GameCursor.ApplicationFocused;
+            var input = new InputTestFixture();
+            input.Setup();
+            try
+            {
+                GameInput.HandleApplicationFocus(true);
+                var keyboard = InputSystem.AddDevice<Keyboard>();
+                var mouse = InputSystem.AddDevice<Mouse>();
+                yield return ReviewShot("operating", true);
+                Vector3 west = port.Hooks[0].position;
+                Assert.That(station.PromptKey, Is.EqualTo("interaction.port_crane_pick"));
+                input.Press(keyboard.eKey, queueEventOnly: true);
+                yield return null;
+                input.Release(keyboard.eKey, queueEventOnly: true);
+                Assert.That(station.PromptKey, Is.EqualTo("interaction.port_crane_lowering"));
+                Assert.That(station.Attached, Is.False);
+                for (int frame = 0; frame < 18; frame++) yield return null;
+                yield return ReviewShot("hatch", true);
+                for (int frame = 0; frame < 110 && !station.Attached; frame++) yield return null;
+                Assert.That(station.Attached, Is.True);
+                Assert.That(Vector3.Distance(station.Contact, port.PickupContact(1)), Is.LessThan(.03f));
+                yield return ReviewShot("loop", false, false);
+                CheckContactShot(port.PickupContact(1));
+                Assert.That(CityFishSupplySession.Shift.Manual, Is.Zero);
+                GameSessionState.AdvanceGameTime(38f);
+                yield return null;
+                Assert.That(Vector3.Distance(west, port.Hooks[0].position), Is.GreaterThan(.2f));
+                Assert.That(station.PromptKey, Is.EqualTo("interaction.port_crane_align"));
 
-            void Raise()
-            {
-                for (int step = 0; step < 65; step++) station.MoveHook(Vector2.zero, 1f, .05f);
-            }
-            void Aim(Vector3 target)
-            {
-                Raise();
-                Vector3 centre = port.CraneBases[0].position;
-                Vector3 end = Vector3.ProjectOnPlane(target - centre, Vector3.up);
-                for (int step = 0; step < 180; step++)
+                Vector3 start = station.Contact;
+                input.Press(keyboard.dKey, queueEventOnly: true);
+                for (int frame = 0; frame < 6; frame++) yield return null;
+                input.Release(keyboard.dKey, queueEventOnly: true);
+                Vector3 stopped = station.Contact;
+                Assert.That(stopped.y, Is.GreaterThan(start.y + .5f));
+                yield return null;
+                yield return null;
+                Assert.That(Vector3.Distance(stopped, station.Contact), Is.LessThan(.005f));
+                input.Press(keyboard.dKey, queueEventOnly: true);
+                for (int frame = 0; frame < 50 && station.Contact.y < port.Plan.Origin.y + 6.89f; frame++)
                 {
-                    Vector3 current = Vector3.ProjectOnPlane(station.Contact - centre, Vector3.up);
-                    var control = new Vector2(Mathf.Clamp(Vector3.SignedAngle(current,end,Vector3.up) / 2.1f,-1f,1f),
-                        Mathf.Clamp((end.magnitude-current.magnitude) / .115f,-1f,1f));
-                    station.MoveHook(control, 0f, .05f);
+                    yield return null;
+                    Assert.That(Offset(start), Is.LessThan(.01f), "Lift clear of the hatch before slewing.");
                 }
-                for (int step = 0; step < 80; step++) station.MoveHook(Vector2.zero, -1f, .05f);
+                yield return ReviewShot("high", false, false);
+                for (int frame = 0; frame < 39; frame++) yield return null;
+                yield return ReviewShot("swing", false, false);
+                Assert.That(station.TryGrip(), Is.False);
+                for (int frame = 0; frame < 60 && Offset(port.EastDrop) > 1.08f; frame++) yield return null;
+                yield return ReviewShot("offset", true);
+                Assert.That(station.PromptKey, Is.EqualTo("interaction.port_crane_land"));
+                input.Press(mouse.leftButton, queueEventOnly: true);
+                yield return null;
+                input.Release(mouse.leftButton, queueEventOnly: true);
+                Assert.That(station.PromptKey, Is.EqualTo("interaction.port_crane_lowering"));
+                input.Release(keyboard.dKey, queueEventOnly: true);
+                for (int frame = 0; frame < 40 && station.Contact.y > port.EastDrop.y + 1.7f; frame++) yield return null;
+                yield return ReviewShot("lower", true);
+                Assert.That(CityFishSupplySession.Shift.Manual, Is.Zero);
+                for (int frame = 0; frame < 80 && station.Attached; frame++) yield return null;
+                Assert.That(station.Attached, Is.False);
+                Assert.That(Vector3.Distance(station.Contact, port.EastDrop), Is.LessThan(.03f));
+                Assert.That(station.TryGrip(), Is.False);
+                Assert.That(station.TryGetAim(out _, out _, out _), Is.False, "No marker over a departing cart.");
+                Assert.That(CityFishSupplySession.Shift.Manual, Is.EqualTo(1));
+                Assert.That(CityFishSupplySession.Due, Is.Zero);
+                Assert.That(GameSessionState.CashBalance, Is.EqualTo(balance));
+                yield return null;
+                CaptureCurrentCamera(camera, SceneIds.City, "port-dual-deck", 960, 540);
+                CheckContactShot(port.EastDrop);
+                Assert.That(Vector3.Distance(port.Cargo[2].position, port.EastTrolley.position), Is.LessThan(1f));
+                input.Press(keyboard.aKey, queueEventOnly: true);
+                for (int frame = 0; frame < 120 && Offset(port.PickupContact(1)) > .25f; frame++) yield return null;
+                input.Release(keyboard.aKey, queueEventOnly: true);
+                Assert.That(station.PromptKey, Is.EqualTo("interaction.port_crane_pick"));
+                Assert.That(CityFishSupplySession.Shift.Manual, Is.EqualTo(1));
+                input.Press(keyboard.qKey, queueEventOnly: true);
+                yield return null;
+                input.Release(keyboard.qKey, queueEventOnly: true);
+                yield return null;
             }
+            finally
+            {
+                input.TearDown();
+                GameInput.HandleApplicationFocus(focused);
+            }
+            for (int frame = 0; frame < 155 && animation.IsActive; frame++)
+            {
+                late.Pending = sample;
+                yield return null;
+            }
+            Object.Destroy(late);
+            Assert.That(down && transfer && pull, Is.True);
+            Assert.That(station.TryGetAim(out _, out _, out _), Is.False, "No landing sight after leaving.");
+            Assert.That(animation.IsActive, Is.False);
+            Assert.That(hero.InputEnabled, Is.True);
+            Assert.That(hero.transform.position.y, Is.EqualTo(port.Plan.QuayTopY + PlayerFactory.GroundedRootOffset).Within(.1f));
+            var point = station.transform.position + Vector3.up * 2.2f;
+            yield return CapturePortSocialPose(camera, "port-dual-cabin", point + new Vector3(3.2f, 1.6f, -5f), point, 63);
+            Assert.That(ascending, Has.All.GreaterThanOrEqualTo(3), "Ascent, planted boots per rung");
+            Assert.That(descending, Has.All.GreaterThanOrEqualTo(3), "Descent, planted boots per rung");
+            Assert.That(handholds, Has.All.GreaterThanOrEqualTo(3), "Alternating closed grips before the rails");
+            SetPortForemanHour(13);
+            yield return null;
+            Assert.That(station.CanInteract(hero), Is.False);
+            Assert.That(CityFishSupplySession.Due, Is.EqualTo(2));
+            SetPortForemanHour(8);
+            yield return null;
+            Assert.That(CityFishSupplySession.Due, Is.EqualTo(2));
+            Assert.That(crew.Foreman.Interaction.PrimaryOverride, Is.Not.Null, "Separate collection from accepting work");
+            Assert.That(crew.Foreman.Interaction.PromptKey, Is.EqualTo("interaction.port_wage_or_work"));
+            Assert.That(CityFishSupplySession.Shift.TryReserve(360), Is.True);
+            Assert.That(CityFishSupplySession.Shift.TryLand(360, true), Is.True);
+            Assert.That(CityFishSupplySession.Due, Is.EqualTo(2), "Today's shift remains open");
+            var saved = CityFishSupplySession.CaptureWages();
+            CityFishSupplySession.RestoreWages(saved);
+            SetPortForemanHour(13);
+            yield return null;
+            Assert.That(CityFishSupplySession.Due, Is.EqualTo(4));
+            var boss = crew.Foreman.Interaction;
+            Assert.That(boss.PromptKey, Is.EqualTo("interaction.port_wage_collect"));
+            boss.Interact(hero);
+            Assert.That(GameSessionState.CashBalance, Is.EqualTo(balance + 4));
+            Assert.That(CityFishSupplySession.Collect(), Is.Zero);
+
+            void SampleLadder()
+            {
+                bool up = animation.Phase == PlayerAnimatedInteractionPhase.Entering;
+                if (!up && animation.Phase != PlayerAnimatedInteractionPhase.Exiting) return;
+                float progress = animation.PhaseProgress;
+                if (up)
+                {
+                    Shoot(ref pull, .19f, "pull");
+                    Shoot(ref climb, .38f, "up");
+                    Shoot(ref transfer, .735f, "transfer");
+                }
+                else Shoot(ref down, .515f, "down");
+
+                void Shoot(ref bool taken, float time, string name)
+                {
+                    if (taken || progress < time) return;
+                    taken = true;
+                    CaptureCurrentCamera(camera, SceneIds.City, "port-dual-" + name, 960, 540);
+                }
+
+                int[] plants = up ? ascending : descending;
+                for (int index = 0; index < plants.Length; index++)
+                {
+                    bool isLeft = index % 2 == 0;
+                    Vector3 rung = Vector3.Lerp(first, last, index / 8f);
+                    Vector3 ankle = (isLeft ? body.Anchors.LeftFoot : body.Anchors.RightFoot).position;
+                    Vector3 planted = rung + new Vector3(isLeft ? -.115f : .115f, .126f, -.14f);
+                    if (Vector3.Distance(ankle, planted) < .025f) plants[index]++;
+                    if (index < 3 || (isLeft ? fingers.LeftGripWeight : fingers.RightGripWeight) < .9f) continue;
+                    var part = isLeft ? Player3DAnatomicalPart.LeftHand : Player3DAnatomicalPart.RightHand;
+                    body.TryGetPart(part, out var hand);
+                    Vector3 centre = hand.Bone.position + hand.Bone.rotation *
+                        fingers.GetAnatomicalFrame(isLeft).CylinderCentreInHand;
+                    if (Vector3.Distance(centre, rung + Vector3.right * (isLeft ? -.19f : .19f)) < .04f)
+                        handholds[index - 3]++;
+                }
+            }
+
+            IEnumerator ReviewShot(string name, bool ready, bool near = true)
+            {
+                // Let the port place the visible hook, then let the camera frame it.
+                yield return null;
+                yield return null;
+                CaptureCurrentCamera(camera, SceneIds.City, "port-dual-" + name, 960, 540);
+                Assert.That(station.TryGetAim(out Vector3 plumb, out Vector3 goal, out bool inReach), Is.True);
+                Assert.That(inReach, Is.EqualTo(ready), name);
+                Vector3 hook = port.VisibleEastContact;
+                Vector3 destination = station.Attached
+                    ? port.EastTrolley.position + Vector3.up * .45f : port.PickupContact(1);
+                Assert.That(Vector3.Distance(goal, destination), Is.LessThan(.005f));
+                Assert.That(Vector3.Distance(plumb, new Vector3(hook.x, goal.y, hook.z)), Is.LessThan(.005f));
+                InView(port.Hooks[1].position);
+                InView(hook);
+                if (station.Attached) InView(port.Cargo[1].position);
+                if (near)
+                {
+                    InView(plumb);
+                    InView(goal);
+                    if (name == "lower")
+                    {
+                        Assert.That(Vector3.Distance(plumb, goal), Is.LessThan(.06f));
+                        Assert.That(Vector3.Distance(camera.transform.position, hook), Is.LessThan(8f));
+                    }
+                    if (name == "offset") Assert.That(Vector3.Distance(plumb, goal), Is.GreaterThan(.6f));
+                }
+
+                void InView(Vector3 point)
+                {
+                    Vector3 v = camera.WorldToViewportPoint(point);
+                    Assert.That(v.z > 0 && v.x > .1f && v.x < .9f && v.y > .15f && v.y < .91f,
+                        Is.True, $"{name} cropped {point} at {v}");
+                }
+            }
+
+            void CheckContactShot(Vector3 point)
+            {
+                Assert.That(Vector3.Distance(port.VisibleEastContact, point), Is.LessThan(.06f));
+                Assert.That(Vector3.Distance(camera.transform.position, port.VisibleEastContact), Is.LessThan(6f));
+            }
+
+            float Offset(Vector3 point) => Vector3.ProjectOnPlane(station.Contact - point, Vector3.up).magnitude;
         }
 
         private static IEnumerator VerifyPortTimetable(CityGameRoot city, CityPortController port)

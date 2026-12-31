@@ -13,10 +13,10 @@ Actors use `NpcSpeechBubbleView`. City PA is audio only (2026-12-24). Ambient an
 The last question holds above the choices until selection. Descriptions,
 hints and choices are silent. An approved graph node speaks the chosen reply.
 
-Keep retro canvas/measurement/font/geometry/head/earshot fade/cull. Dialogue
-panels/tails/choices use 72% opacity; text stays crisp (`2026-10-24`).
-Missing speakers cancel delivery. Both layouts use the real speaker for voice
-and facial timing.
+Keep retro metrics/font, head anchors and earshot fade/cull. Dialogue panels,
+tails and choices use 72% opacity (`2026-10-24`). Missing speakers cancel
+delivery. NewYearSpecial binds camera TMP to the shared line with a darker
+backing (`2026-12-30`).
 
 ## Shared owners
 

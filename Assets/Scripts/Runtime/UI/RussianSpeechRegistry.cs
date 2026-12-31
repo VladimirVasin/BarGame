@@ -125,11 +125,17 @@ namespace BarPromenade
 
             Family(Register("Городское радио", "broadcast.f", "Диктор", true), "broadcast.f.");
             Family(Register("Городское радио", "broadcast.m", "Дежурный"), "broadcast.m.");
+            Register("Новогодний огонёк", NewYearScript.Guest, "Поля", true);
 
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var group in Groups)
             foreach (Role role in group)
             {
+                int actor = Array.IndexOf(NewYearScript.Roles, role.Id);
+                if (actor >= 0)
+                    foreach (var section in NewYearScript.Sections)
+                    foreach (var cue in section)
+                        if (cue.Actor == actor || cue.Actor == NewYearScript.All) role.Add(cue.Key);
                 if (!ids.Add(role.Id) || role.Keys.Count == 0) throw new InvalidOperationException(role.Id);
                 RoleCount++;
                 PairCount += role.Keys.Count;

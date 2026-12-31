@@ -30,6 +30,11 @@ namespace BarPromenade
     [Serializable]
     public sealed class Player3DMeshBinding
     {
+        // Match player_face_paint. The same swatches are used by the prefab
+        // importer and by passive copies loaded from an earlier prefab bake.
+        internal static readonly Color HairColor = new Color32(0x69, 0x5A, 0x47, 255);
+        internal static readonly Color HairHighlight = new Color32(0x89, 0x77, 0x62, 255);
+
         [SerializeField] private string meshName;
         [SerializeField] private string role;
         [SerializeField] private string boneName;
@@ -72,7 +77,12 @@ namespace BarPromenade
         public string PaletteMaterialName => paletteMaterialName;
         public Renderer Renderer => renderer;
         public Transform Bone => bone;
-        public Color BaseColor => baseColor;
+        public Color BaseColor => paletteMaterialName switch
+        {
+            "MAT_Hair" => HairColor,
+            "MAT_HairHighlight" => HairHighlight,
+            _ => baseColor
+        };
     }
 
     [Serializable]
@@ -607,8 +617,9 @@ namespace BarPromenade
 
                 Renderer target = binding.Renderer;
                 target.GetPropertyBlock(properties);
-                properties.SetColor(BaseColorId, binding.BaseColor);
-                properties.SetColor(LegacyColorId, binding.BaseColor);
+                Color tint = binding.BaseColor;
+                properties.SetColor(BaseColorId, tint);
+                properties.SetColor(LegacyColorId, tint);
                 if (binding.MeshName == "GEO_Forearm.L" && leftForearmInk != null)
                 {
                     properties.SetTexture(BaseMapId, leftForearmInk);

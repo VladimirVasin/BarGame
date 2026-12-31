@@ -63,6 +63,15 @@ namespace BarPromenade
             Production = production;
             Inspection = inspection;
         }
+        // The daily hold feeds shipping lots independently of the truck clock.
+        public CityFishSupplySnapshot WithPortLots(int stored)
+        {
+            double stockTime = Batch * CityPortCycle.CycleDurationSeconds + CityPortCycle.UnloadStartSeconds +
+                stored * CityPortCycle.CargoDurationSeconds;
+            return new CityFishSupplySnapshot(Batch, Stage, Seconds, Duration, stockTime, handlingSeconds,
+                WaitingForPortAccess, WaitingForDockWorker, false, Production, Inspection);
+        }
+
         private readonly double handlingSeconds;
         public long Batch { get; }
         public CityFishSupplyStage Stage { get; }

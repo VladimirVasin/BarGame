@@ -49,11 +49,53 @@ namespace BarPromenade
                 GameSessionState.IsHungover ? 52f : 42f));
         }
 
+        private GUIStyle portCaption;
+        private int lastManual = -1, lastRemaining = -1, lastDue = -1;
+        private bool wasWorking;
+        private string portText;
+        private int endDay = -1;
+        private float showEndUntil;
+        private void DrawPortShift(RetroUiCanvas canvas, bool working, int due)
+        {
+            ref PortShift shift = ref CityFishSupplySession.Shift;
+            int remaining = shift.Remaining(CityFishSupplySession.ShiftSeconds);
+            if (lastRemaining != remaining || lastManual != shift.Manual || lastDue != due || working != wasWorking)
+            {
+                lastRemaining = remaining;
+                lastManual = shift.Manual;
+                lastDue = due;
+                wasWorking = working;
+                portText = working ? string.Format(LocalizationService.Get("status.port_work"),
+                    PortShift.Rate, shift.Manual, shift.Earnings, remaining, PortShift.Total)
+                    : LocalizationService.Get("status.port_end");
+                if (due > 0) portText += "\n" + string.Format(LocalizationService.Get("status.port_collect"), due);
+            }
+            GUI.depth = -70;
+            portCaption ??= RetroUiTheme.CreateLabelStyle(11, TextAnchor.MiddleCenter, RetroUiTheme.SelectionText);
+            var panel = RetroUiTheme.SnapRect(new Rect(canvas.ViewportRect.xMax - 284f,
+                canvas.ViewportRect.yMin + 9f, 274f, working && due > 0 ? 82f : 54f));
+            RetroUiTheme.DrawPanel(panel, RetroUiTheme.Panel, RetroUiTheme.BorderMuted, false, 0f, 1f);
+            GUI.Label(panel, portText, portCaption);
+        }
+
         private void OnGUI()
         {
             bool showIntoxication = ShouldRender;
             float healthOpacity = HealthHudOpacity;
-            if (!showIntoxication && healthOpacity <= 0f)
+            bool showPort = Visible && !GameSessionState.BlackoutPending && GameSessionState.IsGameTimeRunning &&
+                !PauseMenuController.IsAnyPaused && !GameTimeScaleRuntime.IsPaused && !SceneTransitionService.IsTransitioning;
+            int due = showPort ? CityFishSupplySession.Due : 0;
+            bool working = showPort && CityFishSupplySession.Shift.Joined &&
+                !CityFishSupplySession.Shift.Finished(CityFishSupplySession.ShiftSeconds);
+            bool noPay = showPort && !working && CityFishSupplySession.Shift.Joined &&
+                CityFishSupplySession.Shift.Manual == 0;
+            if (noPay && endDay != GameSessionState.GameDayIndex)
+            {
+                endDay = GameSessionState.GameDayIndex;
+                showEndUntil = Time.unscaledTime + 6f;
+            }
+            bool displayShift = working || due > 0 || (noPay && Time.unscaledTime < showEndUntil);
+            if (!showIntoxication && healthOpacity <= 0f && !displayShift)
             {
                 return;
             }
@@ -66,6 +108,7 @@ namespace BarPromenade
                 RetroUiTheme.BeginCanvas(canvas);
             try
             {
+                if (displayShift) DrawPortShift(canvas, working, due);
                 if (healthOpacity > 0f)
                 {
                     GUI.depth = -50;

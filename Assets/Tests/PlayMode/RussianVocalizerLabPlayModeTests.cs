@@ -217,13 +217,16 @@ namespace BarPromenade.Tests.PlayMode
                     if (bulletins.Add(id)) Assert.That(CityBroadcastPlan.Recording(id).Samples, Is.Positive);
                 }
                 Assert.That(bulletins.Count, Is.EqualTo(CityBroadcastPlan.Count));
-                Assert.That(registry.RoleCount, Is.EqualTo(301));
-                Assert.That(registry.Lines.Count, Is.EqualTo(1218));
-                Assert.That(registry.PairCount, Is.EqualTo(6747));
+                Assert.That(registry.RoleCount, Is.EqualTo(302));
+                Assert.That(registry.Lines.Count, Is.EqualTo(1229));
+                Assert.That(registry.PairCount, Is.EqualTo(6761));
                 Assert.That(registry.Lines.ContainsKey("church.reply.silence"), Is.False);
                 Assert.That(registry.Lines.ContainsKey("kiosk.talk.prompt"), Is.False);
                 Assert.That(registry.Lines[CemeteryWatchmanInteraction.PaidFeedbackKey], Does.Not.Contain("{0}"));
                 var bank = QwenSpeechBank.Current;
+                Assert.That(bank.VoiceFor(NewYearScript.Guest), Is.EqualTo("F02"));
+                Assert.That(bank.VoiceFor(CemeteryEngraver.Role), Is.Not.EqualTo(bank.VoiceFor(NewYearScript.Guest)));
+                Assert.That(bank.TryFind("port.foreman", registry.Lines["newspecial.cheer"], out _), Is.False);
                 var sizes = new Dictionary<string, long>();
                 var recordings = new HashSet<(string voice, int offset)>();
                 foreach (var group in registry.Groups)
@@ -248,7 +251,7 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 Assert.That(sizes.Count, Is.EqualTo(RussianVocalizerLab.CastCount));
                 Assert.That(recordings.Count, Is.EqualTo(bank.TakeCount));
-                Assert.That(recordings.Count, Is.EqualTo(2238));
+                Assert.That(recordings.Count, Is.EqualTo(2252));
                 Assert.That(lab.CurrentRole.Keys, Does.Contain("pawnshop.argument.empty"));
                 Assert.That(lab.CurrentRole.Keys, Does.Not.Contain("pawnshop.argument.hurry"));
                 lab.SelectLine(-1);

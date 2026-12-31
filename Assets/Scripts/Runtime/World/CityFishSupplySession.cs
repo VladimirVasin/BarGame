@@ -6,6 +6,45 @@ namespace BarPromenade
     public static class CityFishSupplySession
     {
         private static double lastSessionSeconds;
+        private static int shiftDay = -1;
+        private static PortShift shift;
+        private static int arrears;
+        internal static int Due
+        {
+            get
+            {
+                ref PortShift today = ref Shift;
+                return arrears + (today.Finished(ShiftSeconds) ? today.Outstanding : 0);
+            }
+        }
+        internal static int Collect()
+        {
+            int due = Due;
+            if (due <= 0 || !GameSessionState.TryEarnCash(due, "port_shift")) return 0;
+            arrears = 0;
+            if (Shift.Finished(ShiftSeconds)) Shift.MarkCollected();
+            return due;
+        }
+        internal static (int Day, PortShift Work, int Arrears) CaptureWages() => (shiftDay, shift, arrears);
+        internal static void RestoreWages((int Day, PortShift Work, int Arrears) state)
+        {
+            (shiftDay, shift, arrears) = state;
+            shift.Abandon();
+        }
+        internal static ref PortShift Shift
+        {
+            get
+            {
+                if (shiftDay != GameSessionState.GameDayIndex)
+                {
+                    arrears += shift.Outstanding;
+                    shiftDay = GameSessionState.GameDayIndex;
+                    shift = default;
+                }
+                return ref shift;
+            }
+        }
+        internal static double ShiftSeconds => PortShift.Elapsed(GameSessionState.GameTimeOfDayMinutes);
         private static int scheduledDay = -1;
         internal static bool UsesCalendar { get; private set; } = true;
         public static bool HasStarted { get; private set; }
@@ -29,6 +68,10 @@ namespace BarPromenade
             int day = GameSessionState.GameDayIndex;
             double minute = GameSessionState.GameTimeOfDayMinutes;
             double end = cycle.BatchStart((long)day + 1) - .001d;
+            // Both dock carts use the driver's aisle. Queue the truck at its
+            // normal fetch boundary, never partway through carrying a lot.
+            if (minute < CityPortCycle.UnmoorMinute && (Shift.Reserved || ShiftSeconds < Shift.CartsClearAt))
+                end = System.Math.Min(end, cycle.TransferUnitStart(CityFishSupplyStage.LoadFish, 0, day) - .001d);
             if (scheduledDay != day && minute >= CityPortCycle.ApproachStartMinute)
             {
                 scheduledDay = day;
@@ -53,7 +96,7 @@ namespace BarPromenade
         }
 
         internal static double VesselSeconds(double supplyPortSeconds) => UsesCalendar
-            ? CityPortCycle.ScheduledSeconds(GameSessionState.GameDayIndex, GameSessionState.GameTimeOfDayMinutes, supplyPortSeconds)
+            ? Shift.VesselSeconds(GameSessionState.GameDayIndex, GameSessionState.GameTimeOfDayMinutes)
             : supplyPortSeconds;
 
         public static double Advance(bool blocked)
@@ -99,7 +142,9 @@ namespace BarPromenade
         public static void ResetForNewGame()
         {
             HasStarted = false;
-            scheduledDay = -1;
+            scheduledDay = shiftDay = -1;
+            arrears = 0;
+            shift = default;
             UsesCalendar = true;
             lastSessionSeconds = WorkingSeconds = 0;
         }

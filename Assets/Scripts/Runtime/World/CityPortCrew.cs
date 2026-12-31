@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    /// <summary>Five ordinary workers sampled from the port's absolute, seekable timeline.</summary>
+    /// <summary>Six ordinary workers sampled from the port's absolute, seekable timeline.</summary>
     [DefaultExecutionOrder(200)]
     public sealed partial class CityPortCrew : MonoBehaviour
     {
@@ -12,7 +12,8 @@ namespace BarPromenade
         private Transform captainDock, helmLeft, helmRight, deckhandDock;
         private Transform bowCleat, sternCleat, trolleyHandle;
         private Transform operatorDock, lookoutDock, controlLeft, controlRight;
-        private float reliefOffset;
+        private Transform eastHandle, operatorFoot;
+        public VillageResidentPresentation EastDocker { get; private set; }
         private readonly Transform[] shoreCleats = new Transform[2];
         private readonly VillageResidentPresentation[] workers = new VillageResidentPresentation[5];
         private readonly Transform[] spines = new Transform[5];
@@ -25,6 +26,7 @@ namespace BarPromenade
         public VillageResidentPresentation QuayLookout => workers[3];
         public VillageResidentPresentation ShoreWorker => workers[4];
         public CityPortForeman Foreman { get; private set; }
+        // Indexed conversation cast. The east docker has no dialogue slot.
         public int WorkerCount => workers.Length;
         public bool CaptainHandsMatch { get; private set; }
         public bool CraneHandsMatch { get; private set; }
@@ -57,12 +59,14 @@ namespace BarPromenade
             crew.bowCleat = Require(controller.Vessel, "ANCHOR_MoorBow");
             crew.sternCleat = Require(controller.Vessel, "ANCHOR_MoorStern");
             crew.trolleyHandle = Require(controller.Trolley, "ANCHOR_Handle");
+            crew.eastHandle = Require(controller.EastTrolley, "ANCHOR_Handle");
+            crew.operatorFoot = Require(controller.CraneBases[0], "ANCHOR_Ladder");
             crew.operatorDock = Require(controller.CraneBases[0], "ANCHOR_Operator");
             crew.controlLeft = Require(controller.CraneBases[0], "ANCHOR_ControlLeft");
             crew.controlRight = Require(controller.CraneBases[0], "ANCHOR_ControlRight");
             var lookout = new GameObject("Quay lookout");
             lookout.transform.SetParent(host.transform, false);
-            lookout.transform.position = controller.Plan.World(new Vector3(5.9f, CityPortPlan.DeckHeight, -2.7f));
+            lookout.transform.position = controller.Plan.World(new Vector3(7.8f, CityPortPlan.DeckHeight, -2.7f));
             crew.lookoutDock = lookout.transform;
             for (int i = 0; i < 2; i++)
             {
@@ -71,14 +75,14 @@ namespace BarPromenade
             }
 
             string[] names = { "Captain", "Deckhand", "Crane Operator", "Quay Lookout", "Quay Worker" };
-            for (int i = 0; i < crew.workers.Length; i++)
+            for (int i = 0; i <= crew.workers.Length; i++)
             {
                 // The default prefab contains only the passive rig/presentation.
                 // No village life controller, greeting or interaction is installed.
                 var actor = DefaultNpcFactory.CreateForCharacter(host.transform, DefaultNpcPopulation.PortWorkerId(i));
-                actor.name = names[i];
+                actor.name = i == 5 ? "East Quay Worker" : names[i];
                 AlignWorkerModelWithPlacement(actor);
-                if (i == 1 || i == 4) actor.ConfigureFreeRun(run.Clip, hero.Animator);
+                if (i == 1 || i >= 4) actor.ConfigureFreeRun(run.Clip, hero.Animator);
                 // As for the village's ordinary residents, the Default-layer
                 // body blocks the hero without adding physics-driven motion.
                 // The actor host already owns position and distance visibility.
@@ -86,6 +90,11 @@ namespace BarPromenade
                 body.center = Vector3.up * .94f;
                 body.height = 1.62f;
                 body.radius = .21f;
+                if (i == 5)
+                {
+                    crew.EastDocker = actor;
+                    break;
+                }
                 crew.workers[i] = actor;
                 crew.spines[i] = Require(actor.ModelRoot, "spine");
                 // Initialise active to bind the authored rig, then park the
@@ -152,6 +161,7 @@ namespace BarPromenade
             SetVisible(Captain, shipVisible);
             SetVisible(Deckhand, shipVisible);
             for (int i = 2; i < workers.Length; i++) SetVisible(workers[i], port.ShorePresentationActive);
+            SetVisible(EastDocker, port.ShorePresentationActive);
             if (shipVisible)
             {
                 Captain.transform.SetPositionAndRotation(captainDock.position, port.Vessel.rotation);
@@ -167,19 +177,7 @@ namespace BarPromenade
             if (port.ShorePresentationActive)
             {
                 var actor = FirstCraneOperator;
-                bool relieve = port.CraneWork.OperatorRelieved;
-                reliefOffset = Mathf.MoveTowards(reliefOffset, relieve ? 1.55f : 0f, lifeDelta * 2.2f);
-                actor.transform.SetPositionAndRotation(operatorDock.position + Vector3.right * reliefOffset, port.transform.rotation);
-                if (reliefOffset > .01f)
-                {
-                    bool stepping = relieve ? reliefOffset < 1.54f : true;
-                    Vector3 facing = stepping ? (relieve ? Vector3.right : Vector3.left) : port.Hooks[0].position - actor.transform.position;
-                    facing.y = 0f;
-                    actor.transform.rotation = Quaternion.LookRotation(facing);
-                    if (stepping) actor.ApplyLocomotion(2.2f, false, (float)lifeSeconds);
-                    else actor.Apply(VillageResidentAction.Idle, (float)(lifeSeconds % 60d));
-                }
-                else
+                actor.transform.SetPositionAndRotation(operatorDock.position, port.transform.rotation);
                 {
                     float work = LastSnapshot.ActiveCraneIndex == 0
                         ? Mathf.Sin(LastSnapshot.CargoStageProgress * Mathf.PI) : 0f;
@@ -191,6 +189,15 @@ namespace BarPromenade
                 Stand(QuayLookout, lookoutDock.position, Vector3.forward, (float)(lifeSeconds % 60d), null);
                 ApplyTaskLook(QuayLookout, port.Hooks[0].position);
                 ApplyShoreWorker(t);
+                Vector3 dock = eastHandle.position - port.EastTrolley.forward * .48f;
+                dock.y = port.Plan.QuayTopY;
+                EastDocker.transform.SetPositionAndRotation(dock, port.EastTrolley.rotation);
+                float gait = (float)(lifeSeconds % 600);
+                if (port.EastReturning) gait = 600 - gait;
+                EastDocker.ApplyLocomotion(port.EastCartProgress > 0 ? 1.45f : 0, false, gait);
+                ApplyTaskLook(EastDocker, port.EastCartProgress > 0 ? eastHandle.position : port.Hooks[1].position, .7f);
+                Vector3 across = port.EastTrolley.right * .34f;
+                EastDocker.ApplyHandContacts(eastHandle.position + across, eastHandle.position - across, 1f);
             }
             ApplySocialLife();
         }
@@ -213,7 +220,9 @@ namespace BarPromenade
                     break;
                 case CityPortCycleStage.Unload:
                     float c = (float)LastSnapshot.SecondsInCargo;
-                    if (c >= 12f && c < 24f)
+                    if (port.IsCalendarDriven && c >= 50f)
+                        WalkDeck(HatchDock(1), HatchDock(0), (c - 50f) / 14f, 14f);
+                    else if (c >= 12f && c < 24f)
                         WalkDeck(hatch, HatchDock(1 - LastSnapshot.CargoIndex % 2), (c - 12f) / 12f, 12f);
                     else
                     {
@@ -226,7 +235,7 @@ namespace BarPromenade
                     if (!UseManualClock && port.IsCalendarDriven && LastSnapshot.StageProgress >= .999f)
                         Stand(Deckhand, stern, sternCleat.position - stern, (float)LifeElapsedSeconds, null, port.Vessel.up);
                     else
-                        WalkDeck(HatchDock(CityPortCycle.CargoCount % 2), stern, t / (float)CityPortCycle.SecureDurationSeconds,
+                        WalkDeck(HatchDock(port.IsCalendarDriven ? 0 : CityPortCycle.CargoCount % 2), stern, t / (float)CityPortCycle.SecureDurationSeconds,
                             (float)CityPortCycle.SecureDurationSeconds);
                     break;
                 case CityPortCycleStage.Unmoor:
@@ -279,7 +288,7 @@ namespace BarPromenade
                         port.Hooks[Mathf.Max(0, LastSnapshot.ActiveCraneIndex)].position;
                     ApplyTaskLook(ShoreWorker, attention, .75f);
                     Vector3 across = port.Trolley.right * .34f;
-                    float handWeight = EaseWindow((float)LastSnapshot.SecondsInStage,
+                    float handWeight = port.IsCalendarDriven ? 1f : EaseWindow((float)LastSnapshot.SecondsInStage,
                         (float)CityPortCycle.UnloadDurationSeconds, .8f);
                     TrolleyHandsMatch = ShoreWorker.ApplyHandContacts(trolleyHandle.position + across,
                         trolleyHandle.position - across, handWeight);

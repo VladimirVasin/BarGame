@@ -83,6 +83,19 @@ namespace BarPromenade
                 return;
             }
 
+            // The standalone greeting also boots at index zero. It owns no
+            // game clock, intoxication driver, checkpoint or resident world.
+            if (scene.name == SceneIds.NewYearSpecial)
+            {
+                if (Object.FindAnyObjectByType<NewYearSpecialRoot>() == null)
+                {
+                    creating = true;
+                    try { new GameObject("[Bar Promenade] New Year").AddComponent<NewYearSpecialRoot>(); }
+                    finally { creating = false; }
+                }
+                return;
+            }
+
             if (!IsAllowListedScene(scene.name))
             {
                 return;

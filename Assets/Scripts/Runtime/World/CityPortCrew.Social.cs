@@ -175,7 +175,7 @@ namespace BarPromenade
                               actor.CurrentAction == VillageResidentAction.CarryWalk;
                 bool handsFree = !moving && actor.CurrentAction != VillageResidentAction.StationStrap &&
                     (role == 0 ? CaptainHandsWeight() < .001f :
-                     role == 2 ? reliefOffset > .01f || CraneHandsWeight() < .001f : role == 3 || !IsRoleWorking(role) ||
+                     role == 2 ? CraneHandsWeight() < .001f : role == 3 || !IsRoleWorking(role) ||
                      role == 1 && LastSnapshot.Stage == CityPortCycleStage.Unload);
                 Vector3? target = null;
                 int partner = speechPartners[role];
@@ -265,12 +265,12 @@ namespace BarPromenade
         {
             var actor = workers[role];
             if (role == 0) return actor.ApplyHandContacts(helmRight.position, helmLeft.position, CaptainHandsWeight());
-            if (role == 2 && reliefOffset <= .01f) return actor.ApplyHandContacts(controlRight.position,
+            if (role == 2) return actor.ApplyHandContacts(controlRight.position,
                 controlLeft.position, CraneHandsWeight());
             if (role != 4 || LastSnapshot.Stage != CityPortCycleStage.Unload) return true;
             Vector3 across = port.Trolley.right * .34f;
             return actor.ApplyHandContacts(trolleyHandle.position + across, trolleyHandle.position - across,
-                EaseWindow((float)LastSnapshot.SecondsInStage, (float)CityPortCycle.UnloadDurationSeconds, .8f));
+                port.IsCalendarDriven ? 1f : EaseWindow((float)LastSnapshot.SecondsInStage, (float)CityPortCycle.UnloadDurationSeconds, .8f));
         }
 
         private double SecondsUntilRequired(int role)
@@ -318,6 +318,18 @@ namespace BarPromenade
                 walk.Route[5] = new Vector3(rest.x, dock.y, lane);
                 walk.Route[6] = new Vector3(rest.x, dock.y, RestCanopyBounds.min.z + .65f);
                 walk.Route[7] = rest;
+            }
+            else if (role == 2)
+            {
+                if (walk.Route.Length != 7) walk.Route = new Vector3[7];
+                Vector3 foot = operatorFoot.position;
+                walk.Route[0] = dock;
+                walk.Route[1] = foot + Vector3.up * 2.7f;
+                walk.Route[2] = foot;
+                walk.Route[3] = new Vector3(foot.x, foot.y, lane);
+                walk.Route[4] = new Vector3(rest.x, foot.y, lane);
+                walk.Route[5] = new Vector3(rest.x, foot.y, RestCanopyBounds.min.z + .65f);
+                walk.Route[6] = rest;
             }
             else
             {
@@ -403,7 +415,8 @@ namespace BarPromenade
             Vector3 position = Along(walk.Route, walk.Distance);
             Vector3 direction = Along(walk.Route, Mathf.Clamp(walk.Distance + sign * .3f, 0f, walk.Length)) -
                                 Along(walk.Route, Mathf.Clamp(walk.Distance - sign * .3f, 0f, walk.Length));
-            if (returning && walk.Distance <= .001f) direction = Vector3.forward;
+            if (role == 2 && position.y > port.Plan.QuayTopY + .01f ||
+                returning && walk.Distance <= .001f) direction = Vector3.forward;
             if (direction.sqrMagnitude > .0001f)
                 walk.Facing = Quaternion.RotateTowards(walk.Facing,
                     Quaternion.LookRotation(direction, Vector3.up), lifeDelta * 160f);

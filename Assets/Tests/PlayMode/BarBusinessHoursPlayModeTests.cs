@@ -80,7 +80,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(menu.Confirm(), Is.EqualTo(StartMenuAction.ChooseStartTime));
             Assert.That(menu.IsChoosingStartTime, Is.True);
             Assert.That(menu.IsChoosingLocation, Is.False);
-            Assert.That(menu.SelectedStartMinuteOfDay, Is.EqualTo(7 * 60 + 40));
+            Assert.That(menu.SelectedStartMinuteOfDay, Is.EqualTo(5 * 60));
             Assert.That(menu.SelectStartTime(120), Is.True);
             menu.SelectStartTimeOption(StartTimeOption.Continue);
             Assert.That(menu.Confirm(), Is.EqualTo(StartMenuAction.ChooseLocation));
@@ -120,7 +120,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(menu.ConfirmSelection(), Is.True);
             Assert.That(menu.IsChoosingStartTime, Is.True);
             Assert.That(menu.IsChoosingLocation, Is.False);
-            Assert.That(menu.SelectedStartMinuteOfDay, Is.EqualTo(7 * 60 + 40));
+            Assert.That(menu.SelectedStartMinuteOfDay, Is.EqualTo(5 * 60));
             Assert.That(menu.SelectStartTime(120), Is.True);
             yield return Capture("bar-hours-start-time.png");
             menu.SelectStartTimeOption(StartTimeOption.Continue);

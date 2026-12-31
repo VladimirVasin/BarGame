@@ -48,11 +48,19 @@ def field(position):
     out.x -= x * (.18 + .10 * waist) * trunk
     out.y -= y * (.19 + .11 * waist) * trunk
     # Thin neck and the same hollowed jaw/cheeks on the cranial shell,
-    # face patch, ears and lower hair. The scalp and mouth centre stay put.
+    # face patch, ears and lower hair. Keep the bridge and lip contact fixed.
     neck = bell(z, 1.475, .055) * (1. - smooth(.075, .13, abs(x)))
     cheek = bell(z, 1.575, .048) * (1. - smooth(.11, .155, abs(x)))
     jaw = bell(z, 1.525, .028) * (1. - smooth(.105, .145, abs(x)))
-    out.x -= x * (.17 * neck + .26 * cheek + .10 * jaw)
+    # Retain the zygomatic arch. Pulling it in as far as the cheek hollow
+    # makes the temples dominate the silhouette at the final dose.
+    arch = smooth(.031, .068, abs(x)) * bell(z, 1.583, .04)
+    out.x -= x * (.17 * neck + (.26 - .084 * arch) * cheek + .10 * jaw)
+    # Lower the dome and the rooted hair together. The falloff starts
+    # above the brow, leaving the eyes and the animated lid seam untouched.
+    crown = smooth(1.637, 1.728, z) * (1. - smooth(.099, .145, abs(x)))
+    out.z -= .018 * crown
+    out.x -= .048 * x * crown
     out.y -= (y + .02) * .13 * neck
     # The depression is broad enough to alter a low-poly silhouette, while
     # preserving the nose/mouth socket and the original face-surface clearance.
@@ -235,11 +243,13 @@ def preserved_signature(module, result) -> str:
     return hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def texture_pixels(kind: str, source, amount: float) -> PixelCanvas:
+def texture_pixels(kind: str, source, amount: float, *, beard_amount=None) -> PixelCanvas:
+    if beard_amount is None:
+        beard_amount = amount
     width, height, pixels = source
     canvas = PixelCanvas(width, height)
     if kind != "BareSkin":
-        from player_face_paint import draw_identity
+        from player_face_paint import STUBBLE, draw_identity
         clean = PixelCanvas(64, 64)
         draw_identity(clean)
     for y in range(height):
@@ -249,11 +259,13 @@ def texture_pixels(kind: str, source, amount: float) -> PixelCanvas:
             # Features, teeth and the persistent vomit twins retain exact
             # silhouettes and pigments. Only warm skin planes are recoloured.
             skin = r > 100 and r > g + 12 and g > b + 8 and r < 210
-            if kind != "BareSkin" and y % 64 < 3 and 20 <= x % 64 < 24:
-                # Only the authored chestnut pigments. Leave enamel, speech,
-                # stains and eyelids identical in both sets of atlas cells.
-                silver = max(0., amount - .38) * 64
-                r, g, b = round(r + silver*.7), round(g + silver), round(b + silver*1.2)
+            if kind != "BareSkin" and y % 64 < 3 and x % 64 < 24:
+                # The lighter facial hair swatches overlap the warm skin
+                # range. Age only the fine highlights, never the roots.
+                skin = False
+                if x % 64 >= 20:
+                    silver = max(0., amount - .38) * 64
+                    r, g, b = round(r + silver*.7), round(g + silver), round(b + silver*1.2)
             if skin:
                 u, v = x % 64, y % 64
                 shadow = 0.
@@ -289,10 +301,10 @@ def texture_pixels(kind: str, source, amount: float) -> PixelCanvas:
                         pixels[start:start+4] == clean.pixels[idx:idx+4]):
                     density = ((u*103 + v*571 + u*u*31 + v*v*67) % 193)/193.
                     edge = rim * max(.87*upper, smooth(-3., 3., cheek))
-                    cover = min(1., amount*(1.22 + .46*density)) * edge
-                    shade = 31 + int(8*density) + (8 if upper else 0)
-                    r, g, b = (round(c + (shade+tint-c)*cover)
-                               for c, tint in ((r, 12), (g, -2), (b, -8)))
+                    cover = min(1., beard_amount*(1.22 + .46*density)) * edge
+                    light = int(8*density) + (8 if upper else 0)
+                    r, g, b = (round(c + (tint+light-c)*cover)
+                               for c, tint in zip((r, g, b), STUBBLE))
             canvas.put(x, y, (max(0, r), max(0, g), max(0, b), alpha))
     return canvas
 
@@ -343,7 +355,7 @@ def refresh_face_atlases(manifest_path: Path, kind="Face") -> None:
     manifest_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def refresh(module, config) -> None:
+def refresh(module, config, *, shape_only=False) -> None:
     """Shape-only production update; preserve the verified complete action bank."""
     import bpy
     if config.animation_fbx is not None:
@@ -374,7 +386,12 @@ def refresh(module, config) -> None:
         raise RuntimeError("Corruption refresh changed Basis/rig/UVs/weights/actions or was nondeterministic")
     if not {"GEO_Head", "GEO_FaceSurface", "GEO_Neck", "GEO_Torso", "CLO_JacketBody", "CLO_ShirtBody"}.issubset(first["mesh_names"]):
         raise RuntimeError("Corruption omitted an adjoining core surface")
-    original["hero_corruption"] = {**first, **textures(),
+    if shape_only:
+        atlas = {k: original["hero_corruption"][k] for k in
+                 ("source_derived", "preserve_expression_soil_alpha", "textures")}
+    else:
+        atlas = textures()
+    original["hero_corruption"] = {**first, **atlas,
         "preserved_source_sha256": preserved,
         "authoring_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
     original["hair"]["lengths"] = player_corruption_hair.manifest(result)

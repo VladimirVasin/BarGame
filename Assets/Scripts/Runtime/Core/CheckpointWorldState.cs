@@ -10,6 +10,7 @@ namespace BarPromenade
     internal sealed class CheckpointWorldState
     {
         private (bool Started, double Working, double Last, int Day, bool Calendar) fishSupply;
+        private (int Day, PortShift Work, int Arrears) portShift;
         private KeyValuePair<string, int>[] potDocks;
         private LodgeStoveStage stove;
         private (bool Left, bool Right, bool Lantern) shelter;
@@ -29,6 +30,7 @@ namespace BarPromenade
         internal static CheckpointWorldState Capture() => new CheckpointWorldState
         {
             fishSupply = CityFishSupplySession.CaptureCheckpoint(),
+            portShift = CityFishSupplySession.CaptureWages(),
             potDocks = ChurchGardenPotSessionState.CaptureCheckpoint(),
             stove = LodgeStoveSessionState.CaptureCheckpoint(),
             shelter = LodgeShelterSessionState.CaptureCheckpoint(),
@@ -47,6 +49,7 @@ namespace BarPromenade
         internal void Restore()
         {
             CityFishSupplySession.RestoreCheckpoint(fishSupply);
+            CityFishSupplySession.RestoreWages(portShift);
             ChurchGardenPotSessionState.RestoreCheckpoint(potDocks);
             LodgeStoveSessionState.RestoreCheckpoint(stove);
             LodgeShelterSessionState.RestoreCheckpoint(shelter);

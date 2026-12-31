@@ -221,15 +221,15 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(state.IsRunning, Is.True);
             Assert.That(state.DayIndex, Is.Zero);
             Assert.That(state.DayNumber, Is.EqualTo(1));
-            Assert.That(state.Hour, Is.EqualTo(7));
-            Assert.That(state.Minute, Is.EqualTo(40));
-            Assert.That(state.MinuteOfDay, Is.EqualTo(460));
+            Assert.That(state.Hour, Is.EqualTo(5));
+            Assert.That(state.Minute, Is.Zero);
+            Assert.That(state.MinuteOfDay, Is.EqualTo(5 * 60));
 
             Assert.That(
                 state.TryStartAt(0),
                 Is.False,
                 "A running day is never restarted at another hour.");
-            Assert.That(state.MinuteOfDay, Is.EqualTo(460));
+            Assert.That(state.MinuteOfDay, Is.EqualTo(5 * 60));
         }
 
         [TestCase(-1)]

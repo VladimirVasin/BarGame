@@ -1,4 +1,6 @@
+using TMPro;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace BarPromenade
 {
@@ -7,7 +9,7 @@ namespace BarPromenade
     /// subtitles. Actions and silent descriptions use the prompt.
     /// See ai/speech-presentation-standard.md for the mandatory contract.
     ///
-    /// It uses IMGUI on the shared 640x360 logical canvas. Drawing after
+    /// By default it uses IMGUI on the shared 640x360 logical canvas. Drawing after
     /// world presentation keeps text readable through camera intoxication
     /// and atmospheric effects; the speaker's projected anchor owns placement.
     ///
@@ -177,6 +179,9 @@ namespace BarPromenade
         private int cachedScatterLevel = -1;
         private float cachedSharedScatter;
         private GUIStyle subtitleStyle;
+        private TextMeshPro cameraSubtitle;
+        private string cameraLine;
+        private Color cameraPanel;
         private string measuredSubtitle;
         private float subtitleHeight, measuredWidth;
 
@@ -945,13 +950,16 @@ namespace BarPromenade
             AdvanceTo(now);
         }
 
+        private bool CanDrawText => !GameSessionState.BlackoutPending && RenderEnabled && !HideText && worldCamera;
+
         private void OnGUI()
         {
+            if (cameraSubtitle) return;
             HasRenderedLayout = false;
             LastRenderedBubbleCount = 0;
             LastRenderedScatteredBubbleCount = 0;
             LastRenderedMaximumScatterRows = 0;
-            if (GameSessionState.BlackoutPending || !RenderEnabled || HideText || worldCamera == null)
+            if (!CanDrawText)
             {
                 return;
             }
@@ -981,25 +989,90 @@ namespace BarPromenade
             }
         }
 
+        // Camera-only exports finish before IMGUI. Use the same active line and
+        // canvas units, including a held interruption, in the camera's own image.
+        internal void BindCameraSubtitles(TextMeshPro label, Color background)
+        {
+            if (cameraSubtitle != null) throw new System.InvalidOperationException("Already bound to a camera subtitle");
+            UseSubtitles = true;
+            cameraSubtitle = label;
+            cameraPanel = background;
+            label.enabled = false;
+            label.color = RetroUiTheme.Text;
+            label.fontStyle = FontStyles.Normal;
+            label.characterSpacing = 0;
+            label.alignment = TextAlignmentOptions.Bottom;
+            label.textWrappingMode = TextWrappingModes.Normal;
+            label.rectTransform.pivot = new Vector2(.5f, 0);
+            // TMP appends the translucent highlight after the glyphs.
+            label.geometrySortingOrder = VertexSortingOrder.Reverse;
+            if (isActiveAndEnabled) RenderPipelineManager.beginCameraRendering += DrawCameraSubtitle;
+        }
+
+        private void OnEnable()
+        {
+            if (cameraSubtitle) RenderPipelineManager.beginCameraRendering += DrawCameraSubtitle;
+        }
+
+        private void DrawCameraSubtitle(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != worldCamera || !cameraSubtitle) return;
+            string text = CanDrawText ? SubtitleText() : null;
+            HasRenderedLayout = !string.IsNullOrEmpty(text);
+            bool changed = cameraSubtitle.enabled != HasRenderedLayout;
+            if (changed) cameraSubtitle.enabled = HasRenderedLayout;
+            if (!HasRenderedLayout) return;
+
+            // Fit within a 4:3 tube even when the output is narrower or the lens zooms.
+            float distance = camera.nearClipPlane + .01f;
+            float unit = 2 * distance * Mathf.Tan(.5f * Mathf.Deg2Rad * camera.fieldOfView) *
+                Mathf.Min(1, camera.aspect * .75f) / RetroUiTheme.LogicalHeight;
+            var rect = cameraSubtitle.rectTransform;
+            rect.localPosition = new Vector3(0, (.5f * RetroUiTheme.LogicalHeight - SubtitleBottom) * unit, distance);
+            // Perspective TMP uses one tenth of a local unit per point.
+            rect.localScale = Vector3.one * (10 * unit);
+            if (changed || cameraLine != text || measuredWidth != SubtitleWidth)
+            {
+                cameraLine = text;
+                measuredWidth = SubtitleWidth;
+                rect.sizeDelta = new Vector2((SubtitleWidth - 20f) * .1f, 10f);
+                string tint = ColorUtility.ToHtmlStringRGBA(cameraPanel);
+                cameraSubtitle.text = $"<mark=#{tint} padding=\"50,50,10,10\"><noparse>{text}</noparse></mark>";
+                cameraSubtitle.ForceMeshUpdate();
+                subtitleHeight = cameraSubtitle.renderedHeight * 10f;
+            }
+            LastRenderedPanelRect = new Rect((RetroUiTheme.LogicalWidth - SubtitleWidth) * .5f,
+                SubtitleBottom - subtitleHeight, SubtitleWidth, subtitleHeight);
+            LastRenderedText = LastRenderedRevealedText = text;
+            LastRenderedOpacity = 1f;
+        }
+
         private void OnDisable()
         {
+            if (cameraSubtitle is not null)
+            {
+                RenderPipelineManager.beginCameraRendering -= DrawCameraSubtitle;
+                if (cameraSubtitle) cameraSubtitle.enabled = false;
+            }
             DismissAll();
         }
 
         private void OnDestroy() => DismissAll();
 
+        private string SubtitleText()
+        {
+            if (!string.IsNullOrEmpty(HeldSubtitle)) return HeldSubtitle;
+            foreach (Bubble bubble in bubbles)
+            {
+                if (bubble.Speaker < 0 || bubble.IsCulled || !bubble.Line.HasText) continue;
+                return bubble.Line.Text;
+            }
+            return null;
+        }
+
         private void DrawSubtitle()
         {
-            string text = HeldSubtitle;
-            if (string.IsNullOrEmpty(text))
-            {
-                foreach (Bubble bubble in bubbles)
-                {
-                    if (bubble.Speaker < 0 || bubble.IsCulled || !bubble.Line.HasText) continue;
-                    text = bubble.Line.Text;
-                    break;
-                }
-            }
+            string text = SubtitleText();
             if (string.IsNullOrEmpty(text)) return;
             if (subtitleStyle == null)
             {

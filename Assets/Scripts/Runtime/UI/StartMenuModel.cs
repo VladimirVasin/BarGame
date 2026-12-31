@@ -11,7 +11,8 @@ namespace BarPromenade
         Quit = 4,
         Debug = 5,
         Back = 6,
-        Count = 7
+        NewYearSpecial = 7,
+        Count = 8
     }
 
     public enum StartMenuAction
@@ -28,7 +29,8 @@ namespace BarPromenade
         ChooseStartTime = 9,
         LocationUnavailable = 10,
         StoryNewGame = 11,
-        OpenDebug = 12
+        OpenDebug = 12,
+        NewYearSpecial = 13
     }
 
     public enum StartTimeOption { Hour, Minute, Continue, Back, Count }
@@ -47,7 +49,7 @@ namespace BarPromenade
     public sealed class StartMenuModel
     {
         private static readonly StartMenuOption[] MainOptions =
-            { StartMenuOption.NewGame, StartMenuOption.Debug, StartMenuOption.Quit };
+            { StartMenuOption.NewGame, StartMenuOption.Debug, StartMenuOption.NewYearSpecial, StartMenuOption.Quit };
         private static readonly StartMenuOption[] DebugOptions =
             { StartMenuOption.NewGame, StartMenuOption.CombatTest, StartMenuOption.Laboratory,
                 StartMenuOption.Vocalizer, StartMenuOption.Back };
@@ -470,6 +472,9 @@ namespace BarPromenade
                 case StartMenuOption.Vocalizer:
                     IsVocalizerActive = true;
                     return StartMenuAction.OpenVocalizer;
+                case StartMenuOption.NewYearSpecial:
+                    IsCommitted = true;
+                    return StartMenuAction.NewYearSpecial;
                 case StartMenuOption.Quit:
                     IsCommitted = true;
                     return StartMenuAction.Quit;

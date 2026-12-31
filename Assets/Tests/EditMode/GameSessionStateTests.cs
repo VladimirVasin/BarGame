@@ -487,7 +487,7 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
-        public void NewGameAtTheVillageMorning_OpensAt0740WithoutAgeingNeeds()
+        public void NewGameAtTheVillageMorning_OpensAt0500WithoutAgeingNeeds()
         {
             GameSessionState.BeginNewGame();
 
@@ -498,11 +498,8 @@ namespace BarPromenade.Tests.EditMode
 
             Assert.That(GameSessionState.IsGameTimeRunning, Is.True);
             Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(1));
-            Assert.That(GameSessionState.GameHour, Is.EqualTo(7));
-            Assert.That(GameSessionState.GameMinute, Is.EqualTo(40));
-            // Reaching the hour by waking and then advancing a hundred
-            // minutes would have aged hunger and fatigue with it, and a new
-            // game has not been awake for those minutes.
+            Assert.That(GameSessionState.GameHour, Is.EqualTo(5));
+            Assert.That(GameSessionState.GameMinute, Is.Zero);
             Assert.That(GameSessionState.HungerLevel, Is.Zero);
             Assert.That(GameSessionState.StressLevel, Is.Zero);
             Assert.That(GameSessionState.FatigueLevel, Is.Zero);

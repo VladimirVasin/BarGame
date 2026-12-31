@@ -36,10 +36,14 @@ namespace BarPromenade.Tests.EditMode
                 "Assets/Scenes/PawnshopInterior.unity",
                 "Assets/Scenes/CityRidge.unity",
                 "Assets/Scenes/CityHallInterior.unity",
-                "Assets/Scenes/TheaterInterior.unity"
+                "Assets/Scenes/TheaterInterior.unity",
+                "Assets/Scenes/NewYearSpecial.unity"
             };
 
             CollectionAssert.AreEqual(expected, actual);
+            Assert.That(InvokeProjectSceneSetup("ScenesForBuild", true),
+                Is.EqualTo(new[] { "Assets/Scenes/NewYearSpecial.unity" }));
+            Assert.That(InvokeProjectSceneSetup("ScenesForBuild", false), Is.EqualTo(expected));
             for (int index = 0; index < expected.Length; index++)
             {
                 Assert.That(

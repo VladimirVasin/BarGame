@@ -2,6 +2,8 @@
 
 ## Current facts
 
+- **Accepted 2026-12-30, user — Огонёк.** Story §6/7/16/21, art §4/7/10g/15a. Film only. VHS, Qwen, karaoke, Santa, cork, red wine, gondola fall, WC zip, sparklers, midnight fireworks. Polya replaces foreman. Faust dances. Clean bearded hero on tape. In the ruined flat a separate last-stage hero cries and drinks vodka. No session effects. Swallows slow down, last two over black. Esc/end → menu or quit solo.
+
 - **Accepted exception 2026-12-24, user — city watch.** Story §5/6/16/21, art §4/8/10e. City/Ridge patrols, posts, CCTV, portraits predate illness. Only wall tracks hero. No sanctions. PA is audio-only Qwen on city time. Daily outage replaces the permanent fixture rule during transfer (story §20, art §4). CityPowerGrid samples game time and utility connections. Cut from midnight, return from 04:00. Power is distinct from demand and sky. Urban lamps transfer to local petrol sets. The wall uses checkpoint backup. Silence all PA from midnight until 07:00, including inside. CityMusicTape slows and parks the current track at midnight. Restore only requested music with local power. Keep the listener, speech and ambience untouched. The fair goes dark. The diner, bar, supermarket and pawnshop retain service under the lodge lantern. Patrols rise from four pairs to seven during the cut, handing over off camera. Guards wear the hero lamp on the left, 19–06. The right hand supports the slung rifle. No change to illness, weather, player light, road or village.
 
 - **Accepted exception 2026-12-24, user — art §15, story §6/16/18.**
@@ -537,7 +539,7 @@
   authored gains count past intoxication cap;water/stale/duplicate0. Dose survives
   sobriety/wash/travel;New Game clears;calendar/acts/world0–5 separate;
   reverse stage developer-only. Blender additive `HeroCorruption` keeps
-  Basis/rig/weights/UV/actions/contacts;prepared face/skin/dialogue keep
+  Basis/rig/weights/UV/actions/contacts. Lower crown, wider cheekbones. Face/skin/dialogue keep
   speech/blink/soil. `PlayerCorruptionAppearance` writes world/mirror/FP state;
   inventory authored portrait. Shared contact-aware hunch/asymmetry/tremor yield
   to context/falls/protected grips. Gait/balance/access/needs/NPC reaction/text/
@@ -829,7 +831,7 @@
   existing scene lighting, material/accent effects and post-processing stay.
   This ordinary work changes no story state; story §16/21 and art §16 remain.
 - **Accepted 2026-10-25 — choose new-game time before location:** Debug retains
-  time-before-place, initially07:40; selected day1 minute has no elapsed needs.
+  time-before-place. The default is 05:00 per user `2026-12-25`. No elapsed needs.
   Back retains selection. Closed Bar is silently refused before session/clock/
   load mutation through `BarBusinessHours`; `StartMenuModel`,
   `NewGameLocationCatalog`/`NewGameStartService` share admission. No journey,
@@ -1861,7 +1863,7 @@
   Shared anchors/earshot/timing/pause/cleanup apply to bubbles and subtitles.
 
 - **Accepted — 2026-09-11, warehouse doorway priority:**
-  Arrival/accepted stock decide access; crane load reserves nothing. Docker
+  Preview: arrival/accepted stock decide access. Docker
   inside: driver waits for exit. Driver first: later loaded trolley holds north
   threshold until his return clears it. Hold shifts port work, not idle/speech/
   waves; event time restores finite batch/custody on pause/seek, no replay.
@@ -1922,7 +1924,7 @@
   breath/weight/gaze/smoking/levers. Finite catch/observation `0-5`; no crime/quest/ride/reward.
 
 - **Accepted — 2026-12-08, daily trawler:**
-  Calendar 07:00 ready/14:00 unmoor, 13:45 relief. One FIFO batch per day;
+  Calendar 07:00 ready/14:00 unmoor, 13:45 cutoff. One FIFO batch per day;
   blocks hold handling, departure settles overdue unload. Debug seeks use
   authored time. Checkpoint retains batch/clock. Travel/reverse `3/1.1 m/s`;
   `80/96 m` gates retain custody/collision/traffic; tare Deferred.
@@ -1956,18 +1958,20 @@
 
 - **Accepted — 2026-09-09, a small working fishing port:**
   §6 level `0`: art §10d docking/dark shore/sand, story §5/§7/§12/§18, art §10g.
-  Mine/station/fisherman stay, no reopening lore. One berth/one crane/~`20 m`
-  trawler/five workers/finite catch; fenders/bollards/moorings/free edge. Approach
+  Mine/station/fisherman stay, no reopening lore. One berth/two cranes/~`20 m`
+  trawler/six workers/finite catch; fenders/bollards/moorings/free edge. Approach
   clears bed/mouth/island/pier; caissons `-3.4 m`/`20 m` seaward, rear path `.5 m`
   inland, side ramps above sand. Public lanes avoid hung loads. Moor→lift,
   unmoor→depart; crane→cart→store contacts, fog entry/exit, offshore passes avoid.
   Shared water, warm lamps, grey workwear, positional sound. §16/§21/art checks.
 
-- **Accepted architecture exception — 2026-12-07, dock crane shift.**
-  One crane serves both hatches. Foreman assigns it from 06:00. A click
-  near a hatch seats the hook on the loop. Contact gates supply; the docker
-  takes the trolley. The operator finishes abandoned lifts and relieves at 13:45.
-  No wage or plot event. Story §6/18, art §10d.
+- **Accepted architecture exception — 2026-12-25, dock crane shift.**
+  User: paid parallel work, ladder to upper cabs. West works without hero.
+  One daily catch. East manual release accrues once. HUD signals close and
+  collection. E at foreman pays closed shifts only, carrying debt across days.
+  Calendar and checkpoint own catch, cart and wages. Three shipping lots.
+  Truck fetches the catch when both carts clear. Preview keeps FIFO waits.
+  Story §6/14/17/18, art §10d.
 
 - **Accepted — 2026-09-09, the Ferryman's radio and ordinary road speech:**
   Story §6 permits radio/glovebox light/ten driving-maintenance lines beyond
@@ -6984,8 +6988,8 @@
   existing `0.2 s` walking-pose fade. The verified rendered foot reaches
   `z=2.31132`, leaving `72.68 mm` to the entrance plane at `z=2.384`.
   CameraOut holds elapsed time `0` and blend `1` until an actual rendered
-  frame has every enabled actor renderer outside the view frustum, tested
-  against its six planes.
+  frame places all drawable hero meshes outside the six frustum planes.
+  Entry and exit exclude hidden gear and player-owned air particles.
   Cached renderer bounds and plane storage avoid mesh baking and per-frame
   allocation. On the next Update, the owner restores clothes out of frame
   and calls `NotifyExitAppearanceReady`. This is an accepted presentation

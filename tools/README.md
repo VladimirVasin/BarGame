@@ -128,7 +128,7 @@ Frost:ImageGen/prompt/hash/linear import;runtime reveal/tint:
 Art pins:`python tools/toolchain.py --scope all`.
 `python -m pip install Pillow==12.3.0 numpy==2.4.4`.
 `BP_BLENDER`/`--blender`:Blender;Windows:MSVC/SDK.
-Mac launcher and AudioVhs use `native.macos`. Run `python tools/toolchain.py --scope native`.
+Mac launcher, AudioVhs use `native.macos`. Check with `--scope native`.
 
 Desktop:[workflow](../ai/windows-build-optimization-plan.md).
 Repo root;`--`:args. Launcher:Python/errors/fresh `--expect`/JSON;
@@ -142,11 +142,12 @@ Shop:`supermarket_surface_response.py --validate-only`, `build-supermarket-shop-
 Publish checked/Unity closed;keep `.meta`/rollback;non-atomic.
 
 VHS:Windows `tools/audio-vhs/build.ps1`;Mac `tools/audio-vhs/build-macos.py`.
-Both:ABI/DSP;compile-only keeps temporary output.
+ABI/DSP. Compile-only keeps output.
 [audio-vhs/README.md](audio-vhs/README.md).
 
 `build-player-3d-model-v2.py` `--{head,wardrobe,surfaces,hand-grip,corruption,smoking,bed,strides,recovery}-only`
 `--skip-animation-export --no-previews`;`player_hand_gestures.validate`:FBX.
+`--corruption-only shape` keeps atlas.
 `preview-hero.py [1–7]` → `Captures/HeroPreview`.
 `build-player-corruption-portraits.py --hair-preview-dir`
 `build-player-bar-repeat-actions.py`:wave/wrist;`validate`.

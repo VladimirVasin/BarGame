@@ -20,7 +20,7 @@ namespace BarPromenade.Tests.EditMode
                 Is.EqualTo(StartMenuOption.NewGame));
             Assert.That(model.IsCommitted, Is.False);
             Assert.That(model.IsChoosingStartTime, Is.False);
-            Assert.That(model.SelectedStartMinuteOfDay, Is.EqualTo(7 * 60 + 40));
+            Assert.That(model.SelectedStartMinuteOfDay, Is.EqualTo(5 * 60));
             Assert.That(model.IsChoosingLocation, Is.False);
             Assert.That(model.IsChoosingCombatWeapon, Is.False);
             Assert.That(model.IsVocalizerActive, Is.False);
@@ -33,7 +33,7 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
-        public void Navigation_SeparatesTheThreeTopRowsFromAllDebugTools()
+        public void Navigation_SeparatesTheTopRowsFromAllDebugTools()
         {
             var model = new StartMenuModel();
             model.Open();
@@ -47,6 +47,9 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(model.SelectOption(StartMenuOption.Vocalizer), Is.False);
             Assert.That(model.MoveSelection(1), Is.True);
             Assert.That(model.SelectedOption, Is.EqualTo(StartMenuOption.Debug));
+            Assert.That(model.MoveSelection(1), Is.True);
+            Assert.That(model.SelectedOption, Is.EqualTo(StartMenuOption.NewYearSpecial));
+            Assert.That(model.MoveSelection(-1), Is.True);
             Assert.That(model.Confirm(), Is.EqualTo(StartMenuAction.OpenDebug));
             Assert.That(model.IsDebugMenu, Is.True);
             Assert.That(model.IsCommitted, Is.False);
@@ -58,6 +61,7 @@ namespace BarPromenade.Tests.EditMode
                 Assert.That(model.SelectedOption, Is.EqualTo(option));
             }
             Assert.That(model.SelectOption(StartMenuOption.Quit), Is.False);
+            Assert.That(model.SelectOption(StartMenuOption.NewYearSpecial), Is.False);
             Assert.That(model.SelectOption(StartMenuOption.Back), Is.True);
             Assert.That(model.Confirm(), Is.EqualTo(StartMenuAction.Back));
             Assert.That(model.IsDebugMenu, Is.False);
@@ -264,6 +268,7 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [TestCase(StartMenuOption.Quit, StartMenuAction.Quit)]
+        [TestCase(StartMenuOption.NewYearSpecial, StartMenuAction.NewYearSpecial)]
         [TestCase(StartMenuOption.NewGame, StartMenuAction.StoryNewGame)]
         public void Confirm_DirectActionCommitsOnceWithoutChoosingALocation(
             StartMenuOption option, StartMenuAction action)

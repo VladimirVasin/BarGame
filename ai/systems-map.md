@@ -50,7 +50,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Residential laundry | Residual L-shell; silent worker folds/carries the same cloth/basket; enamel sign/shared light/hum. | `CityLaundry{Plan,AssetProvider,Controller,WorldBuilder}`, `build-city-laundry-3d-model.py` | Current |
 | Residential dog park | Residual fenced yard; three articulated dogs, two permanent owners; open entry and local voices. | `CityDogPark{Plan,AssetProvider,Controller,WorldBuilder}`, `CityDogPose`, `CityDogActivity` | Current |
 | City Blender low-rise landmarks | Metric Home03–04, bar, grocery with lit enamel sign. | `CityBarFacadeWorldBuilder`, `CitySupermarketFacadeWorldBuilder` | Current |
-| Unity URP foundation | 17 scenes, PC Neutral/Bloom/Vignette and GTAO. | `6000.7.1f1`, `17.7.0` | Current |
+| Unity URP foundation | 18 scenes, PC Neutral/Bloom/Vignette, GTAO. | `6000.7.1f1`, `17.7.0` | Current |
 | Scene presentation | 16:9/SMAA, City scaling, depth tiles, road history, warehouse SSR, `CityContactAir`, `BarPourAccents`. | `City{Render,Shadow}Budget`, `Scene*Feature`, `GraphicsEffectsSettings`, `WorldTonalGrade`, `PracticalDust`, `LocalAir` | Current |
 | Village local lighting | Real emitters; bounded air/snow/bounce, metal and spring reflections. | `AlpineVillageLightingPresentation`, `SceneReflectionCapture` | Current |
 | Road lighting | Bounded air/snow/headlights/halos/metal/bounce; station reflections. | `MountainRoad{LightingPresentation,ReflectionController,MetalAppearance}` | Current |
@@ -121,7 +121,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Seacoast precinct | Port, rental hut, pier, wreck, cove and surf. | `CitySeacoast*`, `CityBoatRentalArt`, `CityPort*`, `CityCoastSpray` | Current |
 | Port social life | Canopy breaks, paired city/weather talk in nonrepeating rounds; driver speaks only to docker. | `CityPortCrew*`, `CityPortConversation*`, `CityPortLighting` | Current |
 | Port cold store | Braced canopy/rigging rack, supported cooling and three warm lamps retain cargo lanes; fan follows pause/distance. | `build-city-port-3d-model.py`, `CityPortLighting`, `CityPortSound` | Current |
-| Port shift | Trawler ready 07:00, unmoors 14:00. Hero loads until 13:45. | `CityPortCycle`, `CityPortCraneStation` | Current |
+| Port shift | 07–14. Two cranes, deferred wages. | `PortShift`, `CityPortCraneStation`, `CityFishSupplySession` | Current |
 | NPC dialogue | Foreman/kiosk. One or two NPCs, bottom subtitles and choices. | `DialogueGraph`, `DialogueSessionController`, `ContextualCameraDirector` | Current |
 | Dialogue faces | Expressive hero/foreman mouths, brows/blink follow reveal/pause; soil and snack state retained. | `SpeechFaceAnimation`, `SpeechFaceAtlasPresenter` | Current |
 | Sea water | Shared water drive owns sea swell, foam and uneven shore swash. | `CitySeaResources`, `CityWaterResources` | Current |
@@ -250,9 +250,9 @@ Behavior: [current world](current-world.md); decisions: [architecture](architect
 Earlier rows: [superseded snapshot](archive/systems-map-2026-09-06.md).
 
 ```text
-MainMenu (index 0)
-  -> New Game -> Home1/stopped05:00 -> dream cabin -> street -> E door -> fall/wake/seated return -> E stand
-  -> Debug -> time07:40/twelve places OR combat/lab/vocalizer -> start/back
+MainMenu → NewYearSpecial (solo too) → VHS epilogue
+  -> New Game -> Home1/05:00 paused -> dream cabin -> street -> E door -> fall/wake/seated return -> E stand
+  -> Debug -> 05:00/12 places or combat/lab/vocalizer
 Legacy API only: 05:59 -> Wake/Quit -> 06:00 -> Home -> City
 
 blueprint + seed -> validated plans -> surfaces/navigation/map/night/decor/fences

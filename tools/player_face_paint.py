@@ -14,6 +14,13 @@ CELL = 64
 SKIN = (174, 141, 123, 255)
 SKIN_SHADOW = (130, 99, 88, 255)
 SKIN_DARK = (57, 45, 46, 255)
+# Muted dark blond. The short growth and solid beard locks share a root
+# colour, with a slightly darker value than the swept hair on the head.
+HAIR = "695A47"
+HAIR_HIGHLIGHT = "897762"
+BEARD_ROOT = "514536"
+BEARD = "60513F"
+STUBBLE = (*bytes.fromhex(BEARD_ROOT), 255)
 LIP = (112, 76, 71, 255)
 SOIL = (96, 84, 46, 255)
 SOIL_DARK = (66, 56, 30, 255)
@@ -64,13 +71,13 @@ def draw_identity(canvas: PixelCanvas, ox=0, oy=0):
                           for channel, v in enumerate(SKIN[:3])) + (255,)
             if y >= 30:
                 cover = _stubble(x, y) * edge
-                color = tuple(round(a + (b-a)*cover) for a, b in zip(color, (55, 43, 39, 255)))
+                color = tuple(round(a + (b-a)*cover) for a, b in zip(color, STUBBLE))
             canvas.put(ox + x, oy + y, color)
 
 
 def draw_upper_face(canvas: PixelCanvas, expression="Neutral", ox=0, oy=0):
     """Swatches are sampled by solid brows, locks, lids and irises."""
-    pigments = ("402E28", "3D2D27", "2B201E", "372620", "49332A", "594B44",
+    pigments = ("594B3D", "3D2D27", BEARD_ROOT, BEARD, "74634E", HAIR_HIGHLIGHT,
                 "946C5F", "AA7867", "613C32", "975B50", "311F21", "C5B99F", "B2A68F", "A89A83", "9E7465", "A48172")
     for i, shade in enumerate(pigments):
         canvas.rect(ox+4*i, oy, ox+4*i+4, oy+3, (*bytes.fromhex(shade), 255))

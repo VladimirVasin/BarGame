@@ -3,6 +3,7 @@ namespace BarPromenade
     public static class SceneIds
     {
         public const string MainMenu = "MainMenu";
+        public const string NewYearSpecial = "NewYearSpecial";
         public const string City = "City";
         public const string CityHallInterior = "CityHallInterior";
         public const string TheaterInterior = "TheaterInterior";

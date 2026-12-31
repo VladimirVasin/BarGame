@@ -296,8 +296,8 @@ V2_PALETTE_HEX.update(
         "JeansEdge": "5A5043",
         "Patch": "8C7650",
         "BootSole": "342C24",
-        "Hair": "14100E",
-        "HairHighlight": "28201B",
+        "Hair": player_face_paint.HAIR,
+        "HairHighlight": player_face_paint.HAIR_HIGHLIGHT,
     }
 )
 for obsolete_material in tuple(
@@ -351,8 +351,8 @@ def parse_args():
     parser.add_argument("--strides-only", nargs="?", const="all",
                         choices=("all", *player_motion_authoring.STRIDE_TIMINGS),
                         help="Refresh one named stride take, or all three when no name is supplied.")
-    parser.add_argument("--corruption-only", action="store_true",
-                        help="Add the shared emaciation shape to the verified source without rebuilding rig or actions.")
+    parser.add_argument("--corruption-only", nargs="?", const="all", choices=("all", "shape"),
+                        help="Refresh the shared emaciation model. Use 'shape' to keep the published atlases.")
     parser.add_argument("--surfaces-only", action="store_true",
                         help="Author skin/hair UVs in the verified production source without changing geometry or actions.")
     parser.add_argument("--joint-surfaces-only", action="store_true",
@@ -760,7 +760,8 @@ def bare_skin_paint() -> dict[str, tuple[int, int, int, int]]:
 
     skin = rgba_from_hex(V2_PALETTE_HEX["Skin"])
     shadow = rgba_from_hex(V2_PALETTE_HEX["SkinShadow"])
-    hair = rgba_from_hex(V2_PALETTE_HEX["Hair"])
+    # Sparse body hair is a separate pigment in the existing bare-skin atlas.
+    hair = rgba_from_hex("14100E")
     raw = {
         "skin": skin,
         "soft": blend_rgba(skin, shadow, 0.22),
@@ -3309,7 +3310,7 @@ def main() -> None:
         player_smoking_actions.refresh(sys.modules[__name__], config)
         return
     if corruption_only:
-        player_corruption.refresh(sys.modules[__name__], config)
+        player_corruption.refresh(sys.modules[__name__], config, shape_only=corruption_only == "shape")
         return
     if counter_seat_only:
         player_counter_seat_actions.refresh(sys.modules[__name__], config)

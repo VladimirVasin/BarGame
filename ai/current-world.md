@@ -59,13 +59,13 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   ten shuffled domestic lines/35–55s/6m/same floor/E same bag;reload keeps bag.
   Scarf request stays in speech. Wearing stops repeats. Empty hands,
   silent hero/no choice;Cat/dinner/news outside MVP.
-- `MainMenu`:0/EditorPlay; gusts, storm, menu theme. New Game/Debug/Quit. Story→
+- `MainMenu`:0/EditorPlay; gusts, storm, menu theme. New Game/Debug/New Year/Quit. Story→
   Home/day1/hero1/home1/open balcony, stopped05:00. Charcoal «Загрузка» bar: scene 20%, Home 80%; covers first draw.
   Head shadows. Centre-out reveal, village fog. Cage: fused palm, drawn cheek, napes. Laugh, breath, knock. Empty car returns. Exit strike, «Пролог» to dust in coarse snow. Score fades at open door. Hum to latch.
   Red glow peaks at house. WASD/mouse; form seven coasts. Yellow drops rise, eaves frame chair, ridge shifts.
   Late ring, bent 04:59. Hidden body, mouse look, accelerating shaft fall. Slow bedside merge, creak.
   05:00 recoil, guard, scan, sit. Locked view, day centred above bold work line for player. Same strike. E/south stands on first seated frame. Ink scatters as roaches. Clean home/dose.
-  Debug 07:40→location (village first) or combat/lab/vocalizer/back.
+  Debug 05:00→location (village first) or combat/lab/vocalizer/back.
   Back keeps time. Closed Bar rejects pre-reset. Free lamp, empty pawnshop pistol,
   loose round (U loads). AreaLoading or direct interior.
 - Village:lane foot/2m above stationthreshold→mother;Lodge:3m beforeentry→door.
@@ -131,7 +131,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   map button retains the one-shot arrival request consumed after transition;
 - session clock: New Game prepares actual day1/05:00 before Home composition,
   needs and clock wait for the first open-eye pose. Debug confirms selected time
-  (07:40 default). Legacy Home keeps05:59 until Wake/debug skip starts06:00.
+  (05:00 default). Legacy Home keeps05:59 until Wake/debug skip starts06:00.
   Clock persists across Single loads. CalendarDeltaTime advances one game minute
   per 6 real seconds. Midnight increments a zero-based index/display
   one-based DAY N. True pause stops it; intoxication slowdown does not.
@@ -1102,7 +1102,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   continue from exact shared shore heights and normals down an `18 m`
   seabed, easing toward a `1:5` slope. River-mouth cuts remain open.
   The shore is zoned around the river mouth — a
-  working fishing port with a quay, a crane and a breakwater
+  working fishing port with a quay, two cranes and a breakwater
   to the west; a granite esplanade with sparse glow lamps, benches and the
   rental hut, printed «ПРОКАТ ЛОДОК», one hooded bulb, boarded hatch, pier ramp and fisherman, chained slip and four keel-up hulls on timbers; rotten
   split piles, driftwood, dune grass and an open-ribbed barge on the wild
@@ -1115,11 +1115,10 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   shacks, wreck and tapered banded tower. Its lantern rotates day and night. Only the fishing pier reveals the island, its beams
   and the matching sea glint. The deck footprint also applies in third person.
 - Port (`CityPort*`): west berth, 20 m plated trawler, hinged holds, windlass,
-  engine-linked smoke, worn deck, one crane and dock cart. Daily 07:00 ready, 14:00 unmoor.
-  One three-load batch per day across scenes.
+  engine-linked smoke, worn deck, two cranes/carts. 07–14. 24 cages→3 lots/day.
   Cargo clears baffle; roller leaf/rails move together, outer-jamb bumpers.
   Sway <`9 cm` settles before lowering; empty trolley returns.
-  Five default workers: captain/deckhand/operator/lookout/docker; shore trio rests under
+  Speaking crew: captain/deckhand/operator/lookout/docker; shore trio rests under
   canopy, returns via south lanes. Paired speech keeps absent/no-repeat rounds;
   rest ends before greetings, staggered farewells fit earshot, no replay.
   Pause-aware breath/weight/gaze; turns/Walk→Run retain grips, levers follow hands.
@@ -1129,7 +1128,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Shared mouths/brows/blink/soil twins; punctuation/tail close, face fills mouth,
   chin/jowls lag/decay. Pause freezes; cancel restores faces/input/HUD/rig.
   Held carrot clock/bite; left down/right gestures, paired pose/camera.
-  06:00 shift begins, 13:45 operator relieves hero. Click near a hatch to seat the hook. Q hands over. Caissons `20 m` seaward/`-3.4 m` deep.
+  06:00 offer. E between masts, climb the east ladder. Alternate holds and steps, Q descends facing the rungs. Hook tracking closes on loop/cart. Plumb cross and target share a plane. A to hatch, D to cart. On green, E/LMB centres and lowers. West stays staffed. East docker. $2/manual drop. HUD→foreman E at finish/13:45. Q starts with old debt unpaid. Caissons `20 m` seaward/`-3.4 m` deep.
   `CityPortAccessPlan`/`PortAccessLayout.json`: `6 m` road/regrade/L-yard,
   `6.481 x 2.4 m` truck; road/shoulders form city approach; ramp/yard masks join.
   No bypass/spur/crossing in geometry/terrain/walk/map/fence openings.
@@ -1182,11 +1181,10 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   fixed stock, tare Deferred. Truck `6.481 x 2.4 x 3.2 m`, full cab/guided lift
   above ground; central exit→right lane/parking, clear turns, streets `8/6 m`.
   Six-second access yields to entering/unbrakeable bus until release.
-  Dock-latched unseen truck/driver `3 m/s`, parking `156 s` with first crate,
+  Dock-latched unseen truck/driver `3 m/s`, parking `156 s`, waits for both dock carts,
   then factory trips; two soft horns, reverse beeper/ajar door/look-back steering.
-  Cranes never wait/reserve access. First arrival owns store doorway; driver
-  takes accepted stock or waits for docker ("Жду тебя, дружище"); later docker
-  holds north threshold. Only work shifts; idle/speech/waves live,
+  Carts alternate at the store doorway. Driver
+  takes full catch after cart return. Preview keeps per-lot waits. Only work shifts; idle/speech/waves live,
   event time restores custody. Cart/canopy/north approach clears tare/rear grips;
   east aisle free. Doors→unfold→lower;
   cart return reverses. `80/96 m` mesh/light gates retain custody/collision/traffic,

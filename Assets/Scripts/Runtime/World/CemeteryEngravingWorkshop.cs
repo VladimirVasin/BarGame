@@ -38,12 +38,11 @@ namespace BarPromenade
         public static CemeteryEngravingWorkshop ForLayout(CityLayout layout) =>
             Sites.GetValue(layout, city => CityCemeteryPlanner.Create(city)?.Workshop);
 
-        internal void Build(Transform parent)
+        // The film needs the same visible surfaces, without the city's physics
+        // or night-light registrations. COL_ proxies share faces with the art.
+        internal static Transform CreateShell(Transform parent, bool gameplay)
         {
-            var site = new GameObject(StableId).transform;
-            site.SetParent(parent, false);
-            site.SetLocalPositionAndRotation(Origin, Rotation);
-            var shell = UnityEngine.Object.Instantiate(Resources.Load<GameObject>(ResourcePath), site, false);
+            var shell = UnityEngine.Object.Instantiate(Resources.Load<GameObject>(ResourcePath), parent, false);
             var surface = Resources.Load<Material>(ResourcePath);
             var glass = Resources.Load<Material>("Pawnshop/Materials/PawnshopGlass");
             if (!surface || !glass) throw new InvalidOperationException("Missing engraver surface or glass.");
@@ -52,6 +51,7 @@ namespace BarPromenade
                 if (renderer.name.StartsWith("COL_", StringComparison.Ordinal))
                 {
                     renderer.enabled = false;
+                    if (!gameplay) continue;
                     var bounds = renderer.GetComponent<MeshFilter>().sharedMesh.bounds;
                     var box = renderer.gameObject.AddComponent<BoxCollider>();
                     box.center = bounds.center;
@@ -68,13 +68,22 @@ namespace BarPromenade
                 {
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
                     renderer.sharedMaterial = CityNightResources.EmissiveMaterial;
-                    CityNightGlowRegistry.Register(renderer, new Color(.76f, .84f, .85f));
+                    if (gameplay) CityNightGlowRegistry.Register(renderer, new Color(.76f, .84f, .85f));
                 }
                 else renderer.sharedMaterial = surface;
             }
 
-            var source = CityPedestrianHandProps.FindSocket(shell.transform, "ANCHOR_Lamp");
-            var aim = CityPedestrianHandProps.FindSocket(shell.transform, "ANCHOR_Needle");
+            return shell.transform;
+        }
+
+        internal void Build(Transform parent)
+        {
+            var site = new GameObject(StableId).transform;
+            site.SetParent(parent, false);
+            site.SetLocalPositionAndRotation(Origin, Rotation);
+            var shell = CreateShell(site, gameplay: true);
+            var source = CityPedestrianHandProps.FindSocket(shell, "ANCHOR_Lamp");
+            var aim = CityPedestrianHandProps.FindSocket(shell, "ANCHOR_Needle");
             var fixture = new GameObject("Engraver Task Light").transform;
             fixture.SetParent(site, false);
             fixture.SetPositionAndRotation(source.position, Quaternion.LookRotation(aim.position - source.position));
@@ -89,7 +98,7 @@ namespace BarPromenade
             halo.Initialize(CityNightResources.AtmosphereMaterial, .042f, .12f,
                 new Color(.72f, .84f, .92f, .15f), new Color(.7f, .82f, .86f, .04f));
             CityNightSiteLightRegistry.Register(light, .36f, .24f, halo);
-            site.gameObject.AddComponent<CemeteryEngraver>().Configure(shell.transform);
+            site.gameObject.AddComponent<CemeteryEngraver>().Configure(shell);
         }
     }
 }

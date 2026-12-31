@@ -37,6 +37,7 @@ namespace BarPromenade.Editor
             "Assets/Scenes/MothersHouseInterior.unity";
         private const string CombatTestScenePath = "Assets/Scenes/CombatTest.unity";
         private const string TheaterScenePath = "Assets/Scenes/TheaterInterior.unity";
+        private const string NewYearScenePath = "Assets/Scenes/" + SceneIds.NewYearSpecial + ".unity";
         private const string CityHallScenePath = "Assets/Scenes/CityHallInterior.unity";
         private const string PawnshopInteriorScenePath = "Assets/Scenes/PawnshopInterior.unity";
         private const string TestBootstrapScenePrefix =
@@ -60,7 +61,8 @@ namespace BarPromenade.Editor
             PawnshopInteriorScenePath,
             CityRidgeScenePath,
             CityHallScenePath,
-            TheaterScenePath
+            TheaterScenePath,
+            NewYearScenePath
         };
 
         private static SceneAsset mainMenuStartScene;
@@ -124,6 +126,7 @@ namespace BarPromenade.Editor
             EnsureEmptyAdditiveScene(CityRidgeScenePath);
             EnsureEmptyAdditiveScene(CityHallScenePath);
             EnsureEmptyAdditiveScene(TheaterScenePath);
+            EnsureEmptyAdditiveScene(NewYearScenePath);
             ConfigureBuildScenes();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -138,6 +141,13 @@ namespace BarPromenade.Editor
             BuildPlayer(BuildTarget.StandaloneWindows64,
                 "Build/Windows/BarPromenade.exe", "Windows");
         }
+
+        [MenuItem("Bar Promenade/Build/New Year/Windows x64")]
+        public static void BuildNewYearWindows() => BuildPlayer(BuildTarget.StandaloneWindows64,
+            "Build/NewYear/Windows/NewYearSpecial.exe", "Windows", newYearOnly: true);
+
+        [MenuItem("Bar Promenade/Build/New Year/macOS Universal")]
+        public static void BuildNewYearMacOS() => BuildMacOSPlayer(false, newYearOnly: true);
 
         // Capture timings only in the requested measurement player. Leave
         // ordinary builds and the checkout on their original settings.
@@ -160,7 +170,7 @@ namespace BarPromenade.Editor
 
         public static void BuildMacOS() => BuildMacOSPlayer(false);
 
-        private static void BuildMacOSPlayer(bool performance, bool profiling = false)
+        private static void BuildMacOSPlayer(bool performance, bool profiling = false, bool newYearOnly = false)
         {
             if (PlayerSettings.GetScriptingBackend(NamedBuildTarget.Standalone) !=
                 ScriptingImplementation.Mono2x)
@@ -179,9 +189,10 @@ namespace BarPromenade.Editor
             {
                 EditorUserBuildSettings.SetPlatformSettings(platform, setting, "x64arm64");
                 BuildPlayer(BuildTarget.StandaloneOSX,
+                    newYearOnly ? "Build/NewYear/macOS/NewYearSpecial.app" :
                     profiling ? "Build/Profiler/BarPromenade.app" :
                         performance ? "Build/Performance/BarPromenade.app" : "Build/macOS/BarPromenade.app",
-                    "macOS", performance, profiling);
+                    "macOS", performance, profiling, newYearOnly);
             }
             finally
             {
@@ -189,20 +200,30 @@ namespace BarPromenade.Editor
             }
         }
 
+        // Pass the special as the only scene to the pipeline. Never swap the
+        // Editor's launch scene or global Build Settings for a gift build.
+        public static string[] ScenesForBuild(bool newYearOnly) =>
+            newYearOnly ? new[] { NewYearScenePath } : (string[])BuildScenePaths.Clone();
+
         private static void BuildPlayer(BuildTarget target, string location, string platform, bool performance = false,
-            bool profiling = false)
+            bool profiling = false, bool newYearOnly = false)
         {
             PrepareAnimationDependencies();
-            EnsureMountainRoadScene();
-            EnsureAreaLoadingScene();
-            EnsureChurchInteriorScene();
-            EnsureAlpineVillageScene();
-            EnsureMothersHouseInteriorScene();
-            EnsureCombatTestScene();
-            EnsureEmptyAdditiveScene(CityRidgeScenePath);
-            EnsureEmptyAdditiveScene(CityHallScenePath);
-            EnsureEmptyAdditiveScene(TheaterScenePath);
-            ConfigureBuildScenes();
+            EnsureEmptyAdditiveScene(NewYearScenePath);
+            if (!newYearOnly)
+            {
+                EnsureMountainRoadScene();
+                EnsureAreaLoadingScene();
+                EnsureChurchInteriorScene();
+                EnsureAlpineVillageScene();
+                EnsureMothersHouseInteriorScene();
+                EnsureCombatTestScene();
+                EnsureEmptyAdditiveScene(CityRidgeScenePath);
+                EnsureEmptyAdditiveScene(CityHallScenePath);
+                EnsureEmptyAdditiveScene(TheaterScenePath);
+                ConfigureBuildScenes();
+            }
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(location));
             // Packaging normalizes the internal macOS executable name. Unity
             // otherwise leaves that signed executable beside the next build's
             // product-named one, so recreate only this generated .app bundle.
@@ -210,7 +231,7 @@ namespace BarPromenade.Editor
                 FileUtil.DeleteFileOrDirectory(location);
             var options = new BuildPlayerOptions
             {
-                scenes = (string[])BuildScenePaths.Clone(),
+                scenes = ScenesForBuild(newYearOnly),
                 locationPathName = location,
                 target = target,
                 options = profiling ? BuildOptions.Development : BuildOptions.None

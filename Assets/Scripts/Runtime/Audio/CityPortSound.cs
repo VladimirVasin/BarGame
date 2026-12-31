@@ -32,8 +32,7 @@ namespace BarPromenade
         private long lastArrivalHornCycle = -1, lastDepartureHornCycle = -1;
         private double previousSeconds;
         private bool hasPrevious, paused;
-        private long lastManualBatch = -1;
-        private int lastManualUnit = -1;
+
         public AudioSource EngineSource => loops[0];
         public AudioSource FirstCraneSource => loops[1];
         public AudioSource TrolleySource => loops[2];
@@ -179,8 +178,7 @@ namespace BarPromenade
                 if (before.CycleIndex == now.CycleIndex && before.CargoIndex == now.CargoIndex &&
                     before.Stage == CityPortCycleStage.Unload && now.Stage == CityPortCycleStage.Unload &&
                     before.SecondsInCargo < CityPortCycle.LandedAtSeconds &&
-                    now.SecondsInCargo >= CityPortCycle.LandedAtSeconds &&
-                    (now.CycleIndex != lastManualBatch || now.CargoIndex != lastManualUnit))
+                    now.SecondsInCargo >= CityPortCycle.LandedAtSeconds)
                     PlayLanding(port.Cargo[now.CargoIndex]);
             }
             previousSeconds = seconds;
@@ -201,7 +199,7 @@ namespace BarPromenade
             loops[1].pitch = .84f + drive * .19f;
             SetLoop(1, drive * .24f, delta);
             bool cartMoves = now.CargoStage == CityPortCargoStage.Trolley || now.CargoStage == CityPortCargoStage.Return;
-            SetLoop(2, cartMoves ? .16f * movement : 0f, delta);
+            SetLoop(2, port.EastCartProgress > 0 ? .13f : cartMoves ? .16f * movement : 0f, delta);
             // Cold storage remains working between deliveries. Its quiet fan
             // belongs to the ceiling unit, with the same pause/distance owner.
             SetLoop(3, .12f, delta);
@@ -209,10 +207,8 @@ namespace BarPromenade
 
         private void OnManualLanding(long batch, int unit)
         {
-            lastManualBatch = batch;
-            lastManualUnit = unit;
             if (isActiveAndEnabled && port.ShorePresentationActive && !GameTimeScaleRuntime.IsPaused &&
-                Audible(contact, port.Trolley.position)) PlayLanding(port.Trolley);
+                Audible(contact, port.EastTrolley.position)) PlayLanding(port.EastTrolley);
         }
 
         private void PlayLanding(Transform source)
@@ -227,8 +223,8 @@ namespace BarPromenade
         {
             loops[0].transform.position = engineAnchor.position;
             horn.transform.position = hornAnchor.position;
-            loops[1].transform.position = driveAnchor.position;
-            loops[2].transform.position = port.Trolley.position + Vector3.up * .2f;
+            loops[1].transform.position = port.CraneWork.DrivesHook ? port.Booms[1].position : driveAnchor.position;
+            loops[2].transform.position = (port.EastCartProgress > 0 ? port.EastTrolley : port.Trolley).position + Vector3.up * .2f;
             loops[3].transform.position = refrigerationAnchor.position;
         }
 

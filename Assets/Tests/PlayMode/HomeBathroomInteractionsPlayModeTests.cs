@@ -1407,6 +1407,49 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Shower_AfterToiletAndBrushing_EntersWithVisibleBody()
+        {
+            GameSessionState.TryCollectWorldItem(StairwellLabyrinthPuzzles.FlashlightSourceId, InventoryItemId.ChestFlashlight);
+            GameSessionState.TryCollectWorldItem(GameSessionState.PawnshopPistolStock, InventoryItemId.CombatPistol);
+            GameSessionState.PrepareDebugPistol();
+            GameSessionState.TryStartGameTimeAt(NewGameStartService.MorningMinuteOfDay);
+            yield return LoadHome();
+            using var focusedInput = new FocusedInputScope();
+            Camera camera = home.CameraFollow.GetComponent<Camera>();
+            camera.aspect = 2f;
+            Time.timeScale = 3f;
+            yield return WalkToAndActivate(home.ToiletScene, new Vector3(3.10f, .12f, 1.20f));
+            yield return WaitUntil(() => home.Player.Motor.InputEnabled, "Toilet did not release the player.");
+            yield return WalkToAndActivate(home.TeethBrushing, new Vector3(2.075f, .12f, 2.55f));
+            yield return WaitUntil(() => home.TeethBrushing.Timeline.Phase == HomeTeethBrushingPhase.Brushing,
+                "Brushing never started.");
+            yield return BrushToCompletion(false);
+            yield return WaitUntil(() => home.Player.Motor.InputEnabled, "Brushing did not release the player.");
+
+            var shower = home.ShowerScene;
+            yield return WalkToAndActivate(shower, new Vector3(3.30f, .12f, 2.35f));
+            yield return WaitUntil(() => shower.Timeline.Phase == HomeShowerScenePhase.Wash,
+                "The camera entered the stall but the hero never reached the wash.");
+            Assert.That(shower.IsUndressed, Is.True);
+            var registry = ((Player3DCharacterPresentation)home.Player.Visual).Registry;
+            Assert.That(registry.TryGetPart(Player3DAnatomicalPart.Torso, out var torso), Is.True);
+            Assert.That(home.Soundscape.ShowerWaterAmount, Is.GreaterThan(.5f));
+            AimShowerAt(shower, camera, registry.Anchors.Chest.position);
+            yield return null;
+            yield return AtPresentation(() =>
+            {
+                Assert.That(torso.Renderer.enabled && !torso.Renderer.forceRenderingOff &&
+                    torso.Renderer.gameObject.activeInHierarchy, Is.True);
+                Assert.That(GeometryUtility.TestPlanesAABB(GeometryUtility.CalculateFrustumPlanes(camera),
+                    torso.Renderer.bounds), Is.True, "Looking down must put the real torso in frame.");
+            });
+
+            yield return RequestShowerExitWithQ(shower, camera, false);
+            yield return WaitUntil(() => home.Player.Motor.InputEnabled, "The shower never released the player.");
+            Assert.That(shower.IsUndressed, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator Shower_CancelMidWashDressesHimAndShutsTheWater()
         {
             yield return LoadHome();
@@ -2874,7 +2917,8 @@ namespace BarPromenade.Tests.PlayMode
                 measuredMeshes = 0;
                 foreach (Renderer renderer in actor.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (!renderer.enabled || !renderer.gameObject.activeInHierarchy ||
+                    if (renderer is ParticleSystemRenderer || renderer.forceRenderingOff ||
+                        !renderer.enabled || !renderer.gameObject.activeInHierarchy ||
                         renderer.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) continue;
                     Mesh mesh;
                     if (renderer is SkinnedMeshRenderer skinned)

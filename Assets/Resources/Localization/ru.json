@@ -647,6 +647,10 @@
       "value": "Debug"
     },
     {
+      "key": "opening.new_year",
+      "value": "Новогодний огонёк"
+    },
+    {
       "key": "opening.debug_location_start",
       "value": "Запуск мира"
     },
@@ -4535,12 +4539,40 @@
       "value": "Приходи к шести утра. В два смену сдаём."
     },
     {
+      "key": "interaction.port_wage_or_work",
+      "value": "E — забрать зарплату · Q — выйти на смену без расчёта"
+    },
+    {
+      "key": "interaction.port_wage_collect",
+      "value": "E — получить зарплату у бригадира"
+    },
+    {
+      "key": "interaction.port_wage_received",
+      "value": "Получена зарплата за работу в доках   +${0}"
+    },
+    {
+      "key": "interaction.port_done",
+      "value": "Смена окончена. На сегодня работы больше нет."
+    },
+    {
+      "key": "status.port_work",
+      "value": "Доки  ·  ${0} за ящик\nРазгружено вами  {1}   ·   Начислено  ${2}\nОсталось на судне  {3} из {4}"
+    },
+    {
+      "key": "status.port_end",
+      "value": "Смена в доках окончена"
+    },
+    {
+      "key": "status.port_collect",
+      "value": "Заберите ${0} у бригадира в доках\nОн у стены склада. Подойдите и нажмите E."
+    },
+    {
       "key": "interaction.port_crane_hours",
       "value": "Смена с 06:00 до 14:00"
     },
     {
       "key": "interaction.port_crane_handover",
-      "value": "Крановщик принимает пульт перед отходом судна"
+      "value": "Смена окончена. Спуститесь к бригадиру."
     },
     {
       "key": "interaction.port_crane_busy",
@@ -4548,39 +4580,47 @@
     },
     {
       "key": "interaction.port_crane_clear",
-      "value": "Подними крюк над тележкой · Q — отойти"
+      "value": "Крюк поднимается · Q — спуститься"
     },
     {
       "key": "interaction.port_crane_last",
-      "value": "Последний ящик · ЛКМ — отцепить на тележке · Q — сдать пульт"
+      "value": "Последний ящик · ЛКМ / E — поставить · Q — сдать пульт"
     },
     {
       "key": "interaction.port_crane_align",
-      "value": "Опусти ящик на настил тележки"
+      "value": "Держи D — поднять и повернуть к тележке · W/S — вылет · колесо — высота · Q — вниз"
     },
     {
       "key": "interaction.port_crane_cart",
-      "value": "Дождись пустой тележки"
+      "value": "Дождитесь пустой тележки · Q — спуститься"
     },
     {
       "key": "interaction.port_crane_loop",
-      "value": "Подведи крюк к петле ящика"
+      "value": "Держи A — к трюму · W/S — вылет · колесо — высота · Q — вниз"
     },
     {
       "key": "interaction.port_crane",
-      "value": "E — встать за пульт"
+      "value": "E — подняться в кабину правого крана"
     },
     {
       "key": "interaction.port_crane_wait",
-      "value": "Ждать разгрузки · Q — отойти"
+      "value": "Разгрузка с 07:00 · Q — спуститься"
+    },
+    {
+      "key": "interaction.port_crane_lowering",
+      "value": "Наведение · W/S или колесо — взять управление · Q — спуститься"
+    },
+    {
+      "key": "interaction.port_crane_shorten",
+      "value": "Держи S — уменьшить вылет · Q — спуститься"
     },
     {
       "key": "interaction.port_crane_pick",
-      "value": "A/D — поворот · W/S — вылет · колесо — крюк · ЛКМ — зацепить · Q — отойти"
+      "value": "ЛКМ / E — опустить крюк и зацепить ящик · Q — спуститься"
     },
     {
       "key": "interaction.port_crane_land",
-      "value": "Ящик на тележку · колесо — крюк · ЛКМ — отцепить · Q — отойти"
+      "value": "ЛКМ / E — поставить ящик на тележку · Q — спуститься"
     },
     {
       "key": "interaction.talk_port_foreman",
@@ -5601,6 +5641,17 @@
     {"key": "interaction.port_crane_wait.gamepad", "value": "Ждать разгрузки · B — отойти"},
     {"key": "interaction.port_crane_clear.gamepad", "value": "Подними крюк над тележкой · B — отойти"},
     {"key": "interaction.port_crane_last.gamepad", "value": "Последний ящик · RT — отцепить на тележке · B — сдать пульт"},
+    {"key":"newspecial.serious","value":"Ну, давайте как репетировали!"},
+    {"key":"newspecial.take","value":"Дубль восемь."},
+    {"key":"newspecial.recording","value":"А, мы уже пишем?"},
+    {"key":"newspecial.thanks","value":"Сань, Юль, Поль, с Новым годом!"},
+    {"key":"newspecial.friends","value":"Сейчас времена такие, что проще собраться вчетвером в одной игре."},
+    {"key":"newspecial.love","value":"Ну эт самое, счастья, благополучия, деньжат побольше…"},
+    {"key":"newspecial.year","value":"А когда игру-то доделаешь?"},
+    {"key":"newspecial.cue","value":"Сань…"},
+    {"key":"newspecial.time","value":"Музыку!"},
+    {"key":"newspecial.us","value":"Ну, за нас!"},
+    {"key":"newspecial.cheer","value":"С Новым годом!"},
     {"key": "combat.warehouse.fish.controls.gamepad", "value": "A — взять/положить · левый стик — перенос\nLB/RB — поворот · Y — выбор · B — выйти"}
   ]
 }

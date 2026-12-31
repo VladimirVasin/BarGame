@@ -1647,7 +1647,9 @@ namespace BarPromenade
             bool foundVisibleModel = false;
             foreach (Renderer renderer in exitVisibilityRenderers)
             {
-                if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy ||
+                // LocalAir also lives under the player. Only drawable meshes can show a wardrobe change.
+                if (renderer == null || !(renderer is MeshRenderer || renderer is SkinnedMeshRenderer) ||
+                    !renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy ||
                     renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly) continue;
                 foundVisibleModel = true;
                 if (GeometryUtility.TestPlanesAABB(exitFrustum, renderer.bounds)) return false;

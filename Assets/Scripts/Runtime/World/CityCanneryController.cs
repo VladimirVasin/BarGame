@@ -273,7 +273,7 @@ namespace BarPromenade
 #endif
 #endif
                 scheduled = CityFishSupplySession.AdvanceScheduled(Cycle, IsBlocked ? 0f : Snapshot.IsDriving ? movementRate : 1f,
-                    port.CraneWork.SupplyTimeLimit(Cycle));
+                    double.PositiveInfinity);
             ApplyAt(scheduled, useSchedule: true, live: true);
         }
 
@@ -285,6 +285,9 @@ namespace BarPromenade
         {
             WorkingSeconds = seconds;
             Snapshot = Cycle.Sample(seconds);
+            bool calendar = useSchedule && CityFishSupplySession.UsesCalendar;
+            if (calendar && Snapshot.Batch == GameSessionState.GameDayIndex && Snapshot.Stage <= CityFishSupplyStage.LoadFish)
+                Snapshot = Snapshot.WithPortLots(CityFishSupplySession.Shift.Stored(CityFishSupplySession.ShiftSeconds) / PortShift.LotSize);
             port.ForcePresentation = ForcePresentation;
             double portSeconds = useSchedule ? CityFishSupplySession.VesselSeconds(Snapshot.PortSeconds) : Snapshot.PortSeconds;
 #if BP_GRAPHICS_BENCH
@@ -293,7 +296,7 @@ namespace BarPromenade
             using (new GraphicCosts.Scope(GraphicCosts.Work.Port))
 #endif
 #endif
-                port.ApplyAt(portSeconds, waveTime, Snapshot.DockWorkerWaitingForPortAccess, useSchedule && CityFishSupplySession.UsesCalendar);
+                port.ApplyAt(portSeconds, waveTime, Snapshot.DockWorkerWaitingForPortAccess && !calendar, calendar);
 #if BP_GRAPHICS_BENCH
             using (TruckMarker.Auto())
 #if !UNITY_EDITOR

@@ -21,8 +21,10 @@ namespace BarPromenade
             new Rect(43f, 190f, 166f, 25f);
         internal static Rect MenuDebugRect =>
             new Rect(43f, 220f, 166f, 25f);
-        internal static Rect MenuQuitRect =>
+        internal static Rect MenuNewYearRect =>
             new Rect(43f, 250f, 166f, 25f);
+        internal static Rect MenuQuitRect =>
+            new Rect(43f, 280f, 166f, 25f);
         internal static Rect DebugMenuPanelRect =>
             new Rect(206f, 108f, 228f, 144f);
         internal static Rect DebugNewGameRect =>
@@ -91,7 +93,7 @@ namespace BarPromenade
         public CombatPreparationOption SelectedCombatOption => model.SelectedCombatOption;
         public bool IsBackSelected => model.IsBackSelected;
 
-        private bool IsBusy => IsStartingNewGame || IsStartingCombatTest || QuitRequested;
+        private bool IsBusy => model.IsCommitted;
 
         private void Awake()
         {
@@ -186,6 +188,12 @@ namespace BarPromenade
                 case StartMenuAction.CombatTest:
                     RetroAudio.Play(RetroSfxId.UiConfirm);
                     return BeginCombatTest();
+                case StartMenuAction.NewYearSpecial:
+                    RetroAudio.Play(RetroSfxId.UiConfirm);
+                    if (SceneTransitionService.RequestLoad(SceneIds.NewYearSpecial)) return true;
+                    model.Open();
+                    model.SelectOption(StartMenuOption.NewYearSpecial);
+                    return false;
                 case StartMenuAction.Quit:
                     RetroAudio.Play(RetroSfxId.UiConfirm);
                     QuitRequested = true;
@@ -468,6 +476,7 @@ namespace BarPromenade
             {
                 if (MenuNewGameRect.Contains(logicalPointerPosition)) SelectOption(StartMenuOption.NewGame);
                 else if (MenuDebugRect.Contains(logicalPointerPosition)) SelectOption(StartMenuOption.Debug);
+                else if (MenuNewYearRect.Contains(logicalPointerPosition)) SelectOption(StartMenuOption.NewYearSpecial);
                 else if (MenuQuitRect.Contains(logicalPointerPosition)) SelectOption(StartMenuOption.Quit);
             }
 
@@ -489,6 +498,7 @@ namespace BarPromenade
                 Rect selected = lastTitleSelection switch
                 {
                     StartMenuOption.Debug => MenuDebugRect,
+                    StartMenuOption.NewYearSpecial => MenuNewYearRect,
                     StartMenuOption.Quit => MenuQuitRect,
                     _ => MenuNewGameRect
                 };
@@ -499,6 +509,7 @@ namespace BarPromenade
 
             DrawOption(MenuNewGameRect, StartMenuOption.NewGame, "opening.new_game", titleRow: true);
             DrawOption(MenuDebugRect, StartMenuOption.Debug, "opening.debug", titleRow: true);
+            DrawOption(MenuNewYearRect, StartMenuOption.NewYearSpecial, "opening.new_year", titleRow: true);
             DrawOption(MenuQuitRect, StartMenuOption.Quit, "opening.quit", titleRow: true);
         }
 

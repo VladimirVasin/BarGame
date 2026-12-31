@@ -7,7 +7,7 @@ namespace BarPromenade
     /// <summary>Starts a fresh session at a place, without performing a journey.</summary>
     public static class NewGameStartService
     {
-        public const int MorningMinuteOfDay = (7 * 60) + 40;
+        public const int MorningMinuteOfDay = 5 * 60;
         public const int StoryStartMinuteOfDay = 5 * 60;
 
         private static NewGameLocation pendingLocation = NewGameLocation.Count;

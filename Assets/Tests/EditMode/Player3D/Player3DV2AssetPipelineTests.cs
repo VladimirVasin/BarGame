@@ -1148,6 +1148,12 @@ namespace BarPromenade.Tests.EditMode
                     Assert.That(materials[materialIndex], Is.SameAs(expected));
                 }
 
+                if (part.role == "hair")
+                {
+                    string pigment = part.material == "MAT_HairHighlight" ? "897762" : "695A47";
+                    Assert.That(ColorUtility.ToHtmlStringRGB(meshBinding.BaseColor), Is.EqualTo(pigment), part.name);
+                }
+
                 if (!textured)
                 {
                     continue;

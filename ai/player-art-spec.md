@@ -4,7 +4,7 @@
 
 - Silhouette: a lean adult man with a firm brow, open blue-grey eyes,
   low shoulders. The bridge starts at eye level.
-  Lids meet over the iris. Cheeks hollow and dark hair falls across the brow in seven stages.
+  Lids meet over the iris. Cheeks hollow and dark blond hair falls across the brow in seven stages.
   Stubble at first. Beard and moustache clear the lips. Hand reach, wrist joints and grip sockets
   retain their measured geometry.
 - Clothing: faded olive M-65 with four bellows pockets and studded flaps,

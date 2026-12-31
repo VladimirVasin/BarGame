@@ -77,6 +77,79 @@ namespace BarPromenade
             Stage == CityPortCycleStage.Depart ? StageProgress : 0f;
     }
 
+    /// <summary>One daily catch. The west winch works by calendar, even outside City.
+    /// The east winch takes from the other end. Only the current pair of cages
+    /// is above the hold feed. Each eight stored cages make one shipping lot.</summary>
+    public struct PortShift
+    {
+        public const int LotSize = 8;
+        public const int Total = CityPortCycle.CargoCount * LotSize;
+        public const int Rate = 2;
+        public const double Interval = 90;
+        private const double Prep = Interval - CityPortCycle.CargoDurationSeconds;
+        public int East { get; private set; }
+        public int Manual { get; private set; }
+        public bool Joined { get; set; }
+        public bool Collected { get; private set; }
+        public int Outstanding => Collected ? 0 : Earnings;
+        public void MarkCollected() => Collected = true;
+        public bool Finished(double time) => Remaining(time) == 0 ||
+            time >= Elapsed(CityPortCycle.ManualHandoverMinute);
+        public int Earnings => Manual * Rate;
+        public double CartStart { get; private set; }
+        public bool Reserved { get; private set; }
+        public int WestLimit => Total - East - (Reserved ? 1 : 0);
+        public static double Elapsed(double minute) =>
+            (minute - CityPortCycle.ReadyToUnloadMinute) * GameTimeState.RealSecondsPerGameMinute;
+
+        private static int WestAt(double time, double point) =>
+            Math.Max(0, (int)Math.Floor((time - Prep - point) / Interval) + 1);
+        public int WestLanded(double time) => Math.Min(WestLimit, WestAt(time, CityPortCycle.LandedAtSeconds));
+        public int Remaining(double time) => Total - WestLanded(time) - East;
+        public bool CanTake(double time) => !Reserved && time >= 0 && time < WestLimit * Interval &&
+            WestLimit > WestAt(time, 0);
+        public bool TryReserve(double time)
+        {
+            if (!CanTake(time)) return false;
+            Reserved = true;
+            return true;
+        }
+        public void Abandon() => Reserved = false;
+        public bool CartReady(double time) => East == 0 || time >= CartStart + 36;
+        public int Stored(double time) => Math.Min(WestLimit, WestAt(time, CityPortCycle.StoredAtSeconds))
+            + East - (East > 0 && time < CartStart + 18 ? 1 : 0);
+
+        public bool TryLand(double time, bool manual)
+        {
+            if (!Reserved || !CartReady(time)) return false;
+            Reserved = false;
+            East++;
+            if (manual) Manual++;
+            // West cart occupies [54,90). Allow the hook time to rise first.
+            double ready = time + 3;
+            double phase = ready % Interval;
+            CartStart = phase <= 18 || time >= WestLimit * Interval ? ready : ready + Interval - phase;
+            return true;
+        }
+
+        public double CartsClearAt => Math.Max(WestLimit * Interval, East > 0 ? CartStart + 36 : 0);
+
+        public double VesselSeconds(int day, double minute)
+        {
+            double t = Elapsed(minute);
+            if (t < 0 || minute >= CityPortCycle.UnmoorMinute)
+                return CityPortCycle.ScheduledSeconds(day, minute);
+            double start = day * CityPortCycle.CycleDurationSeconds;
+            double finish = CartsClearAt;
+            if (!Reserved && t >= finish)
+                return start + CityPortCycle.UnloadEndSeconds +
+                    Math.Min(t - finish, CityPortCycle.SecureDurationSeconds - .001);
+            // Reuse the west choreography. No new GameObjects per lift.
+            double phase = t < WestLimit * Interval ? Math.Max(0, t % Interval - Prep) : 0;
+            return start + CityPortCycle.UnloadStartSeconds + phase;
+        }
+    }
+
     /// <summary>
     /// Finite three-load visits sampled from absolute scaled session seconds.
     /// Intervals include their start and exclude their end, so seeking, pausing

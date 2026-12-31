@@ -3,24 +3,36 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-12-30
+
+NewYearSpecial from menu or standalone. NewYearTape locks to 4:3, tears, collapses and returns to blue AV. Camera TMP records darker subtitles and one sung line through rewinds. Guests prepare as Sania focuses. AirKiss and bells accompany the star to the tree. His palm drives NewYearMusicWipe. Stereo sweeps follow both stars. Carry the song clock and sparklers into the toast. Hero wears Martens. Cork and foam follow the bottle. Polya replaces the foreman beside Yulia. Capped Faust follows her. Keep the tabby assets. Greeting for four. F02 toast. Quartet opens alone. NewYearFoley uses song time. M06/M15 checked with Whisper. Retimed reactions. Yulia interrupts his toast. The camera punches in on her last word and both hands track the hat as he turns to Sania. NewYearCut matches steps and reverses the kick. Ease the lens and dolly through the gondolas and clink. NewYearSteps stores local IK targets from Human Dance Animations FREE and Sample Dances Pack. The trio join Polya, then leave Sania in the spots. Robot on quay. Faust nods on beat, jumps to the sill and follows Polya with his eyes. Dark blond hair, whiskers and inventory portraits. Clean beard on tape. NewYearEpilogue pulls back from the same AV raster to the ruined flat. Isolated viewer, tear, lip contact. Hold rim and lips in focus. Slowing gulps echo over black. Lower crown, wider cheekbones on HeroCorruption. Blender FBX comparison. NewYearBarExit times the door, steps and zipper pull. Faust copies the bartender on the counter. Follow Polya over the sill into powder. NewYearCandles replaces static flames with particles and local lights. Blend stock phrases into the original dances. Match the challengers and front row, hold Polya's toe on the quay during the moonwalk. Guests swap fitted drinks for sparklers. TheaterGuest(1) uses a shot glass for the cylindrical grip. Restore fills on reveal. Use the city workshop shell without collider meshes. Keep Santa on the easel and rack with a film-only atlas. Yulia dances alone. NewYearWorkshop times her hand, bench, red wine, glass fragments, spill and Foley to the song. One NewYearClock moves between gables. Count from line marks and music to the first burst and bell. Project bursts on the greeting. Fit caps on head rigs, pour between palm anchors and close the rim to the lips. Check fingertip clearance. Roslyn Runtime/PlayModeTests. PlayMode `NewYearSpecial_SignalAndCapturedSpeech`. Blender gable, `build-new-year-apartment-3d-model.py`. `build-new-year-hero-face.py --check`, `build-player-corruption-portraits.py`, `build-new-year-guest-3d-model.py`, `build-new-year-lap-cat.py`, `build-new-year-sphynx.py`, `bake-new-year-dances.py`, `build-new-year-3d-model.py`, `build-cemetery-workshop-3d-model.py --holiday-only --validate-only`, `NewYearSpecial_MenuToToast`, `RussianVocalizerLabPlayModeTests`, `check-docs.py`.
+
+## 2026-12-26
+
+Port cabs west of masts clear the canopy. Keyed weight shifts, rung contacts and deck steps in both directions. Camera tracks visible tackle, closing on the hold and cart. Plumb and target share a plane. A/D lift clear before slewing. Green enables E/LMB alignment and descent. Credit only at contact. `build-city-port-3d-model.py`. `CityPortManualCraneShift` completed the transfer and descent but failed on a pre-climb `CityCanneryController.PrepareDriverBenchStance` exception.
+
 ## 2026-12-25
 
-Bus/car speed, brakes, yaw, off-grid lights. Pocket rustle. Two-way doors. Slower clock. `Route02_BusyDoorAtTransfer`, `Residents_UseOppositeDoorsDuringTheSameStop`, `GameTimeStateTests`, `CityRoadTraffic`, `CityPower_VehicleLightsStayOnDuringOutage`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
+Shower ignores air particles. `Shower_AfterToiletAndBrushing_EntersWithVisibleBody`.
 
-MM soot, reversible sleep wear, paler warehouse. Tincture preserves layouts. Authored jacket bones unblock combat. `SleepWorldWearTests`, `NightmareWearTests`, `opening_nightmare_wear.py --check`, `build-home-corruption-textures.py`, `validate_platform_edges`, Play `AssertWarehouseJacketBindings`, Unity pairs.
+Debug 05:00. `StartMenuModelTests`. Cabs, catch, pay. `build-city-port-3d-model.py`, `CityPortManualCraneShift`.
 
-Mesh polish on grips/switches. MM wear on rails, table edges, taps and sedan pads. `HandContactTests`, `world_contact_finishes.py --check`, `HandContactFinishTests` and Unity preview pairs.
+Traffic, brakes, yaw, reverse lamps, doors, pockets, clock. `Route02_BusyDoorAtTransfer`, `Residents_UseOppositeDoorsDuringTheSameStop`, `GameTimeStateTests`, `CityRoadTraffic`, `CityPower_VehicleLightsStayOnDuringOutage`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
 
-CC0 bench, boot flex, stair prints, veins and guard stock. Fair metal islands and plank UVs. Children keep authored normals. Girls blink and sing on continuous heads. Unity `ValidateHeadNormals`, `ValidateGirlsOrThrow`. `PropWearTests`, FBX round trip, `CityFairChildAssetSetup.ValidateOrThrow`, `EastGuardAssetSetup.ValidateOrThrow`, Unity preview pairs.
+MM soot, reversible wear, paler warehouse. Tincture keeps layouts. Jacket bones unblock combat. `SleepWorldWearTests`, `NightmareWearTests`, `opening_nightmare_wear.py --check`, `build-home-corruption-textures.py`, `validate_platform_edges`, Play `AssertWarehouseJacketBindings`, Unity pairs.
 
-Mourner arms follow the bouquet and yielding veil on the rite clock. Empty return, no glance. Unity pose review and `CemeteryMournerTests`.
+Grips/switches. MM rails, tables, taps and sedan pads. `HandContactTests`, `world_contact_finishes.py --check`, `HandContactFinishTests` and Unity preview pairs.
+
+CC0 bench, boot flex, prints, veins, guard kit. Fair metal/plank UVs. Child normals, girls’ blinks and singing. Unity `ValidateHeadNormals`, `ValidateGirlsOrThrow`. `PropWearTests`, FBX round trip, `CityFairChildAssetSetup.ValidateOrThrow`, `EastGuardAssetSetup.ValidateOrThrow`, Unity preview pairs.
+
+Mourner veil, bouquet and empty return. Unity poses, `CemeteryMournerTests`.
 
 Women retain IDs, varied lids and matched skin. Blender seat/hair checks, `OrdinaryWomen_KeepVisibleAssignmentsAndRideTheBus`.
 Seamer and courtyard sculpts share temple normals and skin tint. Yard puff IK. Unity profiles.
 
 CC0 cloth, carpet pile and canvas follow UVs. Hero weave keeps abrasion, cuffs and patch. `TextileWearTests`, `build-player-clothing-surfaces.py --check`, `CityFairChildAssetSetup.ValidateOrThrow`, HomeInterior and costume camera pairs.
 
-CC0 rolled steel/brass, matte zinc, rubber and vinyl. Can sleeve and metal masks kept. `HardwareWearTests`, `build-city-bus-textures.py --verify`, `build-cannery-finishes.py --check`, vehicle previews and BarInterior/PawnshopInterior camera pairs.
+CC0 steel/brass, zinc, rubber, vinyl. Sleeve and masks kept. `HardwareWearTests`, `build-city-bus-textures.py --verify`, `build-cannery-finishes.py --check`, vehicle previews and BarInterior/PawnshopInterior camera pairs.
 
 CC0 interiors preserve ink, glaze, leather seams, rings, traffic and cap wear. `InteriorWearTests`, `bar_interior_unique_surfaces.py --repaint`, `build-pawnshop-finishes.py --validate-only`, BarInterior, HomeInterior, SupermarketInterior and PawnshopInterior camera pairs.
 

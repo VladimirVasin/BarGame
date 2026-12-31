@@ -5,8 +5,28 @@ namespace BarPromenade
     /// <summary>Reserves the local port channel, then binds the foreman to shared dialogue.</summary>
     [DefaultExecutionOrder(320)]
     [DisallowMultipleComponent]
-    public sealed class CityPortForemanInteraction : MonoBehaviour, IInteractable
+    public sealed class CityPortForemanInteraction : MonoBehaviour, IInteractable, IContextualInteractionOverride
     {
+        // The normal conversation remains available on Q while E collects
+        // earlier wages. Opening another shift must never force a cash-out.
+        private sealed class WageAction : IInteractable
+        {
+            private readonly CityPortForemanInteraction owner;
+            internal WageAction(CityPortForemanInteraction owner) => this.owner = owner;
+            public string PromptKey => "interaction.port_wage_collect";
+            public Vector3 InteractionPosition => owner.InteractionPosition;
+            public bool CanInteract(PlayerInteractor hero) => owner && owner.CanInteract(hero) && CityFishSupplySession.Due > 0;
+            public void Interact(PlayerInteractor hero)
+            {
+                if (!CanInteract(hero)) return;
+                int wage = CityFishSupplySession.Collect();
+                if (wage > 0) hero.ShowFormattedFeedback("interaction.port_wage_received", 3f, wage);
+            }
+        }
+        private WageAction wages;
+        public IInteractable PrimaryOverride => CityFishSupplySession.Due > 0 && CityPortCraneStation.ShiftOpen
+            ? wages : null;
+
         // 1.5 m lands on the bevel between the two quay slabs. Stand on the flat top.
         public const float ConversationDistance = 1.65f;
         private static readonly DialogueGraph graph = new DialogueGraph("offer",
@@ -31,12 +51,14 @@ namespace BarPromenade
         public static DialogueGraph Graph => graph;
         public Transform Listener => session != null && session.IsActive ? session.HeroHead :
             listener != null ? listener.GetComponentInChildren<Player3DAssetRegistry>()?.Anchors.Head : null;
-        public string PromptKey => "interaction.talk_port_foreman";
+        public string PromptKey => PrimaryOverride != null ? "interaction.port_wage_or_work" :
+            CityFishSupplySession.Due > 0 ? "interaction.port_wage_collect" : "interaction.talk_port_foreman";
         public Vector3 InteractionPosition => transform.position + Vector3.up * .85f;
 
         public void Initialize(CityPortForeman actor, CityPortConversationController channel)
         {
             foreman = actor; conversation = channel;
+            wages = new WageAction(this);
             session = GetComponent<DialogueSessionController>();
             if (session == null) session = gameObject.AddComponent<DialogueSessionController>();
         }
@@ -51,6 +73,16 @@ namespace BarPromenade
         public void Interact(PlayerInteractor interactor)
         {
             if (!CanInteract(interactor)) return;
+            if (CityFishSupplySession.Due > 0 && !CityPortCraneStation.ShiftOpen)
+            {
+                wages.Interact(interactor);
+                return;
+            }
+            if (CityPortCycle.IsPlayerShiftOpen(GameSessionState.GameTimeOfDayMinutes) && !CityPortCraneStation.ShiftOpen)
+            {
+                interactor.ShowFeedback("interaction.port_done", 3f);
+                return;
+            }
             listener = interactor;
             if (!conversation.RequestForemanInteraction(interactor, BeginDialogue, CancelReservation)) listener = null;
         }

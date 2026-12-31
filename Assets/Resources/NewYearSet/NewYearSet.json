@@ -1,0 +1,1632 @@
+{
+  "HatHero": {
+    "name": "HatHero",
+    "bounds_min": [
+      -0.227,
+      0.0,
+      -0.10665
+    ],
+    "bounds_max": [
+      0.12632,
+      0.26284,
+      0.15023
+    ],
+    "anchors": [
+      {
+        "name": "Crimson",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Fleece",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pom",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 872,
+    "geometry_signature": "a67196dd2853733434a2cd643fd0c80c470a69333e8ea0a5bb2de00408a676a1"
+  },
+  "FlyPull": {
+    "name": "FlyPull",
+    "bounds_min": [
+      -0.006,
+      -0.02,
+      -0.0045
+    ],
+    "bounds_max": [
+      0.006,
+      0.006,
+      0.0065
+    ],
+    "anchors": [
+      {
+        "name": "Silver",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 112,
+    "geometry_signature": "eb718f39f17118891864fb7141cca75bd3e8c0b36ef4d85900544a181aa97628"
+  },
+  "HatKeeper": {
+    "name": "HatKeeper",
+    "bounds_min": [
+      -0.15973,
+      0.0,
+      -0.12875
+    ],
+    "bounds_max": [
+      0.227,
+      0.35946,
+      0.19773
+    ],
+    "anchors": [
+      {
+        "name": "Berry",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Fleece",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pom",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Rose",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 1094,
+    "geometry_signature": "7169e8018510d9e1153aa23fb70c6e50a12fd63c5ceacd925c617bb4977ccf9b"
+  },
+  "HatArtist": {
+    "name": "HatArtist",
+    "bounds_min": [
+      -0.14407,
+      0.0,
+      -0.11883
+    ],
+    "bounds_max": [
+      0.227,
+      0.28072,
+      0.16473
+    ],
+    "anchors": [
+      {
+        "name": "Berry",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Fleece",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pom",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Silver",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Wine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 1094,
+    "geometry_signature": "a33cf8de2df021dac0072fe5a1015cb1b9c4bed79241761d45ed673b5484aa43"
+  },
+  "HatForeman": {
+    "name": "HatForeman",
+    "bounds_min": [
+      -0.227,
+      0.0,
+      -0.13038
+    ],
+    "bounds_max": [
+      0.12009,
+      0.21565,
+      0.12927
+    ],
+    "anchors": [
+      {
+        "name": "Crimson",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Fleece",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pom",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 872,
+    "geometry_signature": "69bba32f1461894c668adb3765d8951c9c3de22b79da68d64867d57cf1bed87c"
+  },
+  "TinselArtist": {
+    "name": "TinselArtist",
+    "bounds_min": [
+      -0.19533,
+      -0.39648,
+      -0.14524
+    ],
+    "bounds_max": [
+      0.19661,
+      0.05375,
+      0.18782
+    ],
+    "anchors": [
+      {
+        "name": "LampHoney",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Silver",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 4200,
+    "geometry_signature": "ba2cb5bce55dcf9104978c9e3c3cd57407a71d7fb2999256f80d363ff93b7174"
+  },
+  "TinselForeman": {
+    "name": "TinselForeman",
+    "bounds_min": [
+      -0.26415,
+      -0.39648,
+      -0.22377
+    ],
+    "bounds_max": [
+      0.26561,
+      0.05375,
+      0.2668
+    ],
+    "anchors": [
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampHoney",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 4200,
+    "geometry_signature": "df1192bbc9c9f7f273869d80760756d3d85ac87ec00075dbb3987f1e5e179e80"
+  },
+  "Glass": {
+    "name": "Glass",
+    "bounds_min": [
+      -0.047,
+      -0.062,
+      -0.047
+    ],
+    "bounds_max": [
+      0.047,
+      0.14121,
+      0.047
+    ],
+    "anchors": [
+      {
+        "name": "Champagne",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "ChampagneFoot",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "ChampagneWaist",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Crystal",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampHoney",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 1844,
+    "geometry_signature": "cdaca0f5c5a2efb9a541d90923134ec5c50556b379e715b7b1d88ffc19b4dfd4"
+  },
+  "Tree": {
+    "name": "Tree",
+    "bounds_min": [
+      -1.52308,
+      -0.0045,
+      -1.52892
+    ],
+    "bounds_max": [
+      1.5309,
+      4.8095,
+      1.54716
+    ],
+    "anchors": [
+      {
+        "name": "Berry",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Blue",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Crimson",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Fir",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Fleece",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampBlue",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampHoney",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampPink",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampTeal",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Stain",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 20610,
+    "geometry_signature": "97c44ae27541e48d790ec0a3e78b2b591c2298aec727c199790fbde2c1b85a24"
+  },
+  "TransitionStar": {
+    "name": "TransitionStar",
+    "bounds_min": [
+      -0.09511,
+      -0.0809,
+      -0.017
+    ],
+    "bounds_max": [
+      0.09511,
+      0.1,
+      0.017
+    ],
+    "anchors": [
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampHoney",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Paint",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 60,
+    "geometry_signature": "fa482f162ffbcc7509a426231d94f10208a6fd42c9aecda37f9f7832b275b3cb"
+  },
+  "Pines": {
+    "name": "Pines",
+    "bounds_min": [
+      -2.82813,
+      0.0,
+      -1.61233
+    ],
+    "bounds_max": [
+      2.85126,
+      6.0,
+      3.6896
+    ],
+    "anchors": [
+      {
+        "name": "Fir",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Snow",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Stain",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 5040,
+    "geometry_signature": "cf3b20bd86c1e623e35fc85506d28b7a660a1bdb8c7e5e5c1d5eec769a14a5f8"
+  },
+  "Garland": {
+    "name": "Garland",
+    "bounds_min": [
+      -2.56241,
+      -0.65327,
+      -0.10009
+    ],
+    "bounds_max": [
+      2.605,
+      0.096,
+      0.07702
+    ],
+    "anchors": [
+      {
+        "name": "Berry",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Fir",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampBlue",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampHoney",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampPink",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampTeal",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 4300,
+    "geometry_signature": "4efe9f4808c53227c9c757b8b2c5e77a53278797c69e1bae1f19fea0fd3d4621"
+  },
+  "Table": {
+    "name": "Table",
+    "bounds_min": [
+      -1.6535,
+      0.0,
+      -0.5565
+    ],
+    "bounds_max": [
+      1.6535,
+      1.23459,
+      0.5565
+    ],
+    "anchors": [
+      {
+        "name": "Bottle",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Crimson",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Fir",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Icing",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampHoney",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Mandarin",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Olivier",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Porcelain",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Silver",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Stain",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Tablecloth",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Wine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 6896,
+    "geometry_signature": "02c157d72afc23cd464e5b33c00dfdd105cb43f56ffe7407bf406f4f87683f2e"
+  },
+  "Bottle": {
+    "name": "Bottle",
+    "bounds_min": [
+      -0.049,
+      -0.115,
+      -0.05576
+    ],
+    "bounds_max": [
+      0.049,
+      0.217,
+      0.05576
+    ],
+    "anchors": [
+      {
+        "name": "Bottle",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Porcelain",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Wine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 1760,
+    "geometry_signature": "dca0946e117f2b418b12a2f3b66a9aa154c1a0862ee3e45548a7c38b9b2ab10b"
+  },
+  "WineSpill": {
+    "name": "WineSpill",
+    "bounds_min": [
+      -0.21745,
+      0.0,
+      -0.15353
+    ],
+    "bounds_max": [
+      0.26891,
+      0.0027,
+      0.16896
+    ],
+    "anchors": [
+      {
+        "name": "WineSpill",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 892,
+    "geometry_signature": "d7c98332835a32aded614cb5887c63645f34239cb27ae75c40bcbf709bb500a6"
+  },
+  "Cork": {
+    "name": "Cork",
+    "bounds_min": [
+      -0.0174,
+      -0.022,
+      -0.0174
+    ],
+    "bounds_max": [
+      0.0174,
+      0.024,
+      0.0174
+    ],
+    "anchors": [
+      {
+        "name": "Cork",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Wine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 232,
+    "geometry_signature": "1392f074a335ed5d8e48a9a2ff6882a2cf5508aff07562fb7a55303ae9013081"
+  },
+  "Stream": {
+    "name": "Stream",
+    "bounds_min": [
+      -0.006,
+      0.0,
+      -0.006
+    ],
+    "bounds_max": [
+      0.006,
+      1.0,
+      0.006
+    ],
+    "anchors": [
+      {
+        "name": "Champagne",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 60,
+    "geometry_signature": "97d43b19bd8f88a55bd7d7976c3c05fecce37b0fdcc808a6a26ae811648b0a87"
+  },
+  "Mandarin": {
+    "name": "Mandarin",
+    "bounds_min": [
+      -0.046,
+      -0.039,
+      -0.04439
+    ],
+    "bounds_max": [
+      0.048,
+      0.056,
+      0.04439
+    ],
+    "anchors": [
+      {
+        "name": "Fir",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Mandarin",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Stain",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 436,
+    "geometry_signature": "698a1b2974844690b018d8d614b6b1fdbf23f7e2290cc5113bee216ecc835715"
+  },
+  "Ornament": {
+    "name": "Ornament",
+    "bounds_min": [
+      -0.087,
+      -0.08337,
+      -0.087
+    ],
+    "bounds_max": [
+      0.087,
+      0.1387,
+      0.087
+    ],
+    "anchors": [
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Lacquer",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 2344,
+    "geometry_signature": "5be222533c1d677e7e771ec730acf139123bce6c60b845842dcf4b83fd9dcf28"
+  },
+  "Stool": {
+    "name": "Stool",
+    "bounds_min": [
+      -0.21,
+      -0.00368,
+      -0.21
+    ],
+    "bounds_max": [
+      0.21,
+      0.46,
+      0.21
+    ],
+    "anchors": [
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Stain",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Wine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 792,
+    "geometry_signature": "f3ea2287c90d6cf3f75b91de4f515693bfb37373f0b9558a0a77ca0427d9c735"
+  },
+  "FaustCrate": {
+    "name": "FaustCrate",
+    "bounds_min": [
+      -0.228,
+      0.0,
+      -0.21
+    ],
+    "bounds_max": [
+      0.228,
+      0.46,
+      0.21
+    ],
+    "anchors": [
+      {
+        "name": "Paint",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Silver",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Stain",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 840,
+    "geometry_signature": "1f54d467d715b3dca1347f290d947fb09bb14b97b05347371ccaaa597bdf9ba3"
+  },
+  "FaustParcel": {
+    "name": "FaustParcel",
+    "bounds_min": [
+      -0.2508,
+      0.0,
+      -0.2524
+    ],
+    "bounds_max": [
+      0.24,
+      0.398,
+      0.211
+    ],
+    "anchors": [
+      {
+        "name": "Berry",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Blue",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 554,
+    "geometry_signature": "78bee40f448d12512ae19be7a07070a0890ef89a24ddb6438271cdd12e4ba547"
+  },
+  "Carrot": {
+    "name": "Carrot",
+    "bounds_min": [
+      -0.02207,
+      -0.11528,
+      -0.02277
+    ],
+    "bounds_max": [
+      0.036,
+      0.104,
+      0.02417
+    ],
+    "anchors": [
+      {
+        "name": "Fir",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Mandarin",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 310,
+    "geometry_signature": "14ceb0bd199ae5367d7c2c9f28d5fd2f27daa0cae0b12e71e142606c202c3db1"
+  },
+  "Graver": {
+    "name": "Graver",
+    "bounds_min": [
+      -0.0195,
+      -0.09361,
+      -0.0195
+    ],
+    "bounds_max": [
+      0.0195,
+      0.108,
+      0.0195
+    ],
+    "anchors": [
+      {
+        "name": "Berry",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Rubber",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Silver",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 604,
+    "geometry_signature": "3ffa5027b60dfa617a43576cd3ad2d54bc7734b6f35dcc391e623f700f43c4f3"
+  },
+  "Bench": {
+    "name": "Bench",
+    "bounds_min": [
+      -0.19,
+      0.0,
+      -0.14
+    ],
+    "bounds_max": [
+      0.19,
+      0.934,
+      0.14
+    ],
+    "anchors": [
+      {
+        "name": "Paint",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Rubber",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Silver",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Stain",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 504,
+    "geometry_signature": "273a35f9f9678fde6ba6ecb46504c10481501090c31b211d221dacae3991e012"
+  },
+  "ChaletA": {
+    "name": "ChaletA",
+    "bounds_min": [
+      -4.56,
+      -0.0065,
+      -1.22123
+    ],
+    "bounds_max": [
+      4.56,
+      7.087,
+      6.715
+    ],
+    "anchors": [
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampHoney",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampPane",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampPink",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Paint",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Snow",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Stain",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Stucco",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 5586,
+    "geometry_signature": "df6becb6404d5014a226bef63af591c76c203f49ab6cf66e164b328253f2d227"
+  },
+  "ChaletB": {
+    "name": "ChaletB",
+    "bounds_min": [
+      -4.56,
+      -0.0065,
+      -1.22123
+    ],
+    "bounds_max": [
+      4.56,
+      7.507,
+      6.715
+    ],
+    "anchors": [
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampHoney",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampPane",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampPink",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Paint",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Pine",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Snow",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Stain",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Stucco",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 5586,
+    "geometry_signature": "e6da05ad7baeb753c895a92a784b85290146a878c5cb36405974844d7f991976"
+  },
+  "GableClock": {
+    "name": "GableClock",
+    "bounds_min": [
+      -0.953,
+      -0.953,
+      -0.317
+    ],
+    "bounds_max": [
+      0.953,
+      0.953,
+      0.0
+    ],
+    "anchors": [
+      {
+        "name": "Berry",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "ClockInk",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Gold",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "HourHand",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampDial",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "MinuteHand",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "SecondHand",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Stain",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 3040,
+    "geometry_signature": "1dbf6c8f883b27d3b9cd36b6cf75187dff086eb02ee7cf18cb53b542e19e6c96"
+  },
+  "Snow": {
+    "name": "Snow",
+    "bounds_min": [
+      -43.45798,
+      -1.4,
+      -44.8471
+    ],
+    "bounds_max": [
+      47.1207,
+      10.73234,
+      46.67014
+    ],
+    "anchors": [
+      {
+        "name": "Drift",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Peak",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Snow",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 2444,
+    "geometry_signature": "25aea74cac838afbb02f5ad2a8523824585c39f6bcb3ce03454b086bba04e9c3"
+  },
+  "Receiver": {
+    "name": "Receiver",
+    "bounds_min": [
+      -0.369,
+      -0.42,
+      -0.015
+    ],
+    "bounds_max": [
+      0.439,
+      0.317,
+      0.51
+    ],
+    "anchors": [
+      {
+        "name": "Deck",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Graphite",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampRecord",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "LampTube",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Vent",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "WalnutCase",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "triangles": 3232,
+    "geometry_signature": "1d9df0f0f97d57516810db07130a15118c8bef4ab06d5fc0c6587ebad3cb1dba"
+  }
+}

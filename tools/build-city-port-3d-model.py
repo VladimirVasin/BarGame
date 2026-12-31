@@ -1347,18 +1347,57 @@ def crane_base(mat):
     g.rod((0,.7,0),(0,3.85,0),.38,PAINT,12)
     for x in (-.5,.5):
         g.rod((x,1.1,0),(x,3.72,0),.075,METAL)
-    for y in (1,1.35,1.7,2.05,2.4,2.75,3.1,3.45):g.rod((-.3,y,-.4),(.3,y,-.4),.035,METAL)
-    g.rod((1.9,0,-.15),(1.9,.65,-.15),.06,METAL)
-    chamfer(g,(1.9,.78,-.15),(.7,.25,.35),PAINT)
-    for side,x in (("Left",1.7),("Right",2.1)):
-        pivot=empty("Lever"+side,root,(x,.9,-.15))
+    # Put both cabs west of their columns. The east ladder faces a clear
+    # approach between the trolley lanes, away from the canopy posts.
+    g.rod((0,3.8,0),(0,5.65,0),.38,PAINT,12)
+    for y in (4.4,5.35):
+        g.rod((0,y-.055,0),(0,y+.055,0),.425,METAL,12)
+    for z in (-1.24,-.12):
+        g.rod((-.22,.85,0),(-2.48,2.59,z),.105,METAL,8)
+        g.rod((-.18,2.58,0),(-2.55,2.58,z),.085,PAINT,8)
+    chamfer(g,(-1.9,2.63,-.7),(1.72,.14,1.96),METAL,.035)
+    chamfer(g,(-1.9,4.88,-.7),(1.84,.16,2.06),PAINT,.04)
+    for x in (-2.66,-1.14):
+        for z in (-1.55,.15):
+            chamfer(g,(x,3.75,z),(.095,2.14,.095),CABIN,.016)
+        chamfer(g,(x,3.08,-.7),(.085,.76,1.72),PAINT,.016)
+        for y in (3.46,4.69):
+            chamfer(g,(x,y,-.7),(.12,.07,1.76),METAL,.012)
+        for z in (-1.38,-.82,-.26):
+            chamfer(g,(x,3.12,z),(.098,.52,.46),CABIN,.014)
+    chamfer(g,(-1.9,3.08,.15),(1.5,.76,.09),PAINT,.018)
+    chamfer(g,(-1.9,3.48,.15),(1.56,.09,.12),METAL,.014)
+    chamfer(g,(-1.9,4.69,.15),(1.56,.1,.12),METAL,.014)
+    for x in (-2.25,-1.55):
+        g.rod((x,.025,-1.72),(x,3.75,-1.72),.037,METAL,8)
+        g.rod((x,3.75,-1.72),(x,3.75,-1.4),.037,PAINT,8)
+        g.rod((x,3.75,-1.4),(x,2.68,-1.4),.037,PAINT,8)
+        chamfer(g,(x,.045,-1.72),(.19,.09,.19),METAL,.015)
+        g.rod((x,2.68,-1.72),(x,2.68,-1.45),.045,DARK,8)
+    for step in range(1,10):
+        y=step*.3
+        g.rod((-2.25,y,-1.72),(-1.55,y,-1.72),.029,METAL,8)
+        g.rod((-2.12,y,-1.72),(-1.68,y,-1.72),.031,EDGE,8)
+    g.rod((-1.9,2.7,-.15),(-1.9,3.35,-.15),.06,METAL)
+    chamfer(g,(-1.9,3.48,-.15),(.7,.25,.35),PAINT)
+    empty("ANCHOR_Ladder",root,(-1.9,0,-2.12))
+    empty("ANCHOR_FirstRung",root,(-1.9,.3,-1.72))
+    empty("ANCHOR_LastRung",root,(-1.9,2.7,-1.72))
+    collision=Geometry()
+    chamfer(collision,(0,.22,0),(2.7,.44,2.7),CONCRETE,.10)
+    collision.rod((0,.44,0),(0,5.5,0),.51,METAL,12)
+    collision.box((-1.9,1.35,-1.72),(.76,2.7,.065),METAL)
+    collision.box((-1.9,2.63,-.7),(1.72,.14,1.96),METAL)
+    obj(collision,"COL_Crane",root,mat).hide_render=True
+    for side,x in (("Left",-2.1),("Right",-1.7)):
+        pivot=empty("Lever"+side,root,(x,3.6,-.15))
         lever=Geometry()
         lever.rod((0,0,0),(0,.12,-.05),.025,DARK)
         # Keep the previous hand-contact point exactly, with a readable grip.
         lever.rod((0,.095,-.040),(0,.14,-.058),.033,DARK,8)
         obj(lever,"ControlLever"+side,pivot,mat)
         empty("ANCHOR_Control"+side,pivot,(0,.12,-.05))
-        ring(g,(x,.90,-.15),.045,.012,METAL,steps=10)
+        ring(g,(x,3.6,-.15),.045,.012,METAL,steps=10)
     for x in (-.78,.78):
         for z in (-.78,.78):g.rod((x,.65,z),(x,.8,z),.07,DARK,6)
     for y in (.89,2.25,3.58):
@@ -1366,15 +1405,15 @@ def crane_base(mat):
         for side in (-1,1):
             g.rod((side*.31,y,0),(side*.5,y,0),.05,RUST,8)
     for x in (-.235,0,.235):
-        g.rod((1.9+x,.78,-.32),(1.9+x,.78,-.343),.048,DARK,10)
-        g.rod((1.9+x,.78,-.343),(1.9+x,.78,-.348),.034,EDGE,10)
+        g.rod((-1.9+x,3.48,-.32),(-1.9+x,3.48,-.343),.048,DARK,10)
+        g.rod((-1.9+x,3.48,-.343),(-1.9+x,3.48,-.348),.034,EDGE,10)
     for x in (-.46,.46):
         g.rod((x,1.04,-.04),(x,3.6,-.04),.036,DARK,7)
         g.rod((x,1.04,-.04),(x*.5,.61,-.2),.036,DARK,7)
     obj(g,"CraneBaseVisible",root,mat)
     # The complete head slews with the jib: bearing, counterweight, winch and
     # cheeks are one physical assembly rather than a stationary rear block.
-    head=empty("CraneHead",root,(0,4,0));h=Geometry()
+    head=empty("CraneHead",root,(0,5.9,0));h=Geometry()
     h.rod((0,-.38,0),(0,-.12,0),.64,METAL,20)
     for i in range(16):
         a=i*math.tau/16
@@ -1394,10 +1433,10 @@ def crane_base(mat):
     obj(h,"CraneHeadVisible",head,mat)
     port_floodlight(head, mat, "CraneMechanismLamp", (-.594,.22,-.13), (-1,0,0),
                     (-1.06,.52,-.38), (.57,-.15,.81), (.32,.23,.18))
-    port_floodlight(root, mat, "CraneControlLamp", (.376,2.75,-.02), (1,0,0),
-                    (.74,2.74,-.21), (.61,-.78,.06), (.26,.18,.15))
+    port_floodlight(root, mat, "CraneControlLamp", (-2.64,4.68,-.66), (1,0,0),
+                    (-2.41,4.64,-.48), (.43,-.9,.12), (.26,.18,.15))
     empty("ANCHOR_HoistFeed",head,(0,.48,-.9))
-    empty("ANCHOR_BoomPivot",root,(0,4,0));empty("ANCHOR_Operator",root,(1.9,0,-.7))
+    empty("ANCHOR_BoomPivot",root,(0,5.9,0));empty("ANCHOR_Operator",root,(-1.9,2.7,-.7))
     return root
 
 
@@ -1593,10 +1632,10 @@ def validate_controls_and_light(roots):
             raise RuntimeError("Port floodlight axis crosses its own housing: " + name)
     crane=next(r for r in roots if r.name.split('.')[0]=="CraneBase")
     parts={p.name.split('.')[0]:p for p in crane.children_recursive}
-    for side,x in (("Left",1.7),("Right",2.1)):
+    for side,x in (("Left",-2.1),("Right",-1.7)):
         lever,grip=parts["Lever"+side],parts["ANCHOR_Control"+side]
         point=Vector(source(crane.matrix_world.inverted()@grip.matrix_world.translation))
-        if grip.parent!=lever or (point-Vector((x,1.02,-.2))).length>.00001:
+        if grip.parent!=lever or (point-Vector((x,3.72,-.2))).length>.00001:
             raise RuntimeError("Crane control lost its moving rest-position hand contact: "+side)
         if not any(p.type=="MESH" for p in lever.children_recursive):
             raise RuntimeError("Crane lever pivot has no authored geometry: "+side)
@@ -1786,7 +1825,7 @@ def preview(roots,path):
     indexed["Trawler"].location=source((0,0,4.3))
     indexed["Trawler"].rotation_euler.z=math.pi/2
     indexed["CraneBase"].location=source((-5,1.5,-2))
-    indexed["CraneBoom"].location=source((-5,5.5,-2))
+    indexed["CraneBoom"].location=source((-5,7.4,-2))
     indexed["CraneBoom"].rotation_euler.x=.30
     indexed["Hook"].location=source((-5,6,5.6))
     indexed["Cargo"].location=source((-5,3.5,5.6))
@@ -1818,7 +1857,7 @@ def main():
     roots=build(mat);validate_holds(roots);validate_mooring_feet(roots);validate_landing(roots);validate_surfaces(roots);validate_controls_and_light(roots);validate_warehouse_interior(roots);entries=[describe(r) for r in roots]
     manifest={"design_id":"city_working_fishing_port_v1","generator":Path(__file__).name,
               "coordinate_system":"Unity +Y up / +Z bow; fixed metres; waterline origin",
-              "parts":entries,"cargo_attachment_height":1.7,"crane_boom_length":8,"crane_pivot_height":4,
+              "parts":entries,"cargo_attachment_height":1.7,"crane_boom_length":8,"crane_pivot_height":5.9,
               "semantic_uv_tiles_metres":SURFACE_TILES,"geometry_signature_includes":["vertices","faces","colors","uv0","transforms"],
               "asphalt_uv_world_origin_xz":list(ASPHALT_WORLD_ORIGIN),"asphalt_texture":"Textures/CityRoadAsphaltAlbedo",
               "access_layout_sha256":hashlib.sha256(ACCESS_LAYOUT_PATH.read_bytes()).hexdigest(),
