@@ -501,9 +501,12 @@
   flick on the planted right arm. Burnout queues the calm exit.
   Home omits eave/fascia/north visual return; real shell/City roof/rain shelter/
   guards stay. Door casings clear structural reveals/header31mm and stand31mm
-  proud of facade skin. Four imported wood/glass panels fold room-side; shared
-  2026-12-31 user: shut. E both ways: DoorUse, guided crossing, reverse grip/close.
-  Two shots. Final7 waits indoors; debug1–6 unlocks.
+  proud of facade skin. Rain drives local runoff on window and folding leaves.
+  The window cookie carries City lightning through curtains. Thunder behind
+  glass is muffled and keeps its delay across the sill.
+  2026-12-31 user: shut. E both ways. DoorUse into DoorPassageRig. Track the
+  pull, step over the sill, take the reverse pull. One shoulder move.
+  Final7 waits indoors. Debug1–6 unlocks.
   All24: existing finite GI/SSAO/fog/volume/Soft/grade; probes/SSR/water/wetness/
   bevels/COLOR/wind/wear/particles/rim/outlines keep scope (Home SSR/SSGI/SCGI
   absent). Bloom/DOF/SMAA/vignette/grain/dither/flares/blur/lens retain settings.
@@ -1046,8 +1049,9 @@
   deformation. `HomeDiningSeatPlan` reuses complete `ChessSeatEnter/PlayLoop/Exit`:
   side entry/rear aisle veto clear backrest/table; shared cleanup owns input/shadow.
   The owning seat filters world interaction until cleanup; seated handlers retain E.
-  Kitchen practical: six local lights, no new shadow map; bathroom/balcony light stays. No plot/clue/speech;
-  story §16/§21 and all nine art §16 checks remain mandatory.
+  Shelf LED aimed at drain. Bedside shade lights the clock without a shadow map.
+  Bathroom and balcony lighting stay. No plot, clue or speech changes.
+  Story §16/§21 and all nine art §16 checks remain mandatory.
 - **Accepted 2026-10-21, Home wall painting — explicit user decision:**
   `HomeWallPainting`: supplied anonymous image/left of locked door, original
   aspect/dark1.40×.82m frame; shared standing/ObjectCloseUp/E/Esc/cleanup.
@@ -5818,13 +5822,13 @@
   rule rather than the timeline: it waits for the apartment theme to finish
   leaving, eases in over `MusicMix.FadeInSeconds`, leaves over
   `MusicMix.FadeOutSeconds` and treats a missing clip as a silent no-op.
-- **Accepted — Diegetic Home practicals and 3D shots:** Three shadowless
-  pools follow pendant/kitchen/tube. Bathroom pool/tube/halo and cold hard-shadow
+- **Accepted — Diegetic Home practicals and 3D shots:** Shadowless pools
+  follow pendant/kitchen/tube/bedside shade. Bathroom pool/tube/halo and cold hard-shadow
   threshold Spot share an unscaled `6.4 s` steady→stutter cycle; the Spot crosses
   the ajar door toward the exit. Warm shadowless entrance Spot shares its
   emissive lamp and lights door/floor. Hard-shadow window-cookie Spot changes
   only colour/intensity, cold night→warm day; `HomeDayNightController` drives
-  practicals too. At most six local lights; panes share glass shader/material.
+  practicals too. At most seven local lights. Panes share glass shader/material.
   Every fixed shot retains the world-oriented modular 3D hero.
 - **Accepted — Explicit Home foreground cutaway:** Runtime Home builders
   register logical renderer groups for furniture and its attached dressing,
@@ -6267,8 +6271,7 @@
   `RetroAudioService` bounds dry UI, World and Gameplay pools and cooldowns.
   Config changes invalidate native banks. Lazy repair checks samples/length
   and bounds retries without replaying interrupted sounds.
-- **Accepted — Diegetic opening alarm:** Home builds one validated nightstand/
-  collider-free clock. Prepared startup reads actual05:00 through the opening dream; legacy only: Reusable four-digit/28-segment
+- **Accepted — Diegetic opening alarm:** The solid nightstand supports a collider-free clock. Prepared startup reads actual05:00 through the opening dream; legacy only: Reusable four-digit/28-segment
   display flickers05:59 across the silent five-second menu boundary; Wake Up
   sets solid06:00/session time and a spatial22050Hz mono mechanical SFX/World
   ring/bounded rattle. Stay on the face through the alarm, then pull back.

@@ -227,7 +227,7 @@ namespace BarPromenade.Tests.PlayMode
 
         [UnityTest]
         [PrebuildSetup(typeof(HomeBalconyAssetsSetup))]
-        [Explicit("Both E passages, door clips, actual threshold and fixed camera handoff.")]
+        [Explicit("Balcony rain and lightning, both E passages, planted feet, grip and camera handoff.")]
         public IEnumerator HomeBalconyPassage()
         {
             var input = new InputTestFixture();
@@ -250,6 +250,28 @@ namespace BarPromenade.Tests.PlayMode
                     return home && home.IsInitialized && !SceneTransitionService.IsTransitioning;
                 }, "balcony composition");
                 Assert.That(AudioListener.volume, Is.Zero);
+                GameSessionState.TrySetDebugWeather(WeatherKind.Clear);
+                yield return null;
+                AssertClearBalconyPanes(home);
+                CaptureClosedBalcony(home, false);
+                GameSessionState.TrySetDebugWeather(WeatherKind.HeavyRain);
+                yield return null;
+                AssertClearBalconyPanes(home);
+                CaptureClosedBalcony(home, false, "storm-rain");
+                for (int i = 0; i < 12; i++) yield return null;
+                CaptureClosedBalcony(home, false, "storm-runoff");
+                Light window = home.Atmosphere.WindowLight;
+                float steady = window.intensity;
+                Color color = window.color;
+                home.DayNight.ApplyWindowWeather(1f, new LightningSample(17, 1f, 75f, .35f));
+                Assert.That(window.intensity, Is.GreaterThan(steady * 2f));
+                Assert.That(window.color.b, Is.GreaterThan(window.color.r));
+                Assert.That(window.cookie, Is.SameAs(HomeBalconyResources.WindowLightCookie));
+                CaptureClosedBalcony(home, false, "storm-flash");
+                yield return null;
+                Assert.That(window.intensity, Is.EqualTo(steady).Within(.001f));
+                Assert.That(window.color, Is.EqualTo(color));
+                GameSessionState.TrySetDebugWeather(null);
                 yield return ExercisePassage(home, input, keyboard);
                 AssertBalconyCapsuleCrossing(home, true);
                 home.ApartmentDays.BalconyBarrier.RefreshAppearance(7);
@@ -257,12 +279,54 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(home.BalconyDoor.Begin(), Is.False);
                 home.ApartmentDays.BalconyBarrier.RefreshAppearance(1);
                 Assert.That(home.BalconyDoor.IsClosed && !home.BalconyDoor.IsSealed, Is.True);
+                AssertClearBalconyPanes(home);
             }
             finally
             {
                 Time.captureDeltaTime = delta;
                 input.TearDown();
                 GameSessionState.BeginNewGame("balcony-cleanup");
+            }
+        }
+
+        private static void AssertClearBalconyPanes(HomeInteriorRoot home)
+        {
+            var block = new MaterialPropertyBlock();
+            int count = 0;
+            foreach (Renderer pane in home.Balcony.GetComponentsInChildren<Renderer>(true))
+            {
+                if (pane.name != "Home Balcony Window Glass" && pane.name != "Home Balcony Folding Glass") continue;
+                Assert.That(pane.sharedMaterial, Is.SameAs(HomeBalconyResources.GlassMaterial));
+                pane.GetPropertyBlock(block);
+                Assert.That(block.GetColor("_BaseColor").a, Is.InRange(.01f, .15f), pane.name);
+                Assert.That(block.GetVector("_PaneWeather").x,
+                    Is.EqualTo(CityEternalRainShaper.FloorIntensity(GameWeatherRules.EvaluateCurrent().RainIntensity)).Within(.001f));
+                count++;
+            }
+            Assert.That(count, Is.EqualTo(1 + HomeBalconyFoldingDoorInteraction.PanelCount));
+        }
+
+        private static void CaptureClosedBalcony(HomeInteriorRoot home, bool outside, string shot = null)
+        {
+            Camera camera = home.CameraFollow.Camera;
+            Pose saved = new Pose(camera.transform.position, camera.transform.rotation);
+            float fov = camera.fieldOfView;
+            try
+            {
+                Vector3 eye = home.Room.TransformPoint(new Vector3(outside ? 6.65f : 2.85f, 1.68f, -1.52f));
+                camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(home.Room.right * (outside ? -1f : 1f)));
+                camera.fieldOfView = 66f;
+                if (shot == "storm-flash")
+                {
+                    camera.transform.SetPositionAndRotation(home.Room.TransformPoint(new Vector3(.6f, 1.66f, .6f)),
+                        home.Room.rotation * Quaternion.Euler(12f, 135f, 0f));
+                }
+                CaptureCurrentCamera(camera, SceneIds.HomeInterior, shot ?? (outside ? "glass-in" : "glass-out"));
+            }
+            finally
+            {
+                camera.transform.SetPositionAndRotation(saved.position, saved.rotation);
+                camera.fieldOfView = fov;
             }
         }
 
@@ -281,6 +345,11 @@ namespace BarPromenade.Tests.PlayMode
                 yield return PressBalconyInteract(input, keyboard);
                 Assert.That(door.OwnsActiveInteraction, Is.True, door.LastBlockReason);
                 bool opened = false, crossed = false, tookHandle = false, closedHandle = false;
+                bool fold = false, unfold = false;
+                float maxError = 0f, maxTurn = 0f, drift = 0f;
+                Quaternion view = Camera.main.transform.rotation;
+                Transform support = null;
+                Vector3 planted = default;
                 for (int frame = 0; frame < 900 && door.OwnsActiveInteraction; frame++)
                 {
                     yield return null;
@@ -296,8 +365,32 @@ namespace BarPromenade.Tests.PlayMode
                     // The runner resumes after the clip sample in Update and
                     // before LateUpdate solves the grip. Sample the same late pass.
                     door.RefreshHandContact();
-                    if (door.ContactWeight < .98f) continue;
+                    if (door.SupportFoot && door.ContactWeight == 0f)
+                        ((Player3DCharacterPresentation)home.Player.Visual).ReapplyLatePresentationPose();
+                    Quaternion next = Camera.main.transform.rotation;
+                    maxTurn = Mathf.Max(maxTurn, Quaternion.Angle(view, next));
+                    view = next;
+                    if (support != door.SupportFoot)
+                    {
+                        support = door.SupportFoot;
+                        if (support) planted = support.position;
+                    }
+                    if (support)
+                        drift = Mathf.Max(drift, Vector3.ProjectOnPlane(support.position - planted, Vector3.up).magnitude);
                     bool closing = door.ClosingAfterPassage;
+                    if (!door.IsClosed && !door.IsOpen)
+                    {
+                        Assert.That(door.ContactWeight, Is.EqualTo(1f));
+                        var pull = returning != closing ? door.OutsideHandle : door.InsideHandle;
+                        maxError = Mathf.Max(maxError, Vector3.Distance(door.RightGrip.position, pull.position));
+                        if (closing ? !unfold && door.OpenFraction <= .5f : !fold && door.OpenFraction >= .5f)
+                        {
+                            CaptureCurrentCamera(Camera.main, SceneIds.HomeInterior, tag + (closing ? "-unfold" : "-fold"));
+                            if (closing) unfold = true;
+                            else fold = true;
+                        }
+                    }
+                    if (door.ContactWeight < .98f) continue;
                     if (closing ? closedHandle : tookHandle) continue;
                     var handle = returning != closing ? door.OutsideHandle : door.InsideHandle;
                     Assert.That(Vector3.Distance(door.RightGrip.position, handle.position), Is.LessThan(.05f), tag);
@@ -315,6 +408,13 @@ namespace BarPromenade.Tests.PlayMode
                     HomeCameraShotKind.MainRoom : HomeCameraShotKind.Balcony));
                 Assert.That(home.CameraFollow.FixedPoseActive, Is.EqualTo(!returning));
                 CaptureCurrentCamera(Camera.main, SceneIds.HomeInterior, tag + "-end");
+                if (!returning) CaptureClosedBalcony(home, true);
+                string report = $"{tag} grip={maxError:F3} turn={maxTurn:F2} support={drift:F3}";
+                TestContext.WriteLine(report);
+                Assert.That(fold && unfold, Is.True, report);
+                Assert.That(maxError, Is.LessThan(.05f), report);
+                Assert.That(maxTurn, Is.LessThan(140f * Time.captureDeltaTime), report);
+                Assert.That(drift, Is.LessThan(.025f), report);
             }
         }
 

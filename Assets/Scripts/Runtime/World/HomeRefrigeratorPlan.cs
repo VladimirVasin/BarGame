@@ -277,7 +277,7 @@ namespace BarPromenade
             var rootPosition = new Vector3(
                 kitchen.Bounds.xMax - bodyCenterFromKitchenRight,
                 0f,
-                kitchen.Bounds.center.y + 0.01f);
+                kitchen.Bounds.yMax - bodySize.z * .5f);
             var footprint = new Rect(
                 rootPosition.x - bodySize.x * 0.5f,
                 rootPosition.z - bodySize.z * 0.5f,

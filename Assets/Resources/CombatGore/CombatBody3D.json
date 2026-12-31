@@ -13,7 +13,7 @@
   },
   "models": {
     "Hero": {
-      "source_sha256": "a18c3c4022052697eb2fd0edf44a1c300efdb6160d0d2794aaff3f4d10378c06",
+      "source_sha256": "a587a7978dbbd40d6c328de9623a903013b00afa8c7fe4b1ec3914e10ef7edd4",
       "coverage": [
         {
           "source": "CLO_Belt",
@@ -53,8 +53,8 @@
         },
         {
           "source": "CLO_Briefs",
-          "source_area_m2": 0.20346984,
-          "body_area_m2": 0.20346986,
+          "source_area_m2": 0.28394917,
+          "body_area_m2": 0.28394917,
           "head_excluded": false
         },
         {
@@ -415,9 +415,9 @@
         },
         {
           "source": "CLO_Briefs",
-          "maximum_nonplanarity_m": 0.18054181,
-          "nonplanar_polygon_count": 50,
-          "maximum_cut_tessellation_deviation_m": 0.0682146
+          "maximum_nonplanarity_m": 0.0779723,
+          "nonplanar_polygon_count": 46,
+          "maximum_cut_tessellation_deviation_m": 0.01369544
         },
         {
           "source": "CLO_JacketBody",
@@ -4250,6 +4250,30 @@
           "semantic_sha256": "c3ed2149f492292916a6433d37b168f0e29f0f76b72ec53b7e2bc84bf23b1a2b"
         },
         {
+          "name": "Region11Patch0__CLO_Briefs",
+          "vertices": 28,
+          "triangles": 29,
+          "bounds_unity_m": {
+            "min": [
+              0.0906238,
+              0.742332,
+              -0.0665043
+            ],
+            "max": [
+              0.1720826,
+              0.842776,
+              0.0077625
+            ],
+            "size": [
+              0.0814588,
+              0.100444,
+              0.0742668
+            ]
+          },
+          "closed_volume_m3": null,
+          "semantic_sha256": "684d1ae87af173cffea4a3347fc951ec81d48331c14704693824805ce4f66c9c"
+        },
+        {
           "name": "Region11Patch0__CLO_TrousersShin.L",
           "vertices": 24,
           "triangles": 19,
@@ -4344,6 +4368,30 @@
           },
           "closed_volume_m3": null,
           "semantic_sha256": "7e1d19fc262112095305df90a0a2bc032ba9933eafc57a450ae4b42ebf72feb4"
+        },
+        {
+          "name": "Region11Patch1__CLO_Briefs",
+          "vertices": 28,
+          "triangles": 30,
+          "bounds_unity_m": {
+            "min": [
+              0.0069392,
+              0.7429437,
+              -0.0749922
+            ],
+            "max": [
+              0.0915687,
+              0.8402171,
+              0.0067319
+            ],
+            "size": [
+              0.0846295,
+              0.0972734,
+              0.0817241
+            ]
+          },
+          "closed_volume_m3": null,
+          "semantic_sha256": "c2290ea7c90d7f9d336eae9dd531f889b6fcc8296c513ddb2e32d9e72e25259e"
         },
         {
           "name": "Region11Patch1__CLO_TrousersShin.L",
@@ -4442,6 +4490,30 @@
           "semantic_sha256": "352a8d6cfcc691b88ff0351b4adfc6285fdc149f29e9fb7d77c3cc72d2201ca1"
         },
         {
+          "name": "Region11Patch2__CLO_Briefs",
+          "vertices": 33,
+          "triangles": 32,
+          "bounds_unity_m": {
+            "min": [
+              0.0906254,
+              0.7386655,
+              0.001715
+            ],
+            "max": [
+              0.1720826,
+              0.841359,
+              0.1007808
+            ],
+            "size": [
+              0.0814572,
+              0.1026935,
+              0.0990658
+            ]
+          },
+          "closed_volume_m3": null,
+          "semantic_sha256": "b388d363c6016a9882dfc1f9c9f515f1c3922313928fa84ad1130012cb272e78"
+        },
+        {
           "name": "Region11Patch2__CLO_TrousersShin.L",
           "vertices": 24,
           "triangles": 19,
@@ -4536,6 +4608,30 @@
           },
           "closed_volume_m3": null,
           "semantic_sha256": "cc374cc1ba6d1875ec2329497731b3f43148eec269b8e90734d09ecb63286f9b"
+        },
+        {
+          "name": "Region11Patch3__CLO_Briefs",
+          "vertices": 33,
+          "triangles": 33,
+          "bounds_unity_m": {
+            "min": [
+              0.0069356,
+              0.7389604,
+              0.0017524
+            ],
+            "max": [
+              0.0916043,
+              0.833437,
+              0.1055533
+            ],
+            "size": [
+              0.0846687,
+              0.0944766,
+              0.1038009
+            ]
+          },
+          "closed_volume_m3": null,
+          "semantic_sha256": "c9c4bf46fb107d38256073ea45916eb09ea84283fadd64dbbcc842d8101dd6c7"
         },
         {
           "name": "Region11Patch3__CLO_TrousersShin.L",
@@ -5330,6 +5426,30 @@
           "semantic_sha256": "6f3f84729cdae37826316d90d8bc5eebf117ad9d2557f3dc7b4ad42824d36216"
         },
         {
+          "name": "Region14Patch0__CLO_Briefs",
+          "vertices": 29,
+          "triangles": 32,
+          "bounds_unity_m": {
+            "min": [
+              -0.0915804,
+              0.7405282,
+              -0.0758612
+            ],
+            "max": [
+              -0.0069224,
+              0.8343179,
+              0.0008304
+            ],
+            "size": [
+              0.084658,
+              0.0937897,
+              0.0766916
+            ]
+          },
+          "closed_volume_m3": null,
+          "semantic_sha256": "da9e69a68a5fd12fcd7ad06bc16284616397bb45a28f21399bea568b272bc39d"
+        },
+        {
           "name": "Region14Patch0__CLO_TrousersShin.R",
           "vertices": 10,
           "triangles": 8,
@@ -5424,6 +5544,30 @@
           },
           "closed_volume_m3": null,
           "semantic_sha256": "fca40ba01f1d0d029b280e68ccf020d135a88534dc853a2cd4ab82b6e20287a2"
+        },
+        {
+          "name": "Region14Patch1__CLO_Briefs",
+          "vertices": 25,
+          "triangles": 29,
+          "bounds_unity_m": {
+            "min": [
+              -0.1720909,
+              0.740233,
+              -0.0715848
+            ],
+            "max": [
+              -0.0906199,
+              0.8405891,
+              0.0008562
+            ],
+            "size": [
+              0.081471,
+              0.1003561,
+              0.072441
+            ]
+          },
+          "closed_volume_m3": null,
+          "semantic_sha256": "e9a62dcb4cdbf82a25b38ed4dc97b3bede8ea15296eacbc2b8c2b5efa3e54152"
         },
         {
           "name": "Region14Patch1__CLO_TrousersShin.R",
@@ -5522,6 +5666,30 @@
           "semantic_sha256": "8f5fa5906fece21c28cff77e66e0912c1ea9dbd636924f0863380076da4e461b"
         },
         {
+          "name": "Region14Patch2__CLO_Briefs",
+          "vertices": 31,
+          "triangles": 33,
+          "bounds_unity_m": {
+            "min": [
+              -0.0915706,
+              0.7424067,
+              -0.0020537
+            ],
+            "max": [
+              -0.0069224,
+              0.839369,
+              0.1044511
+            ],
+            "size": [
+              0.0846482,
+              0.0969623,
+              0.1065048
+            ]
+          },
+          "closed_volume_m3": null,
+          "semantic_sha256": "9730ff75f59a64e0fd75d30e782608073de70a356cdb89a06c4227b09423db5d"
+        },
+        {
           "name": "Region14Patch2__CLO_TrousersShin.R",
           "vertices": 10,
           "triangles": 8,
@@ -5616,6 +5784,30 @@
           },
           "closed_volume_m3": null,
           "semantic_sha256": "e166a987f7629d118121f864abe10ac0f90e73691253162b920284d7d3ff111e"
+        },
+        {
+          "name": "Region14Patch3__CLO_Briefs",
+          "vertices": 27,
+          "triangles": 30,
+          "bounds_unity_m": {
+            "min": [
+              -0.1720954,
+              0.7416841,
+              -0.0026672
+            ],
+            "max": [
+              -0.0906194,
+              0.8419281,
+              0.0950051
+            ],
+            "size": [
+              0.081476,
+              0.100244,
+              0.0976723
+            ]
+          },
+          "closed_volume_m3": null,
+          "semantic_sha256": "ad6711e9ddca48abac4c08949422aa08e1c573bb4f6a5027e3943e5e67fa1343"
         },
         {
           "name": "Region14Patch3__CLO_TrousersShin.R",
@@ -7686,8 +7878,8 @@
         },
         {
           "name": "Region3Patch0__CLO_Briefs",
-          "vertices": 303,
-          "triangles": 101,
+          "vertices": 261,
+          "triangles": 87,
           "bounds_unity_m": {
             "min": [
               0.0,
@@ -7695,21 +7887,21 @@
               0.0040002
             ],
             "max": [
-              0.156,
-              0.936,
-              0.1231936
+              0.1577759,
+              0.9440001,
+              0.1190908
             ],
             "size": [
-              0.156,
-              0.011,
-              0.1191934
+              0.1577759,
+              0.0190001,
+              0.1150906
             ]
           },
           "closed_volume_m3": null,
-          "semantic_sha256": "baed933bea64945702794e03d68cd35c5074d53b12f3a230fde5cb3a041afd32",
+          "semantic_sha256": "ded6364582fae3557e6ef9048698c58cf45b0aa4dea80db27b891dadabe6477e",
           "torso_cells": {
-            "count": 101,
-            "maximum_outer_edge_m": 0.04373803,
+            "count": 87,
+            "maximum_outer_edge_m": 0.04243413,
             "minimum_closed_volume_m3": null
           }
         },
@@ -7889,30 +8081,30 @@
         },
         {
           "name": "Region3Patch1__CLO_Briefs",
-          "vertices": 300,
-          "triangles": 100,
+          "vertices": 255,
+          "triangles": 85,
           "bounds_unity_m": {
             "min": [
-              -0.156,
-              0.9250001,
+              -0.1577759,
+              0.925,
               0.0040002
             ],
             "max": [
               0.0,
-              0.936,
-              0.1231936
+              0.9440001,
+              0.1190908
             ],
             "size": [
-              0.156,
-              0.0109999,
-              0.1191934
+              0.1577759,
+              0.0190001,
+              0.1150906
             ]
           },
           "closed_volume_m3": null,
-          "semantic_sha256": "9de8785abf9b37b18e00d2a0fb559f64d65461005da8df5a6d2eff6fee8de7b1",
+          "semantic_sha256": "60efb25bba2614341656dab0390d9d9ec05da67752f2d5b3757bbb079dc19634",
           "torso_cells": {
-            "count": 100,
-            "maximum_outer_edge_m": 0.04373803,
+            "count": 85,
+            "maximum_outer_edge_m": 0.04243413,
             "minimum_closed_volume_m3": null
           }
         },
@@ -8121,30 +8313,30 @@
         },
         {
           "name": "Region3Patch2__CLO_Briefs",
-          "vertices": 276,
-          "triangles": 92,
+          "vertices": 243,
+          "triangles": 81,
           "bounds_unity_m": {
             "min": [
-              -0.0,
+              0.0,
               0.925,
-              -0.0819999
+              -0.088511
             ],
             "max": [
-              0.1539763,
-              0.9355435,
+              0.1577759,
+              0.9440001,
               0.0040002
             ],
             "size": [
-              0.1539763,
-              0.0105435,
-              0.0860001
+              0.1577759,
+              0.0190001,
+              0.0925112
             ]
           },
           "closed_volume_m3": null,
-          "semantic_sha256": "6cc107f8e87693f990f01843688e6dfc0b70eaabf33b156b9f326d69526c17e0",
+          "semantic_sha256": "ce051dba0dcda24236d0002ffc2d27a5cb15944759e99710df357471a96ca712",
           "torso_cells": {
-            "count": 92,
-            "maximum_outer_edge_m": 0.04427571,
+            "count": 81,
+            "maximum_outer_edge_m": 0.04279044,
             "minimum_closed_volume_m3": null
           }
         },
@@ -8440,30 +8632,30 @@
         },
         {
           "name": "Region3Patch3__CLO_Briefs",
-          "vertices": 252,
-          "triangles": 84,
+          "vertices": 237,
+          "triangles": 79,
           "bounds_unity_m": {
             "min": [
-              -0.1539763,
+              -0.1577759,
               0.925,
-              -0.0819999
+              -0.088511
             ],
             "max": [
               0.0,
-              0.9355435,
+              0.9440001,
               0.0040002
             ],
             "size": [
-              0.1539763,
-              0.0105435,
-              0.0860001
+              0.1577759,
+              0.0190001,
+              0.0925112
             ]
           },
           "closed_volume_m3": null,
-          "semantic_sha256": "83611d6f53f826218de6c3cae2e706dbaed2846f0667e6db4f72dfd14ba320a0",
+          "semantic_sha256": "6e261c823d1291751215c89f9722f6693b8abf57204d5724ea63f12ff4ee6397",
           "torso_cells": {
-            "count": 84,
-            "maximum_outer_edge_m": 0.04440155,
+            "count": 79,
+            "maximum_outer_edge_m": 0.04279044,
             "minimum_closed_volume_m3": null
           }
         },
@@ -8701,30 +8893,30 @@
         },
         {
           "name": "Region4Patch0__CLO_Briefs",
-          "vertices": 555,
-          "triangles": 185,
+          "vertices": 393,
+          "triangles": 131,
           "bounds_unity_m": {
             "min": [
               0.0,
-              0.779,
+              0.803,
               0.0080001
             ],
             "max": [
-              0.159,
+              0.1740433,
               0.9250001,
-              0.1340001
+              0.1320001
             ],
             "size": [
-              0.159,
-              0.1460001,
-              0.126
+              0.1740433,
+              0.1220001,
+              0.124
             ]
           },
           "closed_volume_m3": null,
-          "semantic_sha256": "28cfb76dc0cf9e3a3d0e28760fbc2acc9522dee56552b0113ed165fbdc6e6f5d",
+          "semantic_sha256": "91c84c186e66e2c6e2efa510297f5fa7050e6409241d0f5af526cb3485540bf3",
           "torso_cells": {
-            "count": 185,
-            "maximum_outer_edge_m": 0.04374804,
+            "count": 131,
+            "maximum_outer_edge_m": 0.04386715,
             "minimum_closed_volume_m3": null
           }
         },
@@ -8875,30 +9067,30 @@
         },
         {
           "name": "Region4Patch1__CLO_Briefs",
-          "vertices": 501,
-          "triangles": 167,
+          "vertices": 321,
+          "triangles": 107,
           "bounds_unity_m": {
             "min": [
-              -0.159,
-              0.779,
+              -0.1740433,
+              0.803,
               0.0080001
             ],
             "max": [
               0.0,
               0.9250001,
-              0.1340001
+              0.1320001
             ],
             "size": [
-              0.159,
-              0.1460001,
-              0.126
+              0.1740433,
+              0.1220001,
+              0.124
             ]
           },
           "closed_volume_m3": null,
-          "semantic_sha256": "a776f34bea95da28dd6f5a2b0cbe0133f4091a5a94adc28b1233d6743bf547a5",
+          "semantic_sha256": "a2581762bd7d40d18d9d8295026bf51e31024a406a40fa4f1151145bb2e5faee",
           "torso_cells": {
-            "count": 167,
-            "maximum_outer_edge_m": 0.0448227,
+            "count": 107,
+            "maximum_outer_edge_m": 0.04356672,
             "minimum_closed_volume_m3": null
           }
         },
@@ -9049,30 +9241,30 @@
         },
         {
           "name": "Region4Patch2__CLO_Briefs",
-          "vertices": 468,
-          "triangles": 156,
+          "vertices": 279,
+          "triangles": 93,
           "bounds_unity_m": {
             "min": [
-              0.0,
-              0.772,
-              -0.0818708
+              -0.0,
+              0.803,
+              -0.0989999
             ],
             "max": [
-              0.1582972,
+              0.1740433,
               0.9250001,
               0.0080001
             ],
             "size": [
-              0.1582972,
-              0.1530001,
-              0.0898709
+              0.1740433,
+              0.1220001,
+              0.107
             ]
           },
           "closed_volume_m3": null,
-          "semantic_sha256": "5a03cb0290a5ddf405ca8bc871a6541d804a3b0603c0d5530fa0e0f2042b7b05",
+          "semantic_sha256": "bc928709ce42f384780e87a6ecc2bb661e72d0d0ee66163d29bb7f8e9d51b763",
           "torso_cells": {
-            "count": 156,
-            "maximum_outer_edge_m": 0.04478484,
+            "count": 93,
+            "maximum_outer_edge_m": 0.04307756,
             "minimum_closed_volume_m3": null
           }
         },
@@ -9281,13 +9473,13 @@
         },
         {
           "name": "Region4Patch3__CLO_Briefs",
-          "vertices": 411,
-          "triangles": 137,
+          "vertices": 273,
+          "triangles": 91,
           "bounds_unity_m": {
             "min": [
-              -0.1582972,
-              0.772,
-              -0.0818708
+              -0.1740433,
+              0.803,
+              -0.0989999
             ],
             "max": [
               0.0,
@@ -9295,16 +9487,16 @@
               0.0080001
             ],
             "size": [
-              0.1582972,
-              0.1530001,
-              0.0898709
+              0.1740433,
+              0.1220001,
+              0.107
             ]
           },
           "closed_volume_m3": null,
-          "semantic_sha256": "fba7c8045255e5f0ea3281fa17860f8ee298bb687924667bc9ef96aa0b8fb82f",
+          "semantic_sha256": "376f09a248e07a6d85ba62196e12932043e78e506bb0a87f6dcb21890934bda2",
           "torso_cells": {
-            "count": 137,
-            "maximum_outer_edge_m": 0.04478484,
+            "count": 91,
+            "maximum_outer_edge_m": 0.044308,
             "minimum_closed_volume_m3": null
           }
         },
@@ -12056,7 +12248,7 @@
           "semantic_sha256": "1f873fb433ad1ee618260fdb75d8b289f0868019654a91aa9eb2c13eb0a48970"
         }
       ],
-      "semantic_sha256": "cb14393fbe8bb952fe5d622741e20f0a02bec2b815ad5c948903c7ec54369db7"
+      "semantic_sha256": "1c0fcff85153c6e7359c69a815eba438a425c50f45e13304895029e2168edcf9"
     },
     "Npc": {
       "source_sha256": "5ff369df357e8978410c26c2aa351c125e1181bae554e7f7dc0d27c6d9c93512",
@@ -40056,9 +40248,9 @@
     {
       "kind": "Hero",
       "source": "CLO_Briefs",
-      "maximum_nonplanarity_m": 0.18054181,
-      "nonplanar_polygon_count": 50,
-      "maximum_cut_tessellation_deviation_m": 0.0682146
+      "maximum_nonplanarity_m": 0.0779723,
+      "nonplanar_polygon_count": 46,
+      "maximum_cut_tessellation_deviation_m": 0.01369544
     },
     {
       "kind": "Hero",
@@ -41854,7 +42046,7 @@
     }
   ],
   "files": {
-    "BodyHero.fbx": "e1e0b935a3910e2ac9caa3a838ebbf4b1f169940d29b7df43a01347cc3fc40bd",
+    "BodyHero.fbx": "268b3243cbc3a496b9edd211080b8842a384c618ecc32e1189cbf13e50058b83",
     "BodyNpc.fbx": "5cb37eda16bee07db765479da313b31d6616789da8e49352d67737ba4b0e3644",
     "BoneSurface.png": "a33402f40159965e305a944a0d801d1becdbc457ec170bc8159fd88ba41aadc2"
   }

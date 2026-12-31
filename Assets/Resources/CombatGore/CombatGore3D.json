@@ -10,7 +10,7 @@
   "sources": {
     "Hero": {
       "path": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx",
-      "sha256": "a18c3c4022052697eb2fd0edf44a1c300efdb6160d0d2794aaff3f4d10378c06",
+      "sha256": "a587a7978dbbd40d6c328de9623a903013b00afa8c7fe4b1ec3914e10ef7edd4",
       "renderers": [
         "GEO_Ear.L",
         "GEO_Ear.R",
@@ -9376,7 +9376,7 @@
     }
   },
   "files": {
-    "HeadHero.fbx": "ace08d1c867e03b2a12c4353bb628331920ba7ad2fd1bc89779d5a4bbc7cc9f2",
+    "HeadHero.fbx": "7f74140a57f444f32d049ee80e5be7f857acccf8237987598e3558c1d43d4099",
     "HeadNpc.fbx": "59c06115a5c410409df85fe8ac43530e495f31bdf3785c5a281cfaaeff1a14a1",
     "FleshSurface.png": "11d604f03ee50cc95d82731ef81b95b9bba688b5b62d96418b133020736f1bd0",
     "BrainSurface.png": "2c2168ef409cde0259e4aa27c3f318ff778870b01f5b56ef376ba464849f61d7"

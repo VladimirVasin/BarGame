@@ -27,6 +27,23 @@ namespace BarPromenade.Tests.PlayMode
             Environment.GetEnvironmentVariable("BARPROMENADE_SCARF_CAPTURE") == "optimization"
                 ? "ScarfCollisionOptimization" : "ScarfCollision");
 
+        private static bool RayTriangle(Vector3 start, Vector3 direction, Vector3 a, Vector3 b, Vector3 c,
+            out float distance)
+        {
+            distance = 0f;
+            Vector3 first = b - a, second = c - a, p = Vector3.Cross(direction, second);
+            float determinant = Vector3.Dot(first, p);
+            if (Mathf.Abs(determinant) < 1e-10f) return false;
+            Vector3 offset = start - a;
+            float u = Vector3.Dot(offset, p) / determinant;
+            if (u < -1e-6f || u > 1f + 1e-6f) return false;
+            Vector3 q = Vector3.Cross(offset, first);
+            float v = Vector3.Dot(direction, q) / determinant;
+            if (v < -1e-6f || u + v > 1f + 1e-6f) return false;
+            distance = Vector3.Dot(second, q) / determinant;
+            return distance >= 0f;
+        }
+
         [Serializable]
         private sealed class ScarfContactReport
         {
@@ -318,23 +335,6 @@ namespace BarPromenade.Tests.PlayMode
                     Mathf.Max(startSide, endSide) <= ScarfContactTolerance) return false;
                 return RayTriangle(start, direction / length, a, b, c, out float distance) &&
                     distance > ScarfContactTolerance && distance < length - ScarfContactTolerance;
-            }
-
-            private static bool RayTriangle(Vector3 start, Vector3 direction, Vector3 a, Vector3 b, Vector3 c,
-                out float distance)
-            {
-                distance = 0f;
-                Vector3 first = b - a, second = c - a, p = Vector3.Cross(direction, second);
-                float determinant = Vector3.Dot(first, p);
-                if (Mathf.Abs(determinant) < 1e-10f) return false;
-                Vector3 offset = start - a;
-                float u = Vector3.Dot(offset, p) / determinant;
-                if (u < -1e-6f || u > 1f + 1e-6f) return false;
-                Vector3 q = Vector3.Cross(offset, first);
-                float v = Vector3.Dot(direction, q) / determinant;
-                if (v < -1e-6f || u + v > 1f + 1e-6f) return false;
-                distance = Vector3.Dot(second, q) / determinant;
-                return distance >= 0f;
             }
 
             private static float DistanceSquaredToTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)

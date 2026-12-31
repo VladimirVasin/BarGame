@@ -143,23 +143,56 @@ def closed_strip(vertices, n):
 
 
 def briefs(builder):
-    # Two curved leg openings rise from the gusset. A narrow rolled elastic
-    # edge follows the abdomen independently of the jean waist and belt.
-    points = []
-    for z, width, front, back, cut in ((.779, .150, .088, .105, .066),
-                                        (.850, .159, .090, .124, .020),
-                                        (.905, .155, .091, .119, 0.),
-                                        (.936, .156, .092, .110, 0.)):
-        for i in range(16):
-            angle = math.tau * i / 16
-            x, y = math.cos(angle), math.sin(angle)
-            points.append(builder.v(width*x, .010+y*(back if y > 0 else front),
-                                    z + cut*abs(x)**1.5*(1-.25*y) - .007*max(0., -y)))
-    obj = builder.add_part("CLO_Briefs", closed_strip(points, 16), "Shirt", "clothing",
+    """One continuous waist and seat, splitting into two short fitted legs."""
+    points, weights, faces = [], [], []
+
+    def strip(lower, upper):
+        for i in range(len(lower)):
+            faces.append((lower[i-1], lower[i], upper[i], upper[i-1]))
+
+    # The front and back centre of the seat meet along a short shared
+    # inseam. The side panels start bending before the leg openings.
+    for z, width, front, back, blend in ((.849, .183, .109, .122, .08),
+                                         (.944, .161, .096, .106, 0.)):
+        for i in range(10):
+            a = math.tau * i / 10
+            x, y = math.sin(a), -math.cos(a)
+            points.append(builder.v(width*x, .010 + y*(back if y > 0 else front),
+                                    z + blend*(.14*abs(x) - .042*abs(y))))
+            mix = blend * min(1., 2*abs(x))
+            weights.append({"pelvis": 1.-mix, "thigh."+("L" if x > 0 else "R"): mix})
+    strip(range(10), range(10, 20))
+    faces.append(tuple(range(10, 20)))
+    for y in (.048, -.027):
+        points.append(builder.v(0., y, .803))
+        weights.append({"pelvis": 1.})
+
+    # Copy the same eight spokes as the thigh. In the bind pose the two
+    # femurs have different fore/aft offsets inside the skin.
+    parts = {p.obj.name: p.obj for p in builder.result.parts}
+    for side, sign in (("L", 1), ("R", -1)):
+        upper = [(sign*i) % 10 for i in range(6)] + [20, 21]
+        bone = "thigh." + side
+        thigh = parts["GEO_Thigh." + side]
+        for span, ease, mix in ((-.175, 1.14, .92), (0., 1.14, 1.), (.27, 1.12, 1.)):
+            lower = list(range(len(points), len(points)+8))
+            ring = []
+            for i in range(8):
+                j = (6-i if sign == 1 else 5+i) % 8
+                p = thigh.data.vertices[8+j].co
+                ring.append(thigh.location + p.lerp(thigh.data.vertices[16+j].co, span))
+            centre = sum(ring, Vector()) / len(ring)
+            for p in ring:
+                points.append(centre + (p-centre)*ease)
+                weights.append({bone: mix, "pelvis": 1.-mix})
+            strip(lower[::sign], upper[::sign])
+            upper = lower
+        faces.append(tuple(upper[::-sign]))
+
+    obj = builder.add_part("CLO_Briefs", (points, faces), "Shirt", "clothing",
                            "pelvis", "Body", "clothing")
-    for v, p in zip(obj.data.vertices, points):
-        mix = .40 * joints._smooth((.89-p.z/builder.scale)/.11) * joints._smooth(abs(p.x)/builder.d(.086))
-        joints._assign(obj, v.index, {"pelvis": 1-mix, "thigh."+("L" if p.x > 0 else "R"): mix})
+    for index, binding in enumerate(weights):
+        joints._assign(obj, index, binding)
     obj["bp_wardrobe_slot"] = "briefs"
     joints._surface(builder.result, obj)
     return obj

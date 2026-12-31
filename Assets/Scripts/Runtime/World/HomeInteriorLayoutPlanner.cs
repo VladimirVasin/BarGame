@@ -6,6 +6,13 @@ namespace BarPromenade
     public static class HomeInteriorLayoutPlanner
     {
         public const float RoomHeight = 2.9f;
+        private const float RoomDepth = 8f;
+
+        // The walkable rectangle already includes capsule clearance. Furniture
+        // sits against the inner face of the shell, beyond that inset.
+        private const float KitchenBack = (RoomDepth - PlayerHomeBalconyGeometry.WallThickness) * .5f;
+        private const float CounterDepth = .82f;
+
         public static HomeInteriorLayoutPlan Generate()
         {
             Rect walkableBounds =
@@ -58,7 +65,7 @@ namespace BarPromenade
                 new HomeFurnitureFootprint(
                     "kitchen",
                     HomeFurnitureKind.Kitchen,
-                    new Rect(-6.65f, 2.48f, 3.37f, 0.82f),
+                    new Rect(-6.65f, KitchenBack - CounterDepth, 3.37f, CounterDepth),
                     1.08f,
                     true),
                 new HomeFurnitureFootprint(
@@ -112,7 +119,7 @@ namespace BarPromenade
                     true)
             };
             var plan = new HomeInteriorLayoutPlan(
-                new Vector2(12f, 8f),
+                new Vector2(12f, RoomDepth),
                 RoomHeight,
                 walkableBounds,
                 new Vector3(0f, 0.12f, -2.15f),

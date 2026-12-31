@@ -67,7 +67,9 @@ namespace BarPromenade
                             rug.center, Quaternion.identity, rug.size) });
                 }
                 var (kind, chart) = ApplyFinish(renderer, key, block);
-                if (key is not ("Green" or "Amber" or "Glass" or "Brass"))
+                if (zone == "BedsideLamp")
+                    dressing.BedsideShade = renderer;
+                else if (key is not ("Green" or "Amber" or "Glass" or "Brass"))
                     dressing.RegisterSurface(renderer, kind, split != 2 || day == 1, chart);
                 dressing.RegisterRange(renderer.gameObject, day, last);
             }

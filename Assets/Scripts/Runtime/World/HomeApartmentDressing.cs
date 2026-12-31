@@ -32,6 +32,7 @@ namespace BarPromenade
             internal SurfaceDamageLibrary.Entry Damage { get; }
             internal Material Material { get; }
         }
+        internal Renderer BedsideShade { get; set; }
         public int AppliedDayNumber { get; private set; } = 1;
         public int VisiblePartCount
         {

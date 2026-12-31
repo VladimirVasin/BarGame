@@ -166,6 +166,7 @@ namespace BarPromenade
         private Vector3 sideHitNormal;
         private Vector3 sideHitPoint;
         private bool interactionPoseMoveActive;
+        private int doorStepFrame = -2;
         private int externalInteractionMotionFrame = -1;
         private float interactionPoseStallSeconds;
         private Vector3 lastInteractionPosePosition;
@@ -671,6 +672,7 @@ namespace BarPromenade
             if (deltaTime <= 0f) return;
             ClearExternalPush();
             interactionPoseMoveActive = true;
+            doorStepFrame = Time.frameCount;
             float turn = Mathf.DeltaAngle(transform.eulerAngles.y, facing.eulerAngles.y);
             transform.rotation = facing;
             target.y = transform.position.y;
@@ -744,9 +746,9 @@ namespace BarPromenade
             else if (interactionPoseMoveActive)
             {
                 UpdateVerticalMotion();
-                // The apartment coroutine supplies the step after Update. Keep it
-                // until the character graph has sampled it on the next Update.
-                if (SceneTransitionService.Guides(this)) return;
+                // Door guidance runs after the motor. Preserve its step until
+                // the character graph has sampled it on the next Update.
+                if (doorStepFrame == Time.frameCount - 1 || SceneTransitionService.Guides(this)) return;
                 PlanarVelocity = Vector3.zero;
                 presentation?.SetMotion(StationaryMotion);
                 return;

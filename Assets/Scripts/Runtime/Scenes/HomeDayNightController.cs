@@ -14,8 +14,8 @@ namespace BarPromenade
         // a low amber sun on the window before the blue moon arrives.
         public const float DayMainLampIntensity = 2.90f;
         public const float NightMainLampIntensity = 4.40f;
-        public const float DayKitchenLampIntensity = 1.40f;
-        public const float NightKitchenLampIntensity = 2.90f;
+        public const float DayKitchenLampIntensity = 1.1f;
+        public const float NightKitchenLampIntensity = 1.6f;
         public const float DayEntryLightIntensity = 8.00f;
         public const float NightEntryLightIntensity = 9.40f;
         public const float DuskWindowBlend = 0.65f;
@@ -31,9 +31,9 @@ namespace BarPromenade
         public static readonly Color NightMainLampColor =
             new Color(0.95f, 0.50f, 0.20f);
         public static readonly Color DayKitchenLampColor =
-            new Color(0.96f, 0.84f, 0.65f);
+            new Color(0.98f, 0.91f, 0.78f);
         public static readonly Color NightKitchenLampColor =
-            new Color(0.94f, 0.76f, 0.50f);
+            new Color(0.96f, 0.86f, 0.70f);
         // The ambient floor keeps the whole flat and the player
         // readable between the lamp pools; the mood lives in the
         // color contrast of the practicals, not in raw darkness.
@@ -180,35 +180,7 @@ namespace BarPromenade
         {
             WindowDayFactor = 1f - CurrentSample.NightFactor;
 
-            // Zero at both endpoints, peaking mid-transition: dawn and
-            // dusk pass through a low amber sun before day or the blue
-            // moon takes the window.
-            float duskWeight = 1f - Mathf.Abs(
-                (2f * CurrentSample.NightFactor) - 1f);
-
-            Light windowLight = interiorAtmosphere.WindowLight;
-            Color windowColor = Color.Lerp(
-                HomeInteriorAtmosphere.NightWindowLightColor,
-                DayWindowLightColor,
-                WindowDayFactor);
-            windowLight.color = Color.Lerp(
-                windowColor,
-                DuskWindowLightColor,
-                duskWeight * DuskWindowBlend);
-            float transmission = curtainDay switch
-            {
-                3 => .91f,
-                4 or 5 => .81f,
-                6 => .66f,
-                7 => .58f,
-                _ => 1f
-            };
-            windowLight.color = Color.Lerp(windowLight.color, HomeInteriorAtmosphere.NightWindowLightColor,
-                (1f - transmission) * WindowDayFactor);
-            windowLight.intensity = transmission * CityPowerGrid.Room * Mathf.Lerp(
-                HomeInteriorAtmosphere.NightWindowLightIntensity,
-                DayWindowLightIntensity,
-                WindowDayFactor);
+            ApplyWindowLight();
 
             // By day the bulbs are pale leftovers; after dark they are
             // the room.
@@ -238,6 +210,7 @@ namespace BarPromenade
                     WindowDayFactor);
             }
 
+            interiorAtmosphere.RefreshBedsideLamp(WindowDayFactor);
             Light entryLight = interiorAtmosphere.EntryDoorLight;
             if (entryLight != null)
             {
@@ -250,6 +223,74 @@ namespace BarPromenade
             exteriorNight.SetNightFactor(
                 CurrentSample.NightFactor,
                 force);
+        }
+
+        private static readonly int PaneWeather = Shader.PropertyToID("_PaneWeather");
+        private Renderer[] panes;
+        private MaterialPropertyBlock paneBlock;
+        private float rain = -1f, flash;
+
+        internal void BindWindowPanes(Transform balcony, HomeBalconyFoldingDoorInteraction door)
+        {
+            panes = new Renderer[door.Panels.Length + 1];
+            panes[0] = balcony.Find("Home Balcony Window Glass").GetComponent<Renderer>();
+            for (int i = 0; i < door.Panels.Length; i++)
+                panes[i + 1] = door.Panels[i].Find("Home Balcony Folding Glass").GetComponent<Renderer>();
+            paneBlock = new MaterialPropertyBlock();
+        }
+
+        internal void ApplyWindowWeather(float intensity, LightningSample strike)
+        {
+            float pulse = strike.IsFlashing ? strike.FlashIntensity * Mathf.Lerp(1f, .45f, strike.DistanceFactor) : 0f;
+            if (rain == intensity && flash == pulse) return;
+            if (flash != pulse)
+            {
+                flash = pulse;
+                if (interiorAtmosphere && interiorAtmosphere.WindowLight) ApplyWindowLight();
+            }
+            rain = intensity;
+            if (panes == null) return;
+            for (int i = 0; i < panes.Length; i++)
+            {
+                if (!panes[i]) continue;
+                panes[i].GetPropertyBlock(paneBlock);
+                paneBlock.SetVector(PaneWeather, new Vector4(rain, flash, i * 13.17f, 0f));
+                panes[i].SetPropertyBlock(paneBlock);
+            }
+        }
+
+        private void ApplyWindowLight()
+        {
+            // Zero at both endpoints, peaking mid-transition: dawn and
+            // dusk pass through a low amber sun before day or the blue
+            // moon takes the window.
+            float duskWeight = 1f - Mathf.Abs(
+                (2f * CurrentSample.NightFactor) - 1f);
+
+            Light windowLight = interiorAtmosphere.WindowLight;
+            Color windowColor = Color.Lerp(
+                HomeInteriorAtmosphere.NightWindowLightColor,
+                DayWindowLightColor,
+                WindowDayFactor);
+            windowColor = Color.Lerp(
+                windowColor,
+                DuskWindowLightColor,
+                duskWeight * DuskWindowBlend);
+            float transmission = curtainDay switch
+            {
+                3 => .91f,
+                4 or 5 => .81f,
+                6 => .66f,
+                7 => .58f,
+                _ => 1f
+            };
+            windowColor = Color.Lerp(windowColor, HomeInteriorAtmosphere.NightWindowLightColor,
+                (1f - transmission) * WindowDayFactor);
+            windowLight.color = Color.Lerp(windowColor, CityLightningFlashLight.FlashColor, Mathf.Clamp01(flash * 2f));
+            windowLight.intensity = transmission * (36f * flash + CityPowerGrid.Room * Mathf.Lerp(
+                HomeInteriorAtmosphere.NightWindowLightIntensity,
+                DayWindowLightIntensity,
+                WindowDayFactor));
         }
 
         private void ApplyInteriorMood()
@@ -272,9 +313,14 @@ namespace BarPromenade
             }
         }
 
+        private void OnDisable() => ApplyWindowWeather(0f, LightningSample.None);
+
         private void Update()
         {
             Refresh(false);
+            if (IsInitialized && exteriorAtmosphere)
+                ApplyWindowWeather(exteriorAtmosphere.isActiveAndEnabled ? exteriorAtmosphere.RainField.Intensity : 0f,
+                    exteriorAtmosphere.WindowStrike);
         }
     }
 }

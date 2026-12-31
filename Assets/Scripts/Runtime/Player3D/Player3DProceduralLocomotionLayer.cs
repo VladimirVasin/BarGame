@@ -1518,13 +1518,15 @@ namespace BarPromenade
             SolveRiseAnkle(leg, target, input.StepWeight);
         }
 
-        // The doorway has a known level floor. Its two world ankle targets
-        // replace ground probing only for this frame, including late resamples.
+        // Door guidance supplies world ankle targets and the extra height the
+        // capsule can gain on a sill while the trailing foot is still below.
         private int guidedStepFrame = -1;
         private Pose guidedLeft, guidedRight;
+        private float guidedSillHeight;
 
-        internal void GuideFeet(Pose left, Pose right)
+        internal void GuideFeet(Pose left, Pose right, float sillHeight = 0f)
         {
+            guidedSillHeight = sillHeight;
             guidedLeft = left;
             guidedRight = right;
             guidedStepFrame = Time.frameCount;
@@ -1535,7 +1537,7 @@ namespace BarPromenade
             // Yield at the hips before locking a knee on a long stride.
             float drop = Mathf.Max(RequiredDrop(legs[0], guidedLeft.position),
                 RequiredDrop(legs[1], guidedRight.position));
-            lastPelvisDrop = -Mathf.Clamp(drop, 0f, .085f);
+            lastPelvisDrop = -Mathf.Clamp(drop, 0f, .085f + guidedSillHeight);
             pelvis.position += Vector3.up * lastPelvisDrop;
             for (int i = 0; i < legs.Length; i++)
             {

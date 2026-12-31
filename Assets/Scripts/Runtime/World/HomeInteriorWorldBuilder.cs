@@ -39,6 +39,7 @@ namespace BarPromenade
         internal const float BedPillowCenterHeight =
             BedPillowSurfaceHeight - (BedPillowThickness * 0.5f);
         internal const float KitchenDressingSurfaceHeight = 1.03f;
+        private const float CounterFrontLip = .04f;
         internal const float TableDressingSurfaceHeight = 0.83f;
         internal const float BookcaseDressingSurfaceHeight = 2.25f;
         internal const string BedOccluderId = "home.furniture.bed";
@@ -213,7 +214,8 @@ namespace BarPromenade
             if (kitchenDiffuser != null && kitchenDiffuser.TryGetComponent(out Renderer taskRenderer))
             {
                 taskRenderer.sharedMaterial = CityNightResources.EmissiveMaterial;
-                RuntimePrimitiveFactory.SetColor(taskRenderer, new Color(2.10f, 1.72f, 1.10f));
+                RuntimePrimitiveFactory.SetColor(taskRenderer, new Color(1.62f, 1.50f, 1.29f));
+                dressing.RefreshRegisteredSurface(taskRenderer);
                 taskRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 taskRenderer.receiveShadows = false;
             }
@@ -985,7 +987,7 @@ namespace BarPromenade
                     leftCounter.center.x -
                     leftCounter.width * 0.06f,
                     1.01f,
-                    leftCounter.center.y),
+                    leftCounter.center.y - CounterFrontLip * .5f),
                 new Vector3(
                     Mathf.Min(0.85f, leftCounter.width - 0.16f),
                     0.18f,
@@ -1042,11 +1044,13 @@ namespace BarPromenade
             parts.Add(HomeSurfacePrimitives.CreateBox(
                 $"Home Kitchen Top {sectionName}",
                 room,
-                new Vector3(center.x, 0.98f, center.z),
+                // The lip projects into the aisle only. Keep both ends clear
+                // of the fridge door sweep and the return wall.
+                new Vector3(center.x, 0.98f, center.z - CounterFrontLip * .5f),
                 new Vector3(
-                    section.width + 0.04f,
+                    section.width,
                     0.10f,
-                    section.height + 0.08f),
+                    section.height + CounterFrontLip),
                 Trim,
                 HomeSurfaceKind.WornLaminate,
                 SurfaceProjection.BoxXZ,

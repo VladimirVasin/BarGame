@@ -24,14 +24,9 @@ namespace BarPromenade.Tests.PlayMode
             yield return null;
 
             Assert.That(atmosphere.IsInitialized, Is.True);
-            Assert.That(
-                atmosphere.PracticalLights,
-                Has.Count.EqualTo(
-                    HomeInteriorAtmosphere
-                        .MaximumPracticalLights));
-            Assert.That(
-                atmosphere.PracticalLights.Count,
-                Is.LessThanOrEqualTo(3));
+            // The extra bedside light is attached only with the physical shade.
+            Assert.That(atmosphere.BedsideLight, Is.Null);
+            Assert.That(atmosphere.PracticalLights, Has.Count.EqualTo(3));
 
             Light mainLight = atmosphere.PracticalLights[0];
             Light bathroomLight =
@@ -54,10 +49,11 @@ namespace BarPromenade.Tests.PlayMode
                 Is.SameAs(atmosphere.PracticalLights[2]));
             AssertPracticalLight(
                 atmosphere.KitchenLight,
-                new Vector3(-5.20f, 1.72f, 2.50f),
-                new Color(0.94f, 0.78f, 0.53f),
-                2.40f,
-                4.40f);
+                new Vector3(-6.02938f, 1.5095f, 3.615f),
+                HomeDayNightController.DayKitchenLampColor,
+                HomeDayNightController.DayKitchenLampIntensity,
+                2.1f,
+                LightType.Spot);
             Assert.That(
                 mainLight.color.r,
                 Is.GreaterThan(mainLight.color.b));
@@ -262,14 +258,7 @@ namespace BarPromenade.Tests.PlayMode
 
             Light[] ownedLights =
                 atmosphere.GetComponentsInChildren<Light>();
-            Assert.That(
-                ownedLights,
-                Has.Length.EqualTo(
-                    HomeInteriorAtmosphere
-                        .MaximumRealtimeLights));
-            Assert.That(
-                ownedLights.Length,
-                Is.LessThanOrEqualTo(6));
+            Assert.That(ownedLights, Has.Length.EqualTo(6));
             Assert.That(
                 atmosphere.PracticalLights[0],
                 Is.Not.SameAs(windowLight),
@@ -462,11 +451,12 @@ namespace BarPromenade.Tests.PlayMode
             Vector3 expectedPosition,
             Color expectedColor,
             float expectedIntensity,
-            float expectedRange)
+            float expectedRange,
+            LightType expectedType = LightType.Point)
         {
             Assert.That(light, Is.Not.Null);
             Assert.That(light.enabled, Is.True);
-            Assert.That(light.type, Is.EqualTo(LightType.Point));
+            Assert.That(light.type, Is.EqualTo(expectedType));
             Assert.That(light.shadows, Is.EqualTo(LightShadows.None));
             Assert.That(
                 light.renderMode,

@@ -15,7 +15,6 @@ namespace BarPromenade
         private const float Lens = 54f;
         private float approachSeconds;
         private const float OpenSeconds = 2.12f, CloseSeconds = 1.38f, LeaveSeconds = 1.72f;
-        private enum Stride { Push, Close, Leave }
         private HomeInteriorRoot home;
         private StairwellInteriorRoot landing, stairSource;
         private HomeInteriorRoot flat;
@@ -29,18 +28,14 @@ namespace BarPromenade
         private Transform preparedRoom;
         private Light landingLight;
         private Transform gripPoint, reverseGrip, freeEdge;
-        private Transform spine, chest, upperArm, wrist;
-        private NpcHeroUpperBodyPose.Binding contactPose;
+        private DoorPassageRig rig;
         private float orbit, wrap;
-        private Transform leftBoot, rightBoot;
-        private Pose leftRest, rightRest;
         private Vector3 travel, lateral;
         private Quaternion forward;
         private float startYaw;
-        private Player3DCharacterPresentation hero;
-        internal Transform SupportFoot { get; private set; }
+        internal Transform SupportFoot => rig?.SupportFoot;
         internal bool Closing { get; private set; }
-        internal float GripError { get; private set; }
+        internal float GripError => rig?.GripError ?? 0f;
         internal float ContactWeight => hand;
         internal Transform MovingLeaf { get; private set; }
         internal HomeInteriorLayoutPlan FlatPlan { get; private set; }
@@ -56,7 +51,6 @@ namespace BarPromenade
         private Transform room, door, hinge, lever, barrier;
         private Transform[] moved;
         private IWalkableArea originalArea;
-        private VillageWorkroomHandContacts hands;
         private HomeInteriorAtmosphere warmth;
         private float entryLight, mainLight;
         private bool sealedDoor, returning, ended, previousOrbit;
@@ -203,16 +197,7 @@ namespace BarPromenade
             player.Interactor.SetInputEnabled(false);
             var grip = PlayerDoorActionPlan.CreateStationary(sill, sill + dock, facing * Vector3.forward);
             var action = player.GameObject.GetComponent<PlayerDoorActionController>();
-            var rig = player.GameObject.GetComponentInChildren<Player3DAssetRegistry>();
-            hero = (Player3DCharacterPresentation)player.Visual;
-            leftBoot = rig.Anchors.LeftFoot;
-            rightBoot = rig.Anchors.RightFoot;
-            hands = new VillageWorkroomHandContacts(player.GameObject.transform, rig);
-            contactPose = new NpcHeroUpperBodyPose.Binding(rig.ModelRoot);
-            spine = CityPedestrianHandProps.FindSocket(rig.ModelRoot, "spine");
-            chest = CityPedestrianHandProps.FindSocket(rig.ModelRoot, "chest");
-            upperArm = CityPedestrianHandProps.FindSocket(rig.ModelRoot, "upper_arm.R");
-            wrist = CityPedestrianHandProps.FindSocket(rig.ModelRoot, "hand.R");
+            rig = new DoorPassageRig(player, Path, FootOffset);
             if (!interaction.BeginPositionedLoop(action.Definition, grip.ActionHipPosition, grip.ExitPose))
                 throw new InvalidOperationException("Cannot resume apartment grip.");
             hand = 1f;
@@ -341,8 +326,7 @@ namespace BarPromenade
 
             // Guide the near lever all the way out. Turn into the hinge as
             // the elbow folds, rounding the jamb before the last half-step.
-            leftRest = RestPose(leftBoot);
-            rightRest = RestPose(rightBoot);
+            rig.CaptureStance();
             for (float time = 0f; time < OpenSeconds;)
             {
                 float dt = Step;
@@ -358,7 +342,7 @@ namespace BarPromenade
                     swing = 1f - left * left / .8f;
                 }
                 SetDoor(Mathf.Lerp(.022f, 1f, swing));
-                Guide(Stride.Push, u, 8, dt);
+                Guide(DoorStride.Push, u, 8, dt);
                 lever.localRotation = Quaternion.AngleAxis(25f * (1f - Ease(t / .34f)), spindle);
                 through = t;
                 wrap = Ease((t - .84f) / .16f);
@@ -376,7 +360,7 @@ namespace BarPromenade
                 time += dt;
                 float u = Mathf.Clamp01(time / CloseSeconds);
                 float t = Ease(u);
-                Guide(Stride.Close, u, 5, dt);
+                Guide(DoorStride.Close, u, 5, dt);
                 wrap = 1f + Ease((t - .17f) / .30f);
                 SetDoor(1f - t);
                 yield return null;
@@ -392,10 +376,10 @@ namespace BarPromenade
                 hand = 1f - Ease(time / .32f);
                 float u = Mathf.Clamp01(time / LeaveSeconds);
                 orbit = 1f - Ease(u);
-                Guide(Stride.Leave, u, 7, dt);
+                Guide(DoorStride.Leave, u, 7, dt);
                 yield return null;
             }
-            SupportFoot = null;
+            rig.ClearSupport();
             motor.CancelInteractionPoseMove();
             Quaternion lastAngle = view.transform.rotation;
             Seal();
@@ -418,29 +402,22 @@ namespace BarPromenade
 
         private float Side => inward ? -1f : 1f;
 
-        private Pose RestPose(Transform foot)
-        {
-            Transform root = player.Motor.transform;
-            Quaternion inverse = Quaternion.Inverse(root.rotation);
-            return new Pose(inverse * (foot.position - root.position), inverse * foot.rotation);
-        }
-
         // Sample the same path for the capsule and for a future heel strike.
         // Turning starts while the weight is still on the approaching step.
-        private Pose Path(Stride stride, float u)
+        private Pose Path(DoorStride stride, float u)
         {
             float t = Ease(u);
             float turnDepth = inward ? 1.69f : 1.59f;
             Vector3 position;
             float yaw;
-            if (stride == Stride.Push)
+            if (stride == DoorStride.Push)
             {
                 float x = Mathf.Lerp(Vector3.Dot(dock, lateral), .15f, Ease(t / .28f))
                     - .23f * Ease((t - .53f) / .47f);
                 position = sill + travel * Mathf.Lerp(Vector3.Dot(dock, travel), turnDepth, t) + lateral * x;
                 yaw = startYaw * (1f - Ease(u / .4f)) + Side * 143f * Ease((u - .54f) / .46f);
             }
-            else if (stride == Stride.Close)
+            else if (stride == DoorStride.Close)
             {
                 float depth = Mathf.Lerp(.59f, turnDepth, Mathf.Cos(t * Mathf.PI * .5f));
                 position = sill + travel * depth + lateral * Mathf.Lerp(-.08f, .22f, t);
@@ -458,44 +435,19 @@ namespace BarPromenade
             return new Pose(position, Quaternion.AngleAxis(yaw, Vector3.up) * forward);
         }
 
-        private Pose Footprint(Stride stride, int contact, int count, Pose rest)
+        private Vector3 FootOffset(Pose root, Vector3 rest)
         {
-            // Plant under the middle of the support interval. Gather both
-            // feet at the end so the next turn starts on the same marks.
-            float u = contact <= 0 ? 0f : contact >= count - 1 ? 1f : (contact + .5f) / count;
-            Pose root = Path(stride, u);
             // Widen the stance through the side step so the passing boot
             // clears the other ankle. Both sides of the turn share the mark.
             float across = Vector3.Dot(root.rotation * Vector3.right, travel);
             float width = .09f * across * across * Ease((Vector3.Dot(root.position - sill, travel) - .1f) / .57f);
-            Vector3 offset = rest.position + Vector3.right * (Mathf.Sign(rest.position.x) * width);
-            return new Pose(root.position + root.rotation * offset, root.rotation * rest.rotation);
+            return rest + Vector3.right * (Mathf.Sign(rest.x) * width);
         }
 
-        private void Guide(Stride stride, float u, int count, float dt)
+        private void Guide(DoorStride stride, float u, int count, float dt)
         {
-            Pose root = Path(stride, u);
-            var motor = player.Motor;
-            motor.StepWithDoor(root.position, root.rotation, dt);
-            Vector3 error = root.position - motor.transform.position;
-            error.y = 0f;
-            if (motor.InteractionPoseMoveStalled || error.sqrMagnitude > .05f * .05f)
-                throw new InvalidOperationException("Obstructed apartment sill at " + motor.transform.position);
-
-            float phase = u * count;
-            int step = Mathf.Min(count - 1, (int)phase);
-            bool leftDown = (step % 2 == 0) == (inward ^ (stride == Stride.Leave));
-            Pose support = Footprint(stride, step, count, leftDown ? leftRest : rightRest);
-            Pose rest = leftDown ? rightRest : leftRest;
-            Pose from = Footprint(stride, step - 1, count, rest);
-            Pose to = Footprint(stride, step + 1, count, rest);
-            float swing = Ease((phase - step - .06f) / .88f);
-            float lift = Mathf.Sin(Mathf.PI * swing);
-            Vector3 clearance = Vector3.up * .082f + motor.transform.right * (leftDown ? .060f : -.060f);
-            var foot = new Pose(Vector3.Lerp(from.position, to.position, swing) + clearance * lift,
-                Quaternion.Slerp(from.rotation, to.rotation, swing));
-            SupportFoot = leftDown ? leftBoot : rightBoot;
-            hero.Layer.GuideFeet(leftDown ? support : foot, leftDown ? foot : support);
+            if (!rig.Guide(stride, u, count, dt, inward ^ (stride == DoorStride.Leave)))
+                throw new InvalidOperationException("Obstructed apartment sill at " + player.Motor.transform.position);
         }
 
         private void SetDoor(float open)
@@ -526,14 +478,12 @@ namespace BarPromenade
         // Reuse the contact pass without advancing the stride or camera.
         internal void RefreshHandContact()
         {
-            contactPose?.Restore();
+            rig?.Restore();
             if (hand > 0f && lever) PresentGrip();
         }
 
         private void PresentGrip()
         {
-            VillageWorkroomHandContacts.RefreshPresentation(player, interaction);
-            contactPose.Capture();
             // Approach each face via its corner, never through the slab.
             Vector3 target = gripPoint.position;
             if (wrap > 0f)
@@ -548,24 +498,7 @@ namespace BarPromenade
                     : Vector3.Lerp(corner, handle, u * 2f - 1f);
             }
 
-            // Let the chest lead the wrist. The imported grip is offset from
-            // the wrist, so turn the hand into the push before solving the arm.
-            Transform actor = player.Motor.transform;
-            Vector3 reach = Vector3.ProjectOnPlane(target - actor.position, Vector3.up);
-            float twist = Mathf.DeltaAngle(28f, Vector3.SignedAngle(actor.forward, reach, Vector3.up));
-            twist = Mathf.Clamp(twist, -55f, 55f) * hand;
-            spine.rotation = Quaternion.AngleAxis(twist * .55f, Vector3.up) * spine.rotation;
-            chest.rotation = Quaternion.AngleAxis(twist * .45f, Vector3.up) * chest.rotation;
-            Vector3 delta = target - upperArm.position;
-            float lean = Mathf.Clamp((delta.magnitude - .59f) * 153f, 0f, 32f);
-            Vector3 bend = Vector3.Cross(upperArm.position - spine.position, delta);
-            spine.rotation = Quaternion.AngleAxis(lean * hand, bend) * spine.rotation;
-            Quaternion align = Quaternion.FromToRotation(hands.RightGrip.position - wrist.position,
-                target - upperArm.position);
-            wrist.rotation = Quaternion.Slerp(Quaternion.identity, align, hand) * wrist.rotation;
-            hands.Apply(target, null, hand);
-            GripError = Vector3.Distance(hands.RightGrip.position, target);
-            contactPose.IncludeContactCorrections();
+            rig.ApplyGrip(interaction, target, hand);
         }
 
         private void Hide(Transform part)
@@ -654,7 +587,7 @@ namespace BarPromenade
             ended = true;
             if (Joined)
             {
-                contactPose?.Restore();
+                rig?.Restore();
                 player.Motor.CancelInteractionPoseMove();
                 Seal();
                 interaction.CancelActiveInteraction();

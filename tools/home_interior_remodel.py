@@ -18,7 +18,10 @@ SLEEP = (-6.86, -1.45, -5.71, 1.10)
 SOFA_DEPTH = 1.15
 SOFA_DEPTH_SCALE = SOFA_DEPTH / 1.75
 TABLE = (-2.65, -.45, -1.20, .75)
-KITCHEN = (-6.65, 2.48, -3.28, 3.30)
+KITCHEN = (-6.65, 3.06, -3.28, SHELL[3] - .12)
+COUNTER_Z = (KITCHEN[1] + KITCHEN[3]) * .5
+TOP_Z = COUNTER_Z - .02
+FRIDGE_Z = KITCHEN[3] - .38
 FRIDGE_X = -4.6645
 SEAT_TOP = (-1.925, .48, -1.0)
 CHAIR_POSITION = (-1.925, .51, -1.015)
@@ -329,7 +332,7 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
     # Thin routed trim and skirt carry the room's scale without creating clutter.
     for name, center, size in (
         ("Home West Skirting",(-6.855,.095,0),(.05,.19,7.72)),
-        ("Home North Skirting West",((-6.73+LOCKED_WALL_WEST)*.5,.095,3.855),(LOCKED_WALL_WEST+6.73,.19,.05)),
+        ("Home North Skirting West",(-6.74,.095,3.855),(.18,.19,.05)),
         ("Home South Skirting West",(-4.13,.095,-3.855),(5.38,.19,.05)),
         ("Home South Skirting East",(3.10,.095,-3.855),(3.60,.19,.05)),
         ("Home Locked Room Skirting",((LOCKED_WALL_WEST+.285)*.5,.095,.795),(.285-LOCKED_WALL_WEST,.19,.05)),
@@ -342,87 +345,102 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
 
     # Kitchen hardware follows its cabinets and never overlaps the refrigerator gap.
     for i,x in enumerate((-6.23,-5.68)):
-        add(f"Home Kitchen Cabinet Door {i}",(.51,.72,.055),(x,.48,2.445),"RoomLaminate",group="home.furniture.kitchen.left")
-        add(f"Home Kitchen Cabinet Pull {i}",(.14,.025,.045),(x,.70,2.395),"PaintedMetal",group="home.furniture.kitchen.left",tint=(.36,.35,.30,1))
-        add(f"Home Kitchen Drawer Front {i}",(.51,.13,.055),(x,.875,2.442),"RoomLaminate",group="home.furniture.kitchen.left")
-        add(f"Home Kitchen Drawer Pull {i}",(.15,.022,.035),(x,.875,2.395),"PaintedMetal",group="home.furniture.kitchen.left")
-    add("Home Kitchen Splashback",(3.38,.61,.028),(-4.96,1.365,3.74),"RoomLaminate",tint=(.48,.49,.42,1))
-    for i in range(11):
-        add(f"Home Kitchen Splashback Joint {i}",(.009,.57,.003),(-6.55+i*.31,1.365,3.722),"Plain",tint=(.28,.29,.25,1))
+        add(f"Home Kitchen Cabinet Door {i}",(.51,.72,.055),(x,.48,3.025),"RoomLaminate",group="home.furniture.kitchen.left")
+        add(f"Home Kitchen Cabinet Pull {i}",(.14,.025,.045),(x,.70,2.975),"PaintedMetal",group="home.furniture.kitchen.left",tint=(.36,.35,.30,1))
+        add(f"Home Kitchen Drawer Front {i}",(.51,.13,.055),(x,.875,3.022),"RoomLaminate",group="home.furniture.kitchen.left")
+        add(f"Home Kitchen Drawer Pull {i}",(.15,.022,.035),(x,.875,2.975),"PaintedMetal",group="home.furniture.kitchen.left")
+    # The refrigerator backs onto plaster. End both tiled runs at its recess.
+    for side, x, width in (("Left",-5.94475,1.4105), ("Right",-3.68475,.8095)):
+        add("Home Kitchen Splashback " + side,(width,.5275,.028),(x,1.29375,3.866),
+            "RoomLaminate",tint=(.48,.49,.42,1))
+    for i,x in enumerate((-6.36,-6.08,-5.8,-5.52,-3.82,-3.55)):
+        add(f"Home Kitchen Splashback Joint {i}",(.009,.52,.003),(x,1.29375,3.8505),
+            "Plain",tint=(.28,.29,.25,1))
     # Two ordinary upper cupboards, with frame joinery and separate shallow doors.
     for i,x in enumerate((-6.29,-5.66)):
         for suffix,c,size in (
-            ("Left",(x-.29,2.68,3.51),(.045,.56,.46)),
-            ("Right",(x+.29,2.68,3.51),(.045,.56,.46)),
-            ("Top",(x,2.9375,3.51),(.58,.045,.46)),
-            ("Bottom",(x,2.4225,3.51),(.58,.045,.46)),
-            ("Back",(x,2.68,3.7275),(.58,.515,.025)),
-            ("Door",(x,2.68,3.2675),(.575,.515,.035)),
+            ("Left",(x-.29,2.68,3.65),(.045,.56,.46)),
+            ("Right",(x+.29,2.68,3.65),(.045,.56,.46)),
+            ("Top",(x,2.9375,3.65),(.58,.045,.46)),
+            ("Bottom",(x,2.4225,3.65),(.58,.045,.46)),
+            ("Back",(x,2.68,3.8675),(.58,.515,.025)),
+            ("Door",(x,2.68,3.4075),(.575,.515,.035)),
         ):
             add(f"Home Kitchen Upper {i} {suffix}",size,c,"RoomLaminate")
-        add(f"Home Kitchen Upper {i} Handle",(.025,.15,.04),(x+.19,2.56,3.225),"PaintedMetal")
-        add(f"Home Kitchen Upper {i} Recess",(.45,.38,.010),(x,2.68,3.246),"RoomLaminate",tint=(.365,.39,.32,1))
+        add(f"Home Kitchen Upper {i} Handle",(.025,.15,.04),(x+.19,2.56,3.365),"PaintedMetal")
+        add(f"Home Kitchen Upper {i} Recess",(.45,.38,.010),(x,2.68,3.386),"RoomLaminate",tint=(.365,.39,.32,1))
     # Real sink drain and a finite curved faucet; no water or new interaction.
     drain_size=(.075,.006,.075)
-    add("Home Kitchen Sink Drain",drain_size,(-6.02938,.948,2.89),"PaintedMetal",geometry=cylinder(drain_size),group="home.furniture.kitchen.left")
+    sink_x = -6.02938
+    add("Home Kitchen Sink Drain",drain_size,(sink_x,.948,TOP_Z),"PaintedMetal",geometry=cylinder(drain_size),group="home.furniture.kitchen.left")
     for i in range(4):
-        add(f"Home Kitchen Sink Drain Slot {i}",(.003,.001,.050),(-6.04738+i*.012,.9515,2.89),"Plain",group="home.furniture.kitchen.left",tint=(.05,.055,.05,1))
+        add(f"Home Kitchen Sink Drain Slot {i}",(.003,.001,.050),(-6.04738+i*.012,.9515,TOP_Z),"Plain",group="home.furniture.kitchen.left",tint=(.05,.055,.05,1))
     faucet=pipe(((0,-.155,.14),(0,.07,.14),(0,.135,.10),(0,.15,.035),(0,.145,-.06),(0,.105,-.12)),.014)
     faucet=fit(faucet,(.028,.333,.288))
-    add("Home Kitchen Curved Faucet",(.028,.333,.288),(-6.02938,1.2705,3.05),"PaintedMetal",geometry=faucet,group="home.furniture.kitchen.left",tint=(.50,.52,.48,1))
-    add("Home Kitchen Faucet Base",(.085,.045,.075),(-6.02938,1.1225,3.19),"PaintedMetal",group="home.furniture.kitchen.left")
-    add("Home Kitchen Faucet Lever",(.11,.025,.032),(-5.971,1.20,3.19),"PaintedMetal",group="home.furniture.kitchen.left")
+    add("Home Kitchen Curved Faucet",(.028,.333,.288),(-6.02938,1.2705,3.61),"PaintedMetal",geometry=faucet,group="home.furniture.kitchen.left",tint=(.50,.52,.48,1))
+    add("Home Kitchen Faucet Base",(.085,.045,.075),(-6.02938,1.1225,3.75),"PaintedMetal",group="home.furniture.kitchen.left")
+    add("Home Kitchen Faucet Lever",(.11,.025,.032),(-5.971,1.20,3.75),"PaintedMetal",group="home.furniture.kitchen.left")
     # The stove is an integrated right cabinet; the underlying front is recessed.
-    add("Home Stove Enamel Top",(.72,.035,.69),(-3.685,1.048,2.88),"Enamel",group="home.furniture.kitchen.right",tint=(.57,.565,.49,1))
-    add("Home Stove Oven Frame",(.68,.53,.035),(-3.685,.46,2.445),"PaintedMetal",group="home.furniture.kitchen.right")
-    add("Home Stove Oven Glass",(.53,.33,.018),(-3.685,.445,2.418),"Plain",group="home.furniture.kitchen.right",tint=(.075,.08,.07,1))
-    add("Home Stove Oven Handle",(.53,.035,.055),(-3.685,.705,2.388),"PaintedMetal",group="home.furniture.kitchen.right")
-    for i,(x,z) in enumerate(((-3.87,2.71),(-3.50,2.71),(-3.87,3.06),(-3.50,3.06))):
+    add("Home Stove Enamel Top",(.72,.035,.69),(-3.685,1.048,3.44),"Enamel",group="home.furniture.kitchen.right",tint=(.57,.565,.49,1))
+    add("Home Stove Oven Frame",(.68,.53,.035),(-3.685,.46,3.025),"PaintedMetal",group="home.furniture.kitchen.right")
+    add("Home Stove Oven Glass",(.53,.33,.018),(-3.685,.445,2.998),"Plain",group="home.furniture.kitchen.right",tint=(.075,.08,.07,1))
+    add("Home Stove Oven Handle",(.53,.035,.055),(-3.685,.705,2.968),"PaintedMetal",group="home.furniture.kitchen.right")
+    for i,(x,z) in enumerate(((-3.87,3.27),(-3.50,3.27),(-3.87,3.62),(-3.50,3.62))):
         size=(.22,.025,.22)
         add(f"Home Stove Burner {i}",size,(x,1.077,z),"PaintedMetal",geometry=cylinder(size,((1,-.5),(1,.5),(.72,.5),(.72,-.5))),group="home.furniture.kitchen.right",tint=(.12,.13,.115,1))
         for angle in (0,90):
             add(f"Home Stove Trivet {i} {angle}",(.27,.018,.028),(x,1.10,z),"PaintedMetal",group="home.furniture.kitchen.right",rotation=(0,angle,0),tint=(.12,.13,.115,1))
     for i in range(4):
         size=(.045,.045,.035)
-        add(f"Home Stove Control {i}",size,(-3.91+i*.15,.855,2.409),"Plain",tint=(.10,.11,.095,1),group="home.furniture.kitchen.right")
-    add("Home Stove Hood Canopy",(.78,.14,.65),(-3.685,2.02,3.10),"PaintedMetal",tint=(.39,.41,.36,1))
+        add(f"Home Stove Control {i}",size,(-3.91+i*.15,.855,2.989),"Plain",tint=(.10,.11,.095,1),group="home.furniture.kitchen.right")
+    add("Home Stove Hood Canopy",(.78,.14,.65),(-3.685,2.02,3.42),"PaintedMetal",tint=(.39,.41,.36,1))
     add("Home Stove Hood Flue",(.28,CEILING_UNDERSIDE-2.09,.28),(-3.685,(CEILING_UNDERSIDE+2.09)*.5,3.48),"PaintedMetal",tint=(.39,.41,.36,1))
-    add("Home Stove Hood Filter",(.61,.014,.44),(-3.685,1.943,3.09),"PaintedMetal",tint=(.18,.21,.18,1))
+    add("Home Stove Hood Filter",(.61,.014,.44),(-3.685,1.943,3.41),"PaintedMetal",tint=(.18,.21,.18,1))
     for i in range(9):
-        add(f"Home Stove Hood Vent {i}",(.022,.003,.35),(-3.925+i*.060,1.934,3.09),"Plain",tint=(.075,.085,.07,1))
-    add("Home Kitchen Wall Shelf",(1.35,.065,.32),(-5.93,1.94,3.62),"RoomWood")
+        add(f"Home Stove Hood Vent {i}",(.022,.003,.35),(-3.925+i*.060,1.934,3.41),"Plain",tint=(.075,.085,.07,1))
+    shelf = (1.35, .065, .32)
+    shelf_at = (-5.93, 1.94, 3.72)
+    add("Home Kitchen Wall Shelf", shelf, shelf_at, "RoomWood")
     for x in (-6.40,-5.47):
-        add("Home Kitchen Shelf Bracket "+str(x),(.035,.27,.23),(x,1.80,3.65),"PaintedMetal")
+        add("Home Kitchen Shelf Bracket "+str(x),(.035,.2425,.23),(x,1.78625,3.737),"PaintedMetal")
     for i in range(3):
         size=(.115,.17,.115)
-        add(f"Home Kitchen Unmarked Cup {i}",size,(-6.30+i*.19,2.0575,3.60),"Enamel",geometry=cylinder(size,((1,-.5),(1,.5),(.82,.5),(.82,-.38))),tint=(.47,.49,.42,1))
+        add(f"Home Kitchen Unmarked Cup {i}",size,(-6.30+i*.19,2.0575,3.70),"Enamel",geometry=cylinder(size,((1,-.5),(1,.5),(.82,.5),(.82,-.38))),tint=(.47,.49,.42,1))
     kettle_size=(.24,.25,.24)
-    add("Home Kitchen Kettle Body",kettle_size,(-5.47,2.0975,3.60),"Enamel",geometry=cylinder(kettle_size,((.68,-.5),(.9,-.43),(1,-.17),(.96,.22),(.65,.43),(.52,.5))),tint=(.41,.45,.40,1))
-    add("Home Kitchen Kettle Lid",(.135,.025,.135),(-5.47,2.235,3.60),"PaintedMetal",geometry=cylinder((.135,.025,.135)))
+    add("Home Kitchen Kettle Body",kettle_size,(-5.47,2.0975,3.70),"Enamel",geometry=cylinder(kettle_size,((.68,-.5),(.9,-.43),(1,-.17),(.96,.22),(.65,.43),(.52,.5))),tint=(.41,.45,.40,1))
+    add("Home Kitchen Kettle Lid",(.135,.025,.135),(-5.47,2.235,3.70),"PaintedMetal",geometry=cylinder((.135,.025,.135)))
     handle=pipe(((-.085,-.08,0),(-.10,.07,0),(-.065,.13,0),(.065,.13,0),(.10,.07,0),(.085,-.08,0)),.012)
     handle=fit(handle,(.224,.234,.024))
-    add("Home Kitchen Kettle Handle",(.224,.234,.024),(-5.47,2.24,3.60),"PaintedMetal",geometry=handle,tint=(.14,.16,.135,1))
-    add("Home Kitchen Kettle Spout",(.11,.065,.065),(-5.62,2.105,3.60),"PaintedMetal")
+    add("Home Kitchen Kettle Handle",(.224,.234,.024),(-5.47,2.24,3.70),"PaintedMetal",geometry=handle,tint=(.14,.16,.135,1))
+    add("Home Kitchen Kettle Spout",(.11,.065,.065),(-5.62,2.105,3.70),"PaintedMetal")
     pot_size=(.30,.21,.30)
-    add("Home Kitchen Stored Pot",pot_size,(-6.20,3.065,3.50),"Enamel",geometry=cylinder(pot_size,((.84,-.5),(1,-.4),(1,.5),(.89,.5),(.89,-.32))),tint=(.38,.42,.37,1))
-    add("Home Kitchen Pot Lid",(.305,.028,.305),(-6.20,3.185,3.50),"PaintedMetal",geometry=cylinder((.305,.028,.305)))
+    add("Home Kitchen Stored Pot",pot_size,(-6.20,3.065,3.64),"Enamel",geometry=cylinder(pot_size,((.84,-.5),(1,-.4),(1,.5),(.89,.5),(.89,-.32))),tint=(.38,.42,.37,1))
+    add("Home Kitchen Pot Lid",(.305,.028,.305),(-6.20,3.185,3.64),"PaintedMetal",geometry=cylinder((.305,.028,.305)))
     pan_size=(.27,.055,.27)
     # A hanging pan's bowl faces the room, separate from its metal handle.
     pan_geom=kit.rotated_z(cylinder(pan_size),0)
     unity=bp.to_source(pan_geom)
     pan_geom=bp.to_source(bp.u_rotated(unity,(90,0,0)))
-    add("Home Kitchen Hanging Pan",(.27,.27,.055),(-5.21,1.43,3.68),"PaintedMetal",geometry=fit(pan_geom,(.27,.27,.055)),tint=(.20,.22,.19,1))
-    add("Home Kitchen Pan Handle",(.045,.29,.025),(-5.21,1.67,3.68),"PaintedMetal")
+    add("Home Kitchen Hanging Pan",(.27,.27,.055),(-5.385,1.194,3.8245),"PaintedMetal",geometry=fit(pan_geom,(.27,.27,.055)),tint=(.20,.22,.19,1))
+    add("Home Kitchen Pan Handle",(.045,.20,.025),(-5.385,1.424,3.8395),"PaintedMetal")
     # Narrow draining rack stays wholly left of the sink rim.
     for x in (-6.64,-6.48):
-        add("Home Kitchen Rack Rail "+str(x),(.012,.045,.40),(x,1.054,2.90),"PaintedMetal",group="home.furniture.kitchen.left")
+        add("Home Kitchen Rack Rail "+str(x),(.012,.045,.40),(x,1.054,3.46),"PaintedMetal",group="home.furniture.kitchen.left")
     for i in range(6):
         x=-6.63+i*.03
-        add(f"Home Kitchen Rack Wire {i}",(.008,.09,.35),(x,1.08,2.90),"PaintedMetal",group="home.furniture.kitchen.left")
+        add(f"Home Kitchen Rack Wire {i}",(.008,.09,.35),(x,1.08,3.46),"PaintedMetal",group="home.furniture.kitchen.left")
 
-    # The main pendant remains runtime articulated/emissive under its old bindings.
-    add("Home Kitchen Task Fixture",(.56,.065,.105),(-5.20,1.7525,2.50),"PaintedMetal")
-    add("Home Kitchen Task Diffuser",(.47,.018,.075),(-5.20,1.72,2.50),"Enamel",tint=(.66,.62,.47,1))
+    # Slim LED channel between the shelf brackets. Keep the lens proud of
+    # the lower face so the metal housing cannot swallow the lit surface.
+    underside = shelf_at[1] - UPPER_KITCHEN_DROP - shelf[1] * .5
+    led_z = shelf_at[2] - shelf[2] * .5 + .055
+    housing = (.64, .024, .084)
+    lens = (.604, .014, .060)
+    add("Home Kitchen Task Fixture", housing, (sink_x, underside - housing[1] * .5, led_z),
+        "PaintedMetal", geometry=kit.joint_box((0,0,0), (housing[0],housing[2],housing[1]), .003))
+    add("Home Kitchen Task Diffuser", lens, (sink_x, underside - housing[1] - lens[1] * .5, led_z),
+        "Enamel", geometry=kit.joint_box((0,0,0), (lens[0],lens[2],lens[1]), .002),
+        tint=(.78,.75,.63,1))
 
     # Clock and radio keep their roles; ordinary possessions acquire no new lore.
     add("Home Old Radio",(.56,.30,.36),(-6.425,2.40,1.70),"RoomWood",group="home.furniture.bookcase")
@@ -451,7 +469,7 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
     add("Home Table Ashtray",(.26,.045,.26),(-3.03,.856,.34),"Enamel",geometry=dish((.26,.045,.26),True),group="home.furniture.table")
     for i in range(2):
         add(f"Home Day1 Stacked Plate {i}",(.25,.025,.25),(-2.30,.843+i*.026,.34),"Enamel",geometry=furniture.household_plate((.25,.025,.25)),last=2,group="home.furniture.table")
-    rag("Home Day1 Folded Towel",(-5.435,1.0525,3.08),1,(.29,.045,.28),"home.furniture.kitchen.left",last=2)
+    rag("Home Day1 Folded Towel",(-5.435,1.0525,3.64),1,(.29,.045,.28),"home.furniture.kitchen.left",last=2)
     # Each new group occupies a different patch of the tabletop. Keep the
     # ashtray at the rear left and the breakfast plates at the rear right free.
     bottle_positions=(
@@ -471,7 +489,7 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
             # Two stable stacks on the landing to the right of the rim.
             # Leave the towel's rear dock free through day two.
             pile=plate_count%2
-            center=(-5.435,1.0475+(plate_count//2)*.011,2.64+pile*.44)
+            center=(-5.435,1.0475+(plate_count//2)*.011,3.20+pile*.44)
             add(f"Day{day} Kitchen Plate {i}",size,center,"Enamel",day=day,
                 geometry=furniture.household_plate(size),group="home.furniture.kitchen.left")
             plate_count+=1
@@ -482,7 +500,7 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
             rag(f"Day{day} Sofa Foot Linen",(-4.57,.602 if day<5 or day==7 else .702,.12),day,(.40,.075,.46),"home.bed.surface-clutter",rotation=day*13,last=day)
         if day>=4:
             stain(f"Day{day} Table Spill",(-2.41,.836+(day-4)*.002,.25),day,(.35,.004,.31),"home.furniture.table")
-            stain(f"Day{day} Kitchen Spill",(-5.44,1.033+(day-4)*.001,2.86),day,(.30,.004,.25),"home.furniture.kitchen.left")
+            stain(f"Day{day} Kitchen Spill",(-5.44,1.033+(day-4)*.001,3.42),day,(.30,.004,.25),"home.furniture.kitchen.left")
         if day>=5:
             # These bathroom calendar parts keep their original placement, mesh and tint.
             rag(f"Day{day} Bathroom Towel",(2.94+(day-5)*.025,.05+(day-5)*.065,3.44+(day-5)*.035),day,(.39,.08,.46),tint=(.28,.29,.23,1))
@@ -516,11 +534,11 @@ def preview_poses():
             "Home Alarm Clock Nightstand Top":(-6.285,.745,-1.84),
             "Alarm Clock Body":(-6.285,.853,-1.84),"Alarm Clock Face":(-6.2094,.853,-1.84),
             "Alarm Clock Snooze":(-6.294,.9448,-1.84),
-            "Home Kitchen Counter Left":(-5.94475,.48,2.89),"Home Kitchen Top Left":(-5.94475,.98,2.89),
-            "Home Kitchen Counter Right":(-3.68475,.48,2.89),"Home Kitchen Top Right":(-3.68475,.98,2.89),
-            "Home Refrigerator Cabinet Left":(-5.1395,1.12,2.9),"Home Refrigerator Cabinet Right":(-4.1895,1.12,2.9),
-            "Home Refrigerator Cabinet Top":(-4.6645,2.125,2.9),"Home Refrigerator Cabinet Bottom":(-4.6645,.115,2.9),
-            "Home Refrigerator Cabinet Back":(-4.6645,1.12,3.2025),"Home Refrigerator Door Enamel":(-4.6645,1.12,2.47)}
+            "Home Kitchen Counter Left":(-5.94475,.48,COUNTER_Z),"Home Kitchen Top Left":(-5.94475,.98,TOP_Z),
+            "Home Kitchen Counter Right":(-3.68475,.48,COUNTER_Z),"Home Kitchen Top Right":(-3.68475,.98,TOP_Z),
+            "Home Refrigerator Cabinet Left":(-5.1395,1.12,FRIDGE_Z),"Home Refrigerator Cabinet Right":(-4.1895,1.12,FRIDGE_Z),
+            "Home Refrigerator Cabinet Top":(-4.6645,2.125,FRIDGE_Z),"Home Refrigerator Cabinet Bottom":(-4.6645,.115,FRIDGE_Z),
+            "Home Refrigerator Cabinet Back":(-4.6645,1.12,FRIDGE_Z+.3025),"Home Refrigerator Door Enamel":(-4.6645,1.12,FRIDGE_Z-.43)}
     for name in sleep_binding_names():
         poses[name]=turned_sleep_position(poses[name])
     # Keep the folded strip clear of the unchanged sleeper's shoulder/hand

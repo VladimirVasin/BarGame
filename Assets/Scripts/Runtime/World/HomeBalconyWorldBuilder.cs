@@ -531,6 +531,10 @@ namespace BarPromenade
             renderer.sharedMaterial = HomeBalconyResources.GlassMaterial;
             var properties = new MaterialPropertyBlock();
             renderer.GetPropertyBlock(properties);
+            // The imported part still carries the opaque joinery tint in its block.
+            Color pane = new Color(.34f, .48f, .56f, .075f);
+            properties.SetColor("_BaseColor", pane);
+            properties.SetColor("_Color", pane);
             properties.SetTexture(
                 BaseMapId,
                 PlayerHomeExteriorSurfaceAppearance.GetTexture(
@@ -539,6 +543,7 @@ namespace BarPromenade
                 BaseMapTransformId,
                 new Vector4(1f, 1f, 0f, 0f));
             renderer.SetPropertyBlock(properties);
+            renderer.GetComponentInParent<HomeApartmentDressing>()?.RefreshRegisteredSurface(renderer);
         }
 
         private static void BuildDeck(

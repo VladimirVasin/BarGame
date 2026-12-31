@@ -8,7 +8,7 @@
   "bounds_max": [
     7.086,
     2.856,
-    3.878
+    3.88
   ],
   "anchors": [
     {
@@ -549,6 +549,14 @@
     },
     {
       "name": "D17Bath_Iron",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17BedsideLamp_Ochre",
       "position": [
         0.0,
         0.0,
@@ -2420,43 +2428,43 @@
       ]
     }
   ],
-  "triangles": 76048,
-  "geometry_signature": "9019d269ece9f1704133bb81f57275546270fecd8dfb57c2d07f022e1a86de41",
+  "triangles": 75784,
+  "geometry_signature": "2066f484ce2ea95d8b52024c661d534428650e82cc9f4bb4277f2128796689a2",
   "calendar": [
     {
       "day": 1,
-      "batches": 97,
-      "triangles": 19068
+      "batches": 98,
+      "triangles": 18956
     },
     {
       "day": 2,
-      "batches": 98,
-      "triangles": 19228
+      "batches": 99,
+      "triangles": 19116
     },
     {
       "day": 3,
-      "batches": 100,
-      "triangles": 19764
+      "batches": 101,
+      "triangles": 19652
     },
     {
       "day": 4,
-      "batches": 104,
-      "triangles": 21172
+      "batches": 105,
+      "triangles": 21060
     },
     {
       "day": 5,
-      "batches": 107,
-      "triangles": 21864
+      "batches": 108,
+      "triangles": 21752
     },
     {
       "day": 6,
-      "batches": 102,
-      "triangles": 23356
+      "batches": 103,
+      "triangles": 23244
     },
     {
       "day": 7,
-      "batches": 100,
-      "triangles": 24212
+      "batches": 101,
+      "triangles": 24100
     }
   ],
   "tracks": {

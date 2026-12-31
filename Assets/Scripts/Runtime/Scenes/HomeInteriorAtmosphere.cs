@@ -12,7 +12,7 @@ namespace BarPromenade
     [DisallowMultipleComponent]
     public sealed class HomeInteriorAtmosphere : MonoBehaviour
     {
-        public const int MaximumPracticalLights = 3;
+        public const int MaximumPracticalLights = 4;
         public const int MaximumWindowLights = 1;
         public const int MaximumBathroomSpillLights = 1;
         public const int MaximumEntryDoorLights = 1;
@@ -32,10 +32,6 @@ namespace BarPromenade
             new Vector3(-2.35f, 2.35f, -1.10f);
         internal static readonly Vector3 MainLightPosition =
             MainEmitterPosition;
-        internal static readonly Vector3 KitchenEmitterPosition =
-            new Vector3(-5.20f, 1.72f, 2.50f);
-        internal static readonly Vector3 KitchenLightPosition =
-            KitchenEmitterPosition;
         internal static readonly Vector3 BathroomEmitterPosition =
             new Vector3(3.15f, 2.50f, 3.755f);
         internal static readonly Vector3 BathroomLightPosition =
@@ -83,6 +79,9 @@ namespace BarPromenade
         public Light EntryDoorLight { get; private set; }
         public Light MainLight => practicalLights.Count > 0 ? practicalLights[0] : null;
         public Light KitchenLight { get; private set; }
+        public Light BedsideLight { get; private set; }
+        private Renderer bedsideShade;
+        private float shadePower = -1f;
         public HomeBathroomLightFlicker BathroomFlicker
         {
             get;
@@ -156,12 +155,7 @@ namespace BarPromenade
                 2.20f,
                 4.0f);
             practicalLights.Add(bathroomLight);
-            KitchenLight = CreatePracticalLight(
-                "Home Kitchen Practical Light",
-                KitchenLightPosition,
-                new Color(0.94f, 0.78f, 0.53f),
-                2.40f,
-                4.40f);
+            KitchenLight = CreateSinkLight();
             practicalLights.Add(KitchenLight);
             WindowLight = CreateWindowLight();
             BathroomSpillLight = CreateBathroomSpillLight();
@@ -177,6 +171,58 @@ namespace BarPromenade
             CreateDust();
             PracticalDust.Bind(transform, MainLight, WindowLight);
             IsInitialized = true;
+        }
+
+        internal void AttachBedsideLamp(Renderer shade)
+        {
+            if (!shade || BedsideLight)
+                throw new InvalidOperationException("Expected one bedside lampshade.");
+            bedsideShade = shade;
+            // Retain the linen map and its UV scale on the backlit fabric.
+            shade.shadowCastingMode = ShadowCastingMode.Off;
+            shade.receiveShadows = false;
+            Vector3 centre = transform.InverseTransformPoint(shade.bounds.center);
+            BedsideLight = CreatePracticalLight("Home Bedside Light", centre,
+                new Color(1f, .61f, .30f), 0f, 1.85f);
+            practicalLights.Add(BedsideLight);
+            RefreshBedsideLamp(0f);
+        }
+
+        internal void RefreshBedsideLamp(float daylight)
+        {
+            if (!BedsideLight) return;
+            float power = CityPowerGrid.Room;
+            BedsideLight.intensity = power * Mathf.Lerp(.52f, .30f, daylight);
+            if (Mathf.Approximately(power, shadePower)) return;
+            shadePower = power;
+            bedsideShade.sharedMaterial = power > 0f
+                ? CityNightResources.EmissiveMaterial : RuntimePrimitiveFactory.DefaultMaterial;
+            RuntimePrimitiveFactory.SetColor(bedsideShade, Color.Lerp(
+                new Color(.63f, .432f, .224f), new Color(1.68f, 1.08f, .55f), power));
+        }
+
+        private Light CreateSinkLight()
+        {
+            // The shelf and the sink belong to the authored room. Keep the beam
+            // on their actual marks when the kitchen is rearranged.
+            HomeAuthoredPart lens = null, drain = null;
+            foreach (var part in HomeInteriorModelLibrary.Load().Parts)
+            {
+                if (part.name == "Home Kitchen Task Diffuser") lens = part;
+                if (part.name == "Home Kitchen Sink Drain") drain = part;
+                if (lens != null && drain != null) break;
+            }
+            if (lens == null || drain == null)
+                throw new InvalidOperationException("Kitchen task lighting needs the LED diffuser and sink drain.");
+
+            Vector3 origin = lens.Position + Vector3.down * (lens.Size.y * .5f + .01f);
+            Light light = CreatePracticalLight("Home Kitchen Practical Light", origin,
+                HomeDayNightController.DayKitchenLampColor, HomeDayNightController.DayKitchenLampIntensity, 2.1f);
+            light.type = LightType.Spot;
+            light.transform.localRotation = Quaternion.LookRotation(drain.Position - origin, Vector3.up);
+            light.spotAngle = 96f;
+            light.innerSpotAngle = 58f;
+            return light;
         }
 
         private Light CreatePracticalLight(

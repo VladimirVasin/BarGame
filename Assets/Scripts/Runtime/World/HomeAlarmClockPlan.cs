@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>
-    /// Bed-relative placement for collider-free clock dressing.
+    /// Bed-relative placement of the solid nightstand and collider-free clock.
     /// It deliberately stays outside the validated furniture catalogue.
     /// </summary>
     public readonly struct HomeAlarmClockPlan

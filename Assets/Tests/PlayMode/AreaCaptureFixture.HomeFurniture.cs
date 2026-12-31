@@ -10,6 +10,92 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class AreaCaptureFixture
     {
+        [UnityTest, Explicit("Kitchen wall contact, sink lighting and refrigerator access.")]
+        [PrebuildSetup(typeof(HomeInteriorCaptureAssetsSetup))]
+        public IEnumerator HomeSinkLight()
+        {
+            float previousStep = Time.captureDeltaTime;
+            GameSessionState.BeginNewGame();
+            GameSessionState.PrepareHomeArrival(HomeArrivalKind.Normal);
+            GameSessionState.TryStartGameTimeAt(5 * 60 + 18);
+            try
+            {
+                Time.captureDeltaTime = 1f / 30f;
+                yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior, LoadSceneMode.Single);
+                var home = Object.FindAnyObjectByType<HomeInteriorRoot>();
+                yield return WaitHomeBalcony(() => home && home.IsInitialized, "sink light");
+                Assert.That(AudioListener.volume, Is.Zero);
+                Bounds Part(string name) => home.Room.Find(name).GetComponent<Renderer>().bounds;
+                float wall = Part("Home Back Wall").min.z;
+                foreach (string name in new[]
+                {
+                    "Home Kitchen Counter Left", "Home Kitchen Counter Right",
+                    "Home Kitchen Top Left", "Home Kitchen Top Right",
+                    "Home Kitchen Wall Shelf", "Home Kitchen Upper 0 Back", "Home Kitchen Upper 1 Back",
+                    "Home Kitchen Splashback Left", "Home Kitchen Splashback Right",
+                    "Home Refrigerator/Home Refrigerator Cabinet Back"
+                })
+                    Assert.That(Part(name).max.z, Is.EqualTo(wall).Within(.002f), name);
+                foreach (string name in new[] { "Home Kitchen Counter Left", "Home Kitchen Counter Right", "Home Refrigerator" })
+                    Assert.That(home.Room.Find(name).GetComponent<BoxCollider>().bounds.max.z,
+                        Is.EqualTo(wall).Within(.002f), name);
+                Bounds shelf = Part("Home Kitchen Wall Shelf");
+                Bounds housing = Part("Home Kitchen Task Fixture");
+                Bounds lens = Part("Home Kitchen Task Diffuser");
+                Bounds sink = Part("Home Sink");
+                Assert.That(housing.max.y, Is.EqualTo(shelf.min.y).Within(.001f));
+                Assert.That(lens.max.y, Is.EqualTo(housing.min.y).Within(.001f));
+                Assert.That(housing.min.x, Is.GreaterThan(Part("Home Kitchen Shelf Bracket -6.4").max.x));
+                Assert.That(housing.max.x, Is.LessThan(Part("Home Kitchen Shelf Bracket -5.47").min.x));
+                Assert.That(housing.min.z, Is.GreaterThan(shelf.min.z));
+                Assert.That(housing.max.z, Is.LessThan(shelf.max.z));
+                Assert.That(lens.center.x, Is.EqualTo(sink.center.x).Within(.01f));
+                Light lamp = home.Atmosphere.KitchenLight;
+                Assert.That(lamp.type, Is.EqualTo(LightType.Spot));
+                Assert.That(Vector3.Distance(lens.center, lamp.transform.position), Is.LessThan(.02f));
+                Assert.That(sink.IntersectRay(new Ray(lamp.transform.position, lamp.transform.forward),
+                    out float hit) && hit < lamp.range, Is.True);
+                Camera view = home.CameraFollow.Camera;
+                Pose saved = new Pose(view.transform.position, view.transform.rotation);
+                float lensBefore = view.fieldOfView;
+                try
+                {
+                    void Photo(string name, Vector3 eye, Vector3 target)
+                    {
+                        view.transform.position = home.Room.TransformPoint(eye);
+                        view.transform.LookAt(home.Room.TransformPoint(target));
+                        view.fieldOfView = 65f;
+                        CaptureCurrentCamera(view, SceneIds.HomeInterior, name);
+                    }
+                    Photo("sink-fridge", new Vector3(-5.8f, 1.44f, .94f), new Vector3(-5.56f, 1.58f, 3.05f));
+                    Photo("sink-counter", new Vector3(-5.48f, 1.78f, 2.10f), new Vector3(-6.04f, 1.25f, 3.45f));
+                    Photo("sink-top", new Vector3(-6.38f, 1.85f, 3.04f), new Vector3(-5.66f, 1.01f, 3.63f));
+                    Photo("sink-stove", new Vector3(-3.96f, 1.65f, 2.28f), new Vector3(-3.68f, 1.14f, 3.49f));
+                }
+                finally
+                {
+                    view.transform.SetPositionAndRotation(saved.position, saved.rotation);
+                    view.fieldOfView = lensBefore;
+                }
+
+                home.Player.Motor.Teleport(home.Room.TransformPoint(home.RefrigeratorPlan.ApproachPosition));
+                Physics.SyncTransforms();
+                yield return WaitHomeBalcony(() => home.InteractionPrompt.PromptKey == HomeRefrigeratorInteraction.OpenPromptKey
+                    && home.InteractionPrompt.IsClickable, "refrigerator prompt");
+                Assert.That(home.InteractionPrompt.TryInvokePrompt(), Is.True);
+                yield return WaitHomeBalcony(() => home.RefrigeratorInteraction.Phase ==
+                    HomeRefrigeratorInteractionPhase.Inspecting, "inspect shelves");
+                CaptureCurrentCamera(view, SceneIds.HomeInterior, "sink-open");
+                Assert.That(home.RefrigeratorInteraction.RequestClose(), Is.True);
+                yield return WaitHomeBalcony(() => !home.RefrigeratorInteraction.OwnsInteraction, "fridge closed");
+            }
+            finally
+            {
+                Time.captureDeltaTime = previousStep;
+                GameSessionState.BeginNewGame();
+            }
+        }
+
         [UnityTest, Explicit("Apartment furniture, its contact points and the balcony threshold.")]
         [PrebuildSetup(typeof(HomeInteriorCaptureAssetsSetup))]
         public IEnumerator HomeFurnitureFinishes()

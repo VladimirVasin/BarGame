@@ -297,6 +297,7 @@ namespace BarPromenade
             }
 
             Atmosphere.Initialize(bathroomLightFixture);
+            Atmosphere.AttachBedsideLamp(Room.GetComponent<HomeApartmentDressing>().BedsideShade);
             GameLogPhases.Report("home", "room_fixtures", phaseTimer);
             yield return new CompositionStep("room_fixtures", 0.74f);
             phaseTimer.Restart();
@@ -431,6 +432,7 @@ namespace BarPromenade
             dayNightObject.transform.SetParent(transform, false);
             DayNight =
                 dayNightObject.AddComponent<HomeDayNightController>();
+            DayNight.BindWindowPanes(Balcony, BalconyDoor);
             DayNight.Initialize(
                 Atmosphere,
                 ExteriorAtmosphere,

@@ -6,7 +6,7 @@
   "sources": {
     "Hero": {
       "path": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx",
-      "sha256": "a18c3c4022052697eb2fd0edf44a1c300efdb6160d0d2794aaff3f4d10378c06"
+      "sha256": "a587a7978dbbd40d6c328de9623a903013b00afa8c7fe4b1ec3914e10ef7edd4"
     },
     "Npc": {
       "path": "Assets/Resources/VillageLife/StationWorker.fbx",
@@ -10016,7 +10016,7 @@
     }
   },
   "files": {
-    "WoundsHero.fbx": "369f134030d23a922fc9bf6d63b3e44a777dfe79119bb915eb7967f0a6a518ec",
+    "WoundsHero.fbx": "e73a4d9c1d26962f97d5af87c2a3cb7d65f080c671e6ccb7fba73c5733bb34b6",
     "WoundsNpc.fbx": "e2564f864ce18190e31525b2b9deefd31ab5ba4dda59d9efe32c959bdff8af14",
     "BloodShapes.fbx": "131015e721f09d1740bda4328232401bef4d22b1fadd36e8d245f9d837941357",
     "BloodSurface.png": "bbc679fe59cc4568522747b943ad8a70448bc3213470bd86a9e0cb8857de7b8d"

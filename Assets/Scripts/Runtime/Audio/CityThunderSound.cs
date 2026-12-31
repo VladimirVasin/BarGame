@@ -152,7 +152,8 @@ namespace BarPromenade
         public void PlayStrike(
             float distanceFactor,
             float azimuthDegrees,
-            Vector3 listenerPosition)
+            Vector3 listenerPosition,
+            bool indoors = false)
         {
             float distance = Mathf.Clamp01(distanceFactor);
             AudioSource source = sources[nextSourceIndex];
@@ -181,11 +182,11 @@ namespace BarPromenade
                     FarSourceHeight,
                     distance);
             source.volume =
-                MaximumVolume * Mathf.Lerp(1f, 0.38f, distance);
+                MaximumVolume * Mathf.Lerp(1f, 0.38f, distance) * (indoors ? .48f : 1f);
             filter.cutoffFrequency = Mathf.Lerp(
                 NearCutoffFrequency,
                 FarCutoffFrequency,
-                distance);
+                distance) * (indoors ? .55f : 1f);
             source.PlayScheduled(
                 AudioSettings.dspTime +
                 Mathf.Lerp(

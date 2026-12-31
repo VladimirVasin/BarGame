@@ -23,6 +23,118 @@ namespace BarPromenade.Tests.PlayMode
 
     public sealed partial class AreaCaptureFixture
     {
+        [UnityTest, Explicit("Both hems follow the knees on waking. The lit nightstand blocks the player.")]
+        [PrebuildSetup(typeof(HeroAppearanceAssetsSetup))]
+        public IEnumerator HomeWakeFit()
+        {
+            float previousStep = Time.captureDeltaTime;
+            var baked = new Mesh();
+            GameSessionState.BeginNewGame();
+            try
+            {
+                GameSessionState.PrepareHomeArrival(HomeArrivalKind.DebugSleep);
+                GameSessionState.TryStartGameTimeAt(5 * 60 + 3);
+                Time.captureDeltaTime = 1f / 30f;
+                yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior, LoadSceneMode.Single);
+                var home = Object.FindAnyObjectByType<HomeInteriorRoot>();
+                yield return WaitHomeBalcony(() => home && home.IsInitialized && home.Bed.OwnsActiveInteraction,
+                    "sleeping on sofa");
+                Assert.That(AudioListener.volume, Is.Zero);
+                Light lamp = home.Atmosphere.BedsideLight;
+                Assert.That(lamp.intensity, Is.Positive);
+                Assert.That(lamp.shadows, Is.EqualTo(LightShadows.None));
+                Assert.That(Vector3.Distance(lamp.transform.position, home.AlarmClock.transform.position),
+                    Is.LessThan(lamp.range));
+                Assert.That(home.Atmosphere.GetComponentsInChildren<Light>(true), Has.Length.EqualTo(7));
+
+                var rig = ((Player3DCharacterPresentation)home.Player.Visual).Registry;
+                var briefs = (SkinnedMeshRenderer)rig.MeshBindings.First(x => x.MeshName == "CLO_Briefs").Renderer;
+                Transform Bone(Player3DAnatomicalPart id) => rig.AnatomicalParts.First(p => p.Part == id).Bone;
+                void CheckHem(Transform hip, Transform knee, string side)
+                {
+                    // Compare the actual skinned surfaces between the thigh root and the hem.
+                    // Testing just the renderer bounds misses skin emerging between two edges.
+                    Vector3 axis = (knee.position - hip.position).normalized;
+                    Vector3 centre = Vector3.Lerp(hip.position, knee.position, .29f);
+                    Vector3 radial = Vector3.Cross(axis, Vector3.up);
+                    if (radial.sqrMagnitude < .01f) radial = Vector3.Cross(axis, Vector3.right);
+                    float[] Section(SkinnedMeshRenderer part)
+                    {
+                        // Keep the imported FBX scale in TransformPoint only.
+                        part.BakeMesh(baked, true);
+                        var points = baked.vertices.Select(v => part.transform.TransformPoint(v) - centre).ToArray();
+                        var indices = baked.triangles;
+                        var radii = new float[16];
+                        for (int i = 0; i < radii.Length; i++)
+                        {
+                            Vector3 ray = Quaternion.AngleAxis(360f * i / radii.Length, axis) * radial.normalized;
+                            float nearest = float.PositiveInfinity;
+                            for (int j = 0; j < indices.Length; j += 3)
+                            {
+                                if (RayTriangle(Vector3.zero, ray, points[indices[j]],
+                                    points[indices[j+1]], points[indices[j+2]], out float distance))
+                                    nearest = Mathf.Min(nearest, distance);
+                            }
+                            radii[i] = nearest;
+                        }
+                        return radii;
+                    }
+                    var skin = Section((SkinnedMeshRenderer)rig.MeshBindings.First(x => x.MeshName == "GEO_Thigh." + side).Renderer);
+                    var cloth = Section(briefs);
+                    for (int i = 0; i < skin.Length; i++)
+                        Assert.That(cloth[i] - skin[i], Is.InRange(.001f, .035f),
+                            $"{side} hem at {home.AnimatedInteraction.ClipProgress}, ray {i}");
+                }
+
+                void CheckBothHems()
+                {
+                    Assert.That(briefs.enabled, Is.True);
+                    CheckHem(Bone(Player3DAnatomicalPart.LeftThigh), Bone(Player3DAnatomicalPart.LeftShin), "L");
+                    CheckHem(Bone(Player3DAnatomicalPart.RightThigh), Bone(Player3DAnatomicalPart.RightShin), "R");
+                }
+
+                yield return null;
+                Camera camera = home.CameraFollow.Camera;
+                var pose = new Pose(camera.transform.position, camera.transform.rotation);
+                try
+                {
+                    camera.transform.position = home.Room.TransformPoint(new Vector3(-4.67f, 1.37f, -1.34f));
+                    camera.transform.LookAt(home.Room.TransformPoint(new Vector3(-6.36f, 1.06f, -1.72f)));
+                    CaptureCurrentCamera(camera, SceneIds.HomeInterior, "wake-lamp");
+                }
+                finally { camera.transform.SetPositionAndRotation(pose.position, pose.rotation); }
+                Assert.That(home.Bed.RequestWake(), Is.True);
+                foreach (float t in new[] { .33f, .46f, .56f, .72f })
+                {
+                    yield return WaitHomeBalcony(() => home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Exiting
+                        && home.AnimatedInteraction.ClipProgress >= t, "knees over sofa");
+                    CaptureCurrentCamera(home.CameraFollow.Camera, SceneIds.HomeInterior, "wake-" + Mathf.RoundToInt(t * 100));
+                    CheckBothHems();
+                }
+                yield return WaitHomeBalcony(() => !home.Bed.OwnsActiveInteraction && home.Player.Motor.InputEnabled,
+                    "stand beside sofa");
+                CheckBothHems();
+
+                var body = home.Player.Motor.GetComponent<CharacterController>();
+                var stand = home.Room.Find("Home Alarm Clock Nightstand").GetComponent<BoxCollider>();
+                Assert.That(stand.isTrigger, Is.False);
+                Rect footprint = home.AlarmClockPlan.NightstandFootprint;
+                Assert.That(stand.bounds.size.x, Is.EqualTo(footprint.width).Within(.002f));
+                Assert.That(stand.bounds.size.z, Is.EqualTo(footprint.height).Within(.002f));
+                home.Player.Motor.Teleport(home.Room.TransformPoint(new Vector3(footprint.xMax + .9f,
+                    home.Player.Motor.transform.localPosition.y, footprint.center.y)));
+                Physics.SyncTransforms();
+                for (int i = 0; i < 24; i++) body.Move(-home.Room.right * .05f);
+                Assert.That(body.bounds.min.x, Is.EqualTo(stand.bounds.max.x).Within(body.skinWidth + .015f));
+            }
+            finally
+            {
+                Object.Destroy(baked);
+                Time.captureDeltaTime = previousStep;
+                GameSessionState.BeginNewGame();
+            }
+        }
+
         [UnityTest, Explicit("Home wardrobe, dressing, bare arms and rollback on the real rig.")]
         [PrebuildSetup(typeof(HomeWardrobeAssetsSetup))]
         public IEnumerator HomeWardrobeLayers()

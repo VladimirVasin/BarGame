@@ -11,7 +11,7 @@
   "anatomical_left_axis": "+X",
   "object_count": 94,
   "mesh_count": 74,
-  "triangle_count": 12882,
+  "triangle_count": 12894,
   "action_count": 55,
   "socket_count": 6,
   "bounds_min": [
@@ -1247,8 +1247,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_Shirt",
-      "vertices": 64,
-      "triangles": 124,
+      "vertices": 70,
+      "triangles": 136,
       "default_visible": false,
       "wardrobe_slot": "briefs",
       "body_coverage_region": ""
@@ -2533,8 +2533,8 @@
       },
       {
         "renderer": "CLO_Briefs",
-        "vertex_count": 64,
-        "maximum_displacement_m": 0.0356
+        "vertex_count": 70,
+        "maximum_displacement_m": 0.0378982
       },
       {
         "renderer": "CLO_JacketBody",
@@ -2782,7 +2782,7 @@
         "maximum_displacement_m": 0.0125505
       }
     ],
-    "geometry_sha256": "45c986be6a24d4bd743ebc75a691bb51346a70afd072039a57019b8bbdae21de",
+    "geometry_sha256": "f883a396474c7b30ab97881d738c29290c0f2583208b2e6fc21c4e0ad7d3e183",
     "hair_lengths": {
       "contract": "hero_hair_length_v1",
       "short_shape": "HeroHairShort",
@@ -3114,7 +3114,7 @@
     "Face.Purse",
     "Face.Reveal"
   ],
-  "anatomy_authoring_sha256": "b70bf56a3ad70a3ff8fb536082ec6759a0130a421e218441ac736dc74d8fc47f",
+  "anatomy_authoring_sha256": "1eed0d69cf2c6e701feb7c278fb11d19183bc122e091aa33253631bb006c430b",
   "footwear_authoring_sha256": "61d36fec6ac84cec6dc99f075c7790676de623a025699fce41498c2d0983a8d5",
   "joint_surface_authoring_sha256": "66c80b9cd1a6764b6e7019a44f1345b5e67d9889490b062e86261e457da91972",
   "design_version": "HeroV2",
@@ -3150,7 +3150,7 @@
     "action_count": 55,
     "preserves_authored_contacts": true
   },
-  "content_signature_sha256": "cec48bd3c9e2ed86b4f7e0ef4ad9277f0b7fa12d8e4f77fae2e68acbd9b1dc19",
+  "content_signature_sha256": "db4c370618a19579640985ade371e24e4f047f2e15f301832b780fb4946b976b",
   "material_palette": {
     "MAT_FaceAtlas": "FFFFFF",
     "MAT_JacketAtlas": "FFFFFF",
@@ -6926,9 +6926,9 @@
   },
   "quality": {
     "worn_triangle_count": 10850,
-    "alternate_triangle_count": 276,
+    "alternate_triangle_count": 288,
     "hidden_body_triangle_count": 1756,
-    "complete_triangle_count": 12882,
+    "complete_triangle_count": 12894,
     "worn_triangle_budget": [
       0,
       10860

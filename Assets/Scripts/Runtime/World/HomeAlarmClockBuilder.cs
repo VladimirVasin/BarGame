@@ -99,7 +99,7 @@ namespace BarPromenade
                 plan.NightstandCenter,
                 plan.NightstandSize,
                 NightstandWood,
-                false));
+                collider: true));
             occluderParts.Add(HomeAuthoredVisualFactory.CreateBox(
                 "Home Alarm Clock Nightstand Top",
                 room,

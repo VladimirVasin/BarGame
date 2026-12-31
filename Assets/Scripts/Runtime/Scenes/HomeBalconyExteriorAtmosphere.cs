@@ -62,6 +62,7 @@ namespace BarPromenade
         public bool IsInitialized { get; private set; }
         public bool IsBalconyVisibilityActive { get; private set; }
         internal Vector3 CurrentWindVelocity { get; private set; }
+        internal LightningSample WindowStrike { get; private set; } = LightningSample.None;
         public Transform ExteriorRoot { get; private set; }
         public CityFogField FogField { get; private set; }
         public Transform RainAnchor { get; private set; }
@@ -252,12 +253,10 @@ namespace BarPromenade
             // The balcony looks at the CITY, and in the city it never stops
             // raining: the same floor the city scene itself applies, or the
             // two views of one sky would disagree.
-            WeatherVisualSample weather =
-                new CityEternalRainShaper().ShapePrecipitation(
-                    GameWeatherRules.EvaluateCurrent());
-            RainField.SetIntensity(weather.RainIntensity);
+            float rain = CityEternalRainShaper.FloorIntensity(GameWeatherRules.EvaluateCurrent().RainIntensity);
+            RainField.SetIntensity(rain);
             CityWetSurfaceRegistry.Advance(
-                weather.RainIntensity,
+                rain,
                 GameSessionState.IsGameTimeRunning
                     ? Time.deltaTime
                     : 0f,
@@ -274,7 +273,7 @@ namespace BarPromenade
             FogField.SetWindDrift(new Vector2(windVelocity.x, windVelocity.z));
             RainSound.SetIntensity(
                 IsBalconyVisibilityActive
-                    ? weather.RainIntensity
+                    ? rain
                     : 0f);
             ApplyLightning();
         }
@@ -285,10 +284,13 @@ namespace BarPromenade
                 GameSessionState.IsGameTimeRunning &&
                 Time.timeScale > 0f;
             LightningSample sample =
-                IsBalconyVisibilityActive && timeFlowing
+                timeFlowing
                     ? GameWeatherRules.EvaluateCurrentLightning()
                     : LightningSample.None;
-            LightningFlash.Apply(sample);
+            // Indoors the sash projector carries the same strike. A directional
+            // flash would light the hallway and bathroom through solid walls.
+            WindowStrike = sample;
+            LightningFlash.Apply(IsBalconyVisibilityActive ? sample : LightningSample.None);
             if (!sample.IsFlashing ||
                 sample.StrikeId == lastThunderStrikeId)
             {
@@ -299,7 +301,7 @@ namespace BarPromenade
             ThunderSound.PlayStrike(
                 sample.DistanceFactor,
                 sample.AzimuthDegrees,
-                targetCamera.transform.position);
+                targetCamera.transform.position, indoors: !IsBalconyVisibilityActive);
         }
 
         private static double ResolveAbsoluteGameMinutes()
@@ -311,6 +313,8 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            WindowStrike = LightningSample.None;
+            if (ThunderSound) ThunderSound.StopAll();
             SetPedestriansActive(false);
             SetBalconySmokersVisible(false);
             RestoreHomeVisibility();
@@ -517,7 +521,7 @@ namespace BarPromenade
             SetBalconyFogActive(false);
             RainField.RainRenderer.enabled = false;
 
-            ThunderSound.StopAll();
+            // The delayed thunder belongs to the strike across the threshold.
             SetExteriorLightingEnabled(false);
             CityPostProcessVolume.weight = 0f;
             homeVisibility.Restore(targetCamera);
@@ -579,10 +583,6 @@ namespace BarPromenade
             if (LightningFlash != null)
             {
                 LightningFlash.Apply(LightningSample.None);
-            }
-            if (ThunderSound != null)
-            {
-                ThunderSound.StopAll();
             }
             IsBalconyVisibilityActive = false;
         }

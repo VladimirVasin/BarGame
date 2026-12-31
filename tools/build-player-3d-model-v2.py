@@ -3251,6 +3251,7 @@ def refresh_wardrobe(config):
     if data["triangle_count"] > 12900 or data["quality"]["worn_triangle_count"] > 10860:
         raise ValueError("Wardrobe triangle limit exceeded")
     data["hero_corruption"].update(player_corruption.manifest(result))
+    data["anatomy_authoring_sha256"] = hashlib.sha256(Path(player_anatomy.__file__).read_bytes()).hexdigest()
     data["detail_authoring_sha256"] = hashlib.sha256(Path(player_detailed_model.__file__).read_bytes()).hexdigest()
     signature = content_signature(config, result, data["face_atlas"]["sha256"],
                                   data["texture_bindings"][0]["sha256"], data["bare_skin_atlas"]["sha256"])

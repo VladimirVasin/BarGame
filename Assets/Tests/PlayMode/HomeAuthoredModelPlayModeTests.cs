@@ -771,8 +771,9 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(root.Layout.TryGetFurniture(HomeFurnitureKind.Kitchen, out HomeFurnitureFootprint kitchen), Is.True);
             Assert.That(kitchen.Bounds.xMin, Is.EqualTo(-6.65f).Within(.001f));
             Assert.That(kitchen.Bounds.xMax, Is.EqualTo(-3.28f).Within(.001f));
-            Assert.That(kitchen.Bounds.yMin, Is.EqualTo(2.48f).Within(.001f));
-            Assert.That(kitchen.Bounds.yMax, Is.EqualTo(3.30f).Within(.001f));
+            Assert.That(kitchen.Bounds.height, Is.EqualTo(.82f).Within(.001f));
+            Assert.That(kitchen.Bounds.yMax, Is.EqualTo(root.Layout.InnerRoomBounds.yMax).Within(.001f));
+            Assert.That(root.RefrigeratorPlan.Footprint.yMax, Is.EqualTo(kitchen.Bounds.yMax).Within(.001f));
             Bounds stove = BoundsOf(root, "Home Stove Enamel Top");
             Assert.That(stove.center.x, Is.EqualTo(-3.685f).Within(.01f));
             Assert.That(stove.size.x, Is.EqualTo(.72f).Within(.01f));

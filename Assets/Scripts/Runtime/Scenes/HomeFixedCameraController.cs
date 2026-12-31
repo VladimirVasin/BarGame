@@ -517,7 +517,7 @@ namespace BarPromenade
         private Transform target;
         private HomeCameraShotSelector selector;
         private HomeBalconyFoldingDoorInteraction balconyDoor;
-        private bool doorShot, exteriorDoorShot;
+        private bool doorShot;
         private HomeBathroomPassage passage;
         internal bool InBathroomPassage => passage != null && passage.Active;
         internal void FinishBathroomPassage() => passage?.FinishForAction();
@@ -589,6 +589,7 @@ namespace BarPromenade
             }
 
             balconyDoor = foldingDoor;
+            if (balconyDoor) balconyDoor.BindCamera(follow);
             cameraFollow = follow;
             target = cameraTarget;
             selector = nextSelector;
@@ -636,7 +637,7 @@ namespace BarPromenade
             if (IsInitialized)
             {
                 RefreshSelection(false);
-                UpdateZoom(Time.deltaTime);
+                if (!doorShot) UpdateZoom(Time.deltaTime);
             }
         }
 
@@ -721,20 +722,17 @@ namespace BarPromenade
                     (!bath && !UsesOrbit(selected))) passage.Reset();
                 else if (passage.Advance(bath, bath != wasBath, Time.deltaTime)) return;
             }
-            // Keep area selection live for the outside air and music. The two
-            // contact shots cut across the open doorway only after the sill.
+            // Air and music still follow the sill, even while the shot travels.
             if (balconyDoor && balconyDoor.HasDoorShot)
             {
-                bool outside = selected.Kind == HomeCameraShotKind.Balcony;
-                if (forceApply || !doorShot || outside != exteriorDoorShot)
-                {
-                    Vector3 eye = outside ? new Vector3(6.94f, 1.74f, -2.27f) : new Vector3(3.13f, 1.68f, -1.287f);
-                    Vector3 aim = new Vector3(outside ? 5.36f : 4.68f, 1.06f, -.422f);
-                    cameraFollow.SetFixedPose(eye, Quaternion.LookRotation(aim - eye) *
-                        Quaternion.Euler(0f, 0f, outside ? -1.2f : 1.2f), outside ? 57f : 65f);
-                    doorShot = true;
-                    exteriorDoorShot = outside;
-                }
+                balconyDoor.ApplyView(selected);
+                doorShot = true;
+                return;
+            }
+            if (doorShot && UsesOrbit(selected))
+            {
+                doorShot = false;
+                cameraFollow.ReleaseFixedPoseToOrbit();
                 return;
             }
             forceApply |= doorShot;

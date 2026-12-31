@@ -10,22 +10,27 @@ namespace BarPromenade
     {
         public const int PanelCount = 4;
         public const float FoldAngle = 80f;
-        public const float MoveSeconds = 1.4f;
+        public const float MoveSeconds = 1.68f;
+        private const float CrossSeconds = 2.38f;
         private static readonly PlayerAnimatedInteractionDefinition Definition = new PlayerAnimatedInteractionDefinition(
             "DoorUseEnter", "DoorUseLoop", "DoorUseExit", 6, 12f, 2, 8f, 6, 12f);
         private PlayerRuntime player;
         private PlayerAnimatedInteractionController controller;
         private CharacterController body;
-        private VillageWorkroomHandContacts hands;
+        private DoorPassageRig rig;
+        private PlayerCameraFollow follow;
+        private DoorStride stride;
+        private Pose initialView;
+        private float initialLens, approachTime, approachSeconds, progress;
+        private bool guided, fromOutside;
         private Transform room;
         private BoxCollider threshold, northGuard;
         private float outsideFloorDockX, outsideMaximumZ;
         private PlayerAnimatedInteractionPhase previousPhase;
         private Collider[] overlaps = new Collider[16];
-        private float width, height, initialFraction, targetFraction, motionTime;
-        private bool owns, exitRequested, contactOutside, completed, closing, gripPresented;
+        private float width, height, motionTime;
+        private bool owns, exitRequested, completed, gripPresented;
         private bool retryClose;
-        private readonly Vector3[] passage = new Vector3[2];
 
         public Transform DoorRoot => transform;
         public Transform[] Panels { get; private set; }
@@ -39,16 +44,19 @@ namespace BarPromenade
         public bool IsSealed { get; private set; }
         public bool OwnsActiveInteraction => owns;
         public PlayerDoorActionPlan Plan { get; private set; }
-        public Transform RightGrip => hands?.RightGrip;
-        public float RightWristDistance => hands?.RightWristDistance ?? 0f;
-        public float RightReachLimit => hands?.RightReachLimit ?? 0f;
+        public Transform RightGrip => rig?.Hands.RightGrip;
+        public float RightWristDistance => rig?.Hands.RightWristDistance ?? 0f;
+        public float RightReachLimit => rig?.Hands.RightReachLimit ?? 0f;
         public float ContactWeight { get; private set; }
         public string LastBlockReason { get; private set; } = string.Empty;
         public Vector3 GroundedInsideDock => Dock(false);
         public Vector3 GroundedOutsideDock => Dock(true);
         public string PromptKey => IsOutside ? "interaction.balcony.return" : "interaction.balcony.exit";
-        public bool ClosingAfterPassage => owns && closing;
-        internal bool HasDoorShot => owns && (closing || controller.Phase != PlayerAnimatedInteractionPhase.Positioning);
+        public bool ClosingAfterPassage => guided && (stride == DoorStride.Close || stride == DoorStride.Leave ||
+            stride == DoorStride.Cross && progress >= .5f);
+        internal bool HasDoorShot => owns;
+        internal Transform SupportFoot => rig?.SupportFoot;
+        internal void BindCamera(PlayerCameraFollow cameraFollow) => follow = cameraFollow;
         private bool IsOutside => player.GameObject != null &&
             transform.InverseTransformPoint(player.GameObject.transform.position).x > 0f;
         public Vector3 InteractionPosition => (IsOutside ? OutsideHandle : InsideHandle) != null
@@ -99,7 +107,7 @@ namespace BarPromenade
             body = runtime.GameObject.GetComponent<CharacterController>();
             var registry = runtime.GameObject.GetComponentInChildren<Player3DAssetRegistry>();
             if (body == null || registry == null) throw new InvalidOperationException("Missing folding-door hero contacts.");
-            hands = new VillageWorkroomHandContacts(runtime.GameObject.transform, registry);
+            rig = new DoorPassageRig(runtime, Path, FootOffset);
             // Floor support starts beyond the sill plus the actual capsule and
             // its skin. Reuse that clearance at the balcony's north guard.
             Vector3 scale = body.transform.lossyScale;
@@ -132,59 +140,96 @@ namespace BarPromenade
             if (!CanInteract(player.Interactor)) { LastBlockReason = "Interaction is not eligible."; return false; }
             owns = true;
             player.Interactor.SetInteractionFilter(this, _ => false);
-            return StartContact(IsOutside, false);
-        }
-
-        private bool StartContact(bool outside, bool close)
-        {
-            contactOutside = outside;
-            closing = close;
-            Vector3 dock = Dock(outside);
-            float destination = close ? 0f : 1f;
-            if (SweepBlocked(OpenFraction, destination, dock - player.GameObject.transform.position))
+            fromOutside = IsOutside;
+            Vector3 dock = Dock(fromOutside);
+            if (SweepBlocked(OpenFraction, 1f, dock - player.GameObject.transform.position))
             {
                 Finish();
                 return false;
             }
-            Vector3 contact = (outside ? OutsideHandle : InsideHandle).position;
-            Vector3 facing = contact - dock;
-            facing.y = 0f;
-            facing = Quaternion.AngleAxis(-64f, Vector3.up) * facing.normalized;
-            Plan = PlayerDoorActionPlan.CreateStationary(contact, dock, facing);
-            initialFraction = OpenFraction;
-            targetFraction = destination;
-            motionTime = 0f;
-            exitRequested = completed = gripPresented = false;
-            if (close)
+            Plan = PlayerDoorActionPlan.CreateStationary(InteractionPosition, dock,
+                transform.rotation * Quaternion.Euler(0f, GripYaw(fromOutside, 0f), 0f) * Vector3.forward);
+            motionTime = progress = approachTime = approachSeconds = 0f;
+            stride = DoorStride.Push;
+            exitRequested = completed = gripPresented = guided = false;
+            if (follow && follow.Camera)
             {
-                // Stay between the folded stack and the latch jamb until the entire
-                // capsule is beyond the sill. The motor walks and turns to the second pull.
-                Vector3 lane = threshold.transform.TransformPoint(threshold.center) + room.forward * .12f;
-                lane.y = dock.y;
-                passage[0] = lane + room.right * Vector3.Dot(player.GameObject.transform.position - lane, room.right);
-                passage[1] = lane + room.right * Vector3.Dot(dock - lane, room.right);
+                Camera view = follow.Camera;
+                initialView = new Pose(view.transform.position, view.transform.rotation);
+                initialLens = view.fieldOfView;
+                approachSeconds = Mathf.Max(.85f, Quaternion.Angle(initialView.rotation, Shoulder(fromOutside, 0f).rotation) / 88f);
             }
             try
             {
                 bool accepted = controller.BeginPositioned(Definition, Plan.EntryPose, Plan.ActionHipPosition,
-                    Plan.ExitPose, .35f, passage, close ? passage.Length : 0, .055f);
+                    Plan.ExitPose, .35f);
                 if (!accepted) { LastBlockReason = "Shared controller rejected the authored approach."; Finish(); }
                 return accepted;
             }
             catch { Finish(); throw; }
         }
 
-        private Vector3 Dock(bool outside)
+        private Vector3 Dock(bool outside) => Mark(outside, OpenFraction).position;
+
+        private static float GripYaw(bool outside, float fold) =>
+            outside ? Mathf.Lerp(-118f, -136f, fold) : Mathf.Lerp(62f, 84f, fold);
+
+        private Pose Mark(bool outside, float fold)
         {
-            // Each contact follows the real free leaf. Both sides stand on
-            // flat floor, and the exterior dock clears the complete sill and
-            // north guard with the measured hero capsule, including skin.
-            Vector3 contact = transform.InverseTransformPoint((outside ? OutsideHandle : InsideHandle).position);
-            float x = outside ? outsideFloorDockX : -.72f;
-            float z = outside ? Mathf.Min(contact.z, outsideMaximumZ) : contact.z;
+            // Sample the imported pull, including the last hinge's nonlinear travel.
+            PanelPose(PanelCount - 1, fold, out Vector3 hinge, out Quaternion turn);
+            Vector3 pull = hinge + turn * (outside ? OutsideHandle : InsideHandle).localPosition;
+            float z = pull.z + .09f * fold;
+            if (outside) z = Mathf.Min(z, outsideMaximumZ);
+            return FloorPose(outside ? outsideFloorDockX : -.72f, z, GripYaw(outside, fold));
+        }
+
+        private Pose FloorPose(float x, float z, float yaw)
+        {
             Vector3 point = transform.TransformPoint(new Vector3(x, 0f, z));
-            point.y = room.TransformPoint(Vector3.zero).y + PlayerFactory.GroundedRootOffset;
-            return point;
+            point.y = room.position.y + PlayerFactory.GroundedRootOffset;
+            return new Pose(point, transform.rotation * Quaternion.Euler(0f, yaw, 0f));
+        }
+
+        private Pose Path(DoorStride part, float u)
+        {
+            float t = Smooth(u);
+            if (part == DoorStride.Push) return Mark(fromOutside, t);
+            if (part == DoorStride.Close) return Mark(!fromOutside, 1f - t);
+            if (part == DoorStride.Leave)
+            {
+                Pose closed = Mark(!fromOutside, 0f);
+                Vector3 end = transform.InverseTransformPoint(closed.position);
+                float yaw = GripYaw(!fromOutside, 0f);
+                return FloorPose(Mathf.Lerp(end.x, fromOutside ? -1.06f : .88f, t),
+                    Mathf.Lerp(end.z, .72f, t), yaw + (fromOutside ? 28f : -45f) * t);
+            }
+
+            // Clear the stack before crossing. Turn via the folded stile,
+            // keeping the entire capsule in the lane until past the sill.
+            Vector3 a = transform.InverseTransformPoint(Mark(fromOutside, 1f).position);
+            Vector3 b = transform.InverseTransformPoint(Mark(!fromOutside, 1f).position);
+            float lane = width * .60f;
+            float z = Mathf.Lerp(a.z, lane, Smooth(u / .25f)) + (b.z - lane) * Smooth((u - .75f) / .25f);
+            float travel = fromOutside ? -90f : 90f;
+            float heading = Mathf.Lerp(GripYaw(fromOutside, 1f), travel, Smooth(u / .35f));
+            float reverse = GripYaw(!fromOutside, 1f) + (fromOutside ? -360f : 360f);
+            return FloorPose(Mathf.Lerp(a.x, b.x, Smooth((u - .18f) / .64f)), z,
+                Mathf.Lerp(heading, reverse, Smooth((u - .48f) / .52f)));
+        }
+
+        private Vector3 FootOffset(Pose root, Vector3 rest)
+        {
+            float across = Vector3.Dot(root.rotation * Vector3.right, transform.forward);
+            // Open the stance on a step, never by shifting a planted foot
+            // sideways as the neutral DoorUse pose ends or resumes.
+            float z = transform.InverseTransformPoint(root.position).z;
+            float spread = stride == DoorStride.Leave ? 0f : Smooth((Mathf.Min(width - .055f, outsideMaximumZ) - z) / .40f);
+            rest.x += Mathf.Sign(rest.x) * .073f * across * across * spread;
+            Vector3 foot = threshold.transform.InverseTransformPoint(root.position + root.rotation * rest);
+            if (Mathf.Abs(foot.x - threshold.center.x) < threshold.size.x * .5f + .075f)
+                rest.y += threshold.bounds.max.y - room.position.y;
+            return rest;
         }
 
         public bool TrySetOpenFraction(float fraction)
@@ -238,34 +283,102 @@ namespace BarPromenade
             }
             if (controller == null || !controller.isActiveAndEnabled || SceneTransitionService.IsTransitioning)
             { Cancel(); return; }
-            if (GameTimeScaleRuntime.IsPaused || exitRequested || controller.Phase != PlayerAnimatedInteractionPhase.Looping) return;
-            // Present a stationary, full grip for a rendered frame before moving the leaf.
-            if (!gripPresented) return;
-            float step = Mathf.Max(0f, Time.deltaTime);
-            motionTime += step;
-            float next = Mathf.Lerp(initialFraction, targetFraction, Smooth(motionTime / MoveSeconds));
-            float previous = OpenFraction;
-            if (!TrySetOpenFraction(next)) { Cancel(); return; }
-            InteriorHingedDoorInteraction.PlayMotion(previous, OpenFraction, InsideHandle.position, true);
-            LocalAir.Door(InsideHandle.position, InsideHandle.forward, previous, OpenFraction);
-            if (Mathf.Abs(OpenFraction - targetFraction) < .001f)
+            if (GameTimeScaleRuntime.IsPaused) return;
+            float dt = Mathf.Min(.05f, Time.deltaTime);
+            if (!guided)
             {
-                exitRequested = true;
-                controller.RequestExitAtLoopBoundaryWithClip("DoorUseExit");
+                approachTime += dt;
+                if (gripPresented && !exitRequested && approachTime >= approachSeconds)
+                    exitRequested = controller.RequestExit(.46f);
+                return;
             }
+            // DoorUse releases the neutral pose at the end of LateUpdate.
+            // Let that last frame finish before asking the legs to plant.
+            if (dt <= 0f || ((Player3DCharacterPresentation)player.Visual).InteractionHandoffLocked) return;
+            bool crossing = stride == DoorStride.Cross;
+            bool leaving = stride == DoorStride.Leave;
+            motionTime += dt;
+            progress = Mathf.Clamp01(motionTime / (crossing ? CrossSeconds : leaving ? 1.7f : MoveSeconds));
+            bool leftFirst = crossing || leaving ? fromOutside : !fromOutside;
+            if (!rig.Guide(stride, progress, crossing ? 10 : leaving ? 5 : 7, dt, leftFirst, crossing ? threshold.size.y : 0f))
+            {
+                LastBlockReason = "Balcony step blocked during " + stride;
+                Cancel();
+                return;
+            }
+            if (!crossing && !leaving)
+            {
+                float previous = OpenFraction;
+                float fold = Smooth(progress);
+                if (!TrySetOpenFraction(stride == DoorStride.Push ? fold : 1f - fold)) { Cancel(); return; }
+                InteriorHingedDoorInteraction.PlayMotion(previous, OpenFraction, InsideHandle.position, true);
+                LocalAir.Door(InsideHandle.position, InsideHandle.forward, previous, OpenFraction);
+            }
+            if (progress < 1f) return;
+            if (leaving) { controller.EndStationaryAction(Finish); return; }
+            stride = crossing ? DoorStride.Close : stride == DoorStride.Push ? DoorStride.Cross : DoorStride.Leave;
+            progress = motionTime = 0f;
         }
 
         private void LateUpdate() => RefreshHandContact();
+
         public void RefreshHandContact()
         {
-            ContactWeight = 0f;
-            if (!owns || controller == null || hands == null) return;
-            if (controller.Phase == PlayerAnimatedInteractionPhase.Entering) ContactWeight = Smooth(controller.PhaseProgress);
-            else if (controller.Phase == PlayerAnimatedInteractionPhase.Looping) ContactWeight = 1f - Smooth(motionTime / .35f);
-            if (ContactWeight <= 0f) return;
-            VillageWorkroomHandContacts.RefreshPresentation(player, controller);
-            hands.Apply((contactOutside ? OutsideHandle : InsideHandle).position, null, ContactWeight);
-            if (controller.Phase == PlayerAnimatedInteractionPhase.Looping) gripPresented = true;
+            if (!owns || controller == null || rig == null) return;
+            rig.Restore();
+            if (guided)
+            {
+                ContactWeight = stride == DoorStride.Cross
+                    ? 1f - Smooth(progress / .16f) + Smooth((progress - .82f) / .18f)
+                    : stride == DoorStride.Leave ? 1f - Smooth(motionTime / .32f) : 1f;
+            }
+            else
+            {
+                ContactWeight = controller.Phase == PlayerAnimatedInteractionPhase.Entering
+                    ? Smooth(controller.PhaseProgress) : exitRequested || controller.Phase == PlayerAnimatedInteractionPhase.Looping ? 1f : 0f;
+                if (controller.Phase == PlayerAnimatedInteractionPhase.Looping) gripPresented = true;
+            }
+            if (ContactWeight > 0f)
+                rig.ApplyGrip(controller, (fromOutside != ClosingAfterPassage ? OutsideHandle : InsideHandle).position, ContactWeight);
+        }
+
+        private Pose Shoulder(bool outside, float fold)
+        {
+            float side = outside ? 1f : -1f;
+            // Stay off the reaching shoulder. On the room side swing back
+            // towards the clear lane as the last panels gather by the jamb.
+            float pull = transform.InverseTransformPoint((outside ? OutsideHandle : InsideHandle).position).z;
+            float gather = outside ? 0f : Smooth((fold - .36f) / .64f);
+            float z = Mathf.Lerp(pull + side * .94f, 1.08f, gather);
+            Vector3 eye = transform.TransformPoint(new Vector3(side * 1.53f, 1.57f, z));
+            float yaw = outside ? -126f : Mathf.Lerp(54f, 122f, gather);
+            return new Pose(eye, transform.rotation * Quaternion.Euler(17f, yaw, -side * 1.2f));
+        }
+
+        internal void ApplyView(HomeCameraShot selected)
+        {
+            Pose start = Shoulder(fromOutside, OpenFraction);
+            Pose end = Shoulder(!fromOutside, OpenFraction);
+            float t = stride == DoorStride.Push ? 0f : stride == DoorStride.Cross ? Smooth((progress - .18f) / .82f) : 1f;
+            Vector3 eye = Vector3.Lerp(start.position, end.position, t);
+            float turn = stride == DoorStride.Cross ? Smooth((progress - .30f) / .70f) : t;
+            Quaternion angle = Quaternion.Slerp(start.rotation, end.rotation, turn);
+            float lens = Mathf.Lerp(56f, 62f, 4f * t * (1f - t));
+            if (!guided && approachSeconds > 0f)
+            {
+                float blend = Smooth(approachTime / approachSeconds);
+                eye = Vector3.Lerp(initialView.position, eye, blend);
+                angle = Quaternion.Slerp(initialView.rotation, angle, blend);
+                lens = Mathf.Lerp(initialLens, lens, blend);
+            }
+            if (stride == DoorStride.Leave && selected.Kind == HomeCameraShotKind.Balcony)
+            {
+                float blend = Smooth(progress);
+                eye = Vector3.Lerp(eye, selected.Position, blend);
+                angle = Quaternion.Slerp(angle, selected.Rotation, blend);
+                lens = Mathf.Lerp(lens, selected.FieldOfView, blend);
+            }
+            follow.SetFixedPose(eye, angle, lens);
         }
 
         private bool SweepBlocked(float from, float to, Vector3 actorOffset)
@@ -352,20 +465,25 @@ namespace BarPromenade
         {
             if (!owns) return false;
 
-            Finish(); controller?.CancelActiveInteraction(); return true;
+            if (guided && controller && controller.OwnsStationaryAction(this)) controller.EndStationaryAction(Finish);
+            else if (guided) Finish();
+            else { Finish(); controller?.CancelActiveInteraction(); }
+            return true;
         }
 
         private void OnPhase(PlayerAnimatedInteractionPhase phase)
         {
             if (owns && phase == PlayerAnimatedInteractionPhase.Idle)
             {
-                if (completed && !closing)
+                // Retake modal input before the next gameplay sample. Keep the
+                // acquired grip through the handoff to procedural steps.
+                if (completed && controller.TryBeginGroundedSequence(follow, Finish))
                 {
-                    // The first action has already restored its input state. Take it
-                    // back synchronously before the next gameplay input sample.
-                    StartContact(!contactOutside, true);
+                    guided = true;
+                    rig.CaptureStance();
                     return;
                 }
+                if (completed) LastBlockReason = "Cannot take grounded balcony steps.";
                 if (!completed) LastBlockReason = "Shared " + previousPhase +
                     " cancelled before door completion at " + player.GameObject.transform.position +
                     "; authored dock=" + Plan.EntryRootPosition + ".";
@@ -384,7 +502,10 @@ namespace BarPromenade
 
         private void Finish()
         {
-            owns = false;
+            if (guided) player.Motor?.CancelInteractionPoseMove();
+            rig?.Restore();
+            rig?.ClearSupport();
+            guided = owns = false;
             ContactWeight = 0f;
             if (player.Interactor) player.Interactor.SetInteractionFilter(this, null);
             CloseWhenClear();

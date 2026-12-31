@@ -588,7 +588,7 @@ def add_bindings(b):
     # Exact sizes of the counter runs follow the measured refrigerator gap.
     for side,width in (("Left",1.4105),("Right",.8095)):
         fixed["Home Kitchen Counter "+side]=((width,.92,.82),"WornLaminate")
-        fixed["Home Kitchen Top "+side]=((width+.04,.10,.90),"WornLaminate")
+        fixed["Home Kitchen Top "+side]=((width,.10,.86),"WornLaminate")
     for i,width in enumerate((.32,.30,.31,.27),1):
         fixed[f"Home Bathroom Shower Curtain Fold {i}"]=((width,1.82,.03),"BedLinen")
     remodel.configure_fixed(fixed)
@@ -897,14 +897,14 @@ def validate(b):
            ("bathroom-access",(1.72,.50,2.82,3.15)),
            ("balcony-access",(2.55,-1.34,4.65,.34)),
            ("sofa-approach",(-5.58,-.39,-3.425,.31)),
-           ("fridge-dock",(-4.9345,1.43,-4.1145,2.17))]
-    waypoints=[(-.62,-2.15),(-3.775,-2.15),(-3.775,1.745),(-4.5245,1.80)]
+           ("fridge-dock",(-4.9345,2.03,-4.1145,2.77))]
+    waypoints=[(-.62,-2.15),(-3.775,-2.15),(-3.775,2.40),(-4.5245,2.40)]
     for i,(a,c) in enumerate(zip(waypoints,waypoints[1:])):
         paths.append((f"fridge-route-{i}",(min(a[0],c[0])-.35,min(a[1],c[1])-.35,
                       max(a[0],c[0])+.35,max(a[1],c[1])+.35)))
     supports={"home.bed.surface-clutter":remodel.SLEEP,
               "home.furniture.bookcase":remodel.BOOKCASE,
-              "home.furniture.kitchen.left":(-6.67,2.35,-5.2195,3.34)}
+              "home.furniture.kitchen.left":(-6.65,2.93,-5.2395,remodel.KITCHEN[3])}
     placements={}
     parts_by_name={part["name"]:part for part in b.parts}
     west_wall=parts_by_name["Home Locked Room West Wall"]
@@ -1143,7 +1143,7 @@ def main():
              "signature":signature,"coordinates":"Unity local metres +X east +Y up +Z north",
              "source_conversion":"Y/Z swap and face rewinding; FBX -Z forward Y up",
              "report":report,"parts":b.parts,
-             "anchors":{"FridgeDoorPivot":[-2.6845,1.12,2.47],
+             "anchors":{"FridgeDoorPivot":[remodel.FRIDGE_X-.50,1.12,remodel.FRIDGE_Z-.43],
                         "ShowerCurtainPivot":[3.40,0,2.384],
                         "ShowerDrain":list(SHOWER_DRAIN_POSITION),
                         "ShowerCollectedWater":list(SHOWER_WATER_POSITION),
