@@ -28,8 +28,11 @@ namespace BarPromenade
             yield return new CompositionStep("ridge_streets", .22f);
 
             CityMountainBoundaryPlan mountain = CityMountainBoundaryPlanner.Create(layout);
-            GameObject mountainRoot = CityMountainBoundaryWorldBuilder.Build(
-                root, layout, mountain, partition, ridgeOnly: true, banks: banks);
+            GameObject mountainRoot = null;
+            foreach (var step in CityMountainBoundaryWorldBuilder.BuildSteps(
+                root, layout, mountain, partition, true, banks, value => mountainRoot = value))
+                yield return step;
+            yield return new CompositionStep("ridge_boundary", .27f);
             RoadWalkableArea walkable = RoadWalkableArea.ForDistrict(layout, mountain);
             HomeEntrance home = null;
             yield return BuildRidgeGroundAndHomes(root, layout, walkable, value => home = value, true, banks);
@@ -37,7 +40,7 @@ namespace BarPromenade
 
             var shelters = new List<Collider>();
             var railRests = new List<CityRailRestSpot>();
-            BuildRidgeDressing(root, layout, shelters, railRests, banks);
+            yield return BuildRidgeDressingSteps(root, layout, shelters, railRests, banks);
             foreach (var kiosk in CityKioskSites.ForLayout(layout).Sites)
                 if (kiosk.IsRidge)
                 {
@@ -45,10 +48,14 @@ namespace BarPromenade
                     RidgeKioskWorld.Build(owner, kiosk, true, out var kioskShelters);
                     shelters.AddRange(kioskShelters);
                 }
+            yield return new CompositionStep("ridge_shops", .76f);
             CityCoastalInfrastructureWorldBuilder.Build(root, CityCoastalInfrastructurePlan.ForLayout(layout), partition.IsRidge);
+            yield return new CompositionStep("ridge_coast", .79f);
             CityWaterNetworkWorld.Build(root, CityWaterNetwork.ForLayout(layout), partition.IsRidge);
+            yield return new CompositionStep("ridge_water", .81f);
             CityBalconyWashWorld.Build(root, CityBalconyWashPlan.ForLayout(layout), include: partition.IsRidge);
             CityResidentialEntranceLighting.Build(root);
+            yield return new CompositionStep("ridge_entrances", .84f);
             var vegetation = CityRidgeVegetationPlan.ForLayout(layout);
             if (banks == null)
                 vegetation.Build(root);
@@ -59,6 +66,7 @@ namespace BarPromenade
 
             ground.SetGrassContext(layout);
             yield return ground.FinalizeSurfaceSteps(true, banks, streamingView);
+            yield return new CompositionStep("ridge_surface", .99f);
             ground.BuildSoilTreesAndLeaves(lower: false, ridge: true);
             completed(new CityWorldResult(root.gameObject, home, walkable, shelters, layout, mountain, mountainRoot, railRests));
             yield return new CompositionStep("ridge_complete", 1f);

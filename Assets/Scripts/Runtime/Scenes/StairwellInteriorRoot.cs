@@ -124,29 +124,31 @@ namespace BarPromenade
             Layout = prepared?.Layout ?? StairwellLayoutPlanner.Generate(GameSessionState.HomeSleepAppearanceActive);
             GameLogPhases.Report("stairwell", "layout", phaseTimer);
             phaseTimer.Restart();
+            Atmosphere = prepared?.TakeStreetAtmosphere(transform);
             World = prepared?.TakeWorld(transform) ?? StairwellWorldBuilder.Build(transform, Layout);
             GameLogPhases.Report("stairwell", "world_build", phaseTimer);
             phaseTimer.Restart();
 
-            GameObject atmosphereObject =
-                new GameObject("Stairwell Atmosphere");
-            atmosphereObject.transform.SetParent(transform, false);
-            Atmosphere =
-                atmosphereObject.AddComponent<
-                    StairwellInteriorAtmosphere>();
-            Atmosphere.Initialize(Layout.IsCorrupted, camera);
+            if (!Atmosphere)
+            {
+                var atmosphereObject = new GameObject("Stairwell Atmosphere");
+                atmosphereObject.transform.SetParent(transform, false);
+                Atmosphere = atmosphereObject.AddComponent<StairwellInteriorAtmosphere>();
+                Atmosphere.Initialize(Layout.IsCorrupted, camera);
+            }
 
             GameObject musicObject =
                 new GameObject("Stairwell Music");
             musicObject.transform.SetParent(transform, false);
             Music =
                 musicObject.AddComponent<StairwellMusicPlayer>();
-            GameObject ambienceObject =
-                new GameObject("Stairwell Ambience");
-            ambienceObject.transform.SetParent(transform, false);
-            Ambience =
-                ambienceObject.AddComponent<
-                    StairwellAmbiencePlayer>();
+            Ambience = prepared?.TakeStreetAmbience(transform);
+            if (!Ambience)
+            {
+                var ambienceObject = new GameObject("Stairwell Ambience");
+                ambienceObject.transform.SetParent(transform, false);
+                Ambience = ambienceObject.AddComponent<StairwellAmbiencePlayer>();
+            }
             GameObject soundscapeObject =
                 new GameObject("Stairwell Soundscape");
             soundscapeObject.transform.SetParent(transform, false);
@@ -174,9 +176,14 @@ namespace BarPromenade
             // The corrupted composition has no lower compartment. A debug or
             // stale street arrival uses the same supported return platform.
             if (Layout.IsCorrupted) Arrival = StairwellArrivalKind.ApartmentDoor;
+            Vector3 spawn = Layout.GetSpawn(Arrival);
+            // Ordinary spawns start above the floor and settle under gravity.
+            // At a live handoff the outgoing capsule is already grounded.
+            if (prepared && Arrival == StairwellArrivalKind.StreetDoor)
+                spawn.y = Layout.StreetElevation + PlayerFactory.GroundedRootOffset;
             Player = PlayerFactory.Create(
                 transform,
-                Layout.GetSpawn(Arrival),
+                spawn,
                 camera,
                 Layout.IsCorrupted
                     ? new StairwellWalkableArea(Layout, World.Root, GameSessionState.StairwellLabyrinthPuzzles)

@@ -663,20 +663,22 @@ namespace BarPromenade
                 IndoorGaussianMaxRadius);
         }
 
+        internal static readonly DayNightVisualSample StairwellLighting = new(
+            new Color(.50f, .62f, .55f), .34f, new Color(.211f, .233f, .216f),
+            .30f, .72f, CityMoonlightRotation, 0f);
+
         public static Camera EnsureStairwellInterior()
         {
             Camera camera = EnsureCamera(
                 new Color(0.035f, 0.052f, 0.044f));
             LocalContactLighting.Install(camera, SceneIds.StairwellInterior);
             SetPostProcessing(camera, true);
-            ConfigureDirectionalLighting(
-                new Color(0.50f, 0.62f, 0.55f),
-                0.34f,
-                new Color(0.085f, 0.105f, 0.090f),
-                0.72f);
+            var light = StairwellLighting;
+            ConfigureDirectionalLighting(light.DirectionalLightColor, light.DirectionalLightIntensity,
+                light.AmbientLightColor, light.ShadowStrength, light.DirectionalLightRotation);
 
             RenderSettings.fog = false;
-            RenderSettings.reflectionIntensity = 0.30f;
+            RenderSettings.reflectionIntensity = light.ReflectionIntensity;
             DynamicGI.UpdateEnvironment();
             return camera;
         }

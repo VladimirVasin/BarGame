@@ -170,13 +170,13 @@ namespace BarPromenade
             get;
             private set;
         } = HomeArrivalKind.Normal;
-        /// <summary>Shared progression for the apartment and city, including late days.</summary>
+        /// <summary>Calendar-driven world progression, including late days.</summary>
         public static int CalendarAppearanceDayNumber => HomeApartmentDayRules.ResolveDay(GameDayNumber);
-        /// <summary>The sleep cut keeps its maximum apartment dressing across travel.</summary>
+        /// <summary>The sleep cut unlocks the altered stairwell route independently of the apartment.</summary>
         public static bool HomeSleepAppearanceActive { get; private set; }
-        public static int HomeAppearanceDayNumber => HomeSleepAppearanceActive
-            ? HomeApartmentDayRules.LastDayNumber
-            : CalendarAppearanceDayNumber;
+        // The authored 1–7 ranges are appearance presets selected in F9.
+        public static int HomeAppearanceDayNumber { get; private set; } = HomeApartmentDayRules.FirstDayNumber;
+
         public static AlpineVillageArrivalKind AlpineVillageArrival
         {
             get;
@@ -541,8 +541,7 @@ namespace BarPromenade
                 return false;
             }
 
-            // Explicit debug selection must still show its exact calendar
-            // appearance, including the current day after a sleep override.
+            // Re-selecting today's date also restores the ordinary stairwell.
             HomeSleepAppearanceActive = false;
             // A debug jump to a later day must land on that day's world,
             // not on day one's with a different number on it.
@@ -559,11 +558,17 @@ namespace BarPromenade
             return true;
         }
 
+        internal static bool TrySetDebugHomeAppearance(int level)
+        {
+            if (level < HomeApartmentDayRules.FirstDayNumber || level > HomeApartmentDayRules.LastDayNumber ||
+                level == HomeAppearanceDayNumber) return false;
+            HomeAppearanceDayNumber = level;
+            return true;
+        }
+
         internal static void CommitHomeSleepAppearance()
         {
-            // The technical sleep cut commits the two maximum appearances
-            // together. It may raise accumulated decay, never erase a dose
-            // already beyond the last presentation threshold.
+            // Preserve any dose already beyond the last presentation threshold.
             HomeSleepAppearanceActive = true;
             HeroCorruptionDose = Math.Max(HeroCorruptionDose,
                 HeroCorruptionRules.MinimumDoseForLevel(HeroCorruptionRules.LastLevel));
@@ -699,6 +704,7 @@ namespace BarPromenade
             OwnsMartens = false;
             Outfit = HeroOutfit.Workwear;
             HomeArrival = HomeArrivalKind.Normal;
+            HomeAppearanceDayNumber = HomeApartmentDayRules.FirstDayNumber;
             HomeSleepAppearanceActive = false;
             AlpineVillageArrival = AlpineVillageArrivalKind.Default;
             DebugCityMapOnArrivalRequested = false;

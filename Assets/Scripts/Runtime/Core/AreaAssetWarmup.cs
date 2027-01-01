@@ -278,10 +278,15 @@ namespace BarPromenade
             {
                 CityBlueprint blueprint = CityBlueprintCatalog.Resolve(GameSessionState.CityBlueprintId);
                 CityGenerationSettings settings = CityGenerationSettings.Default;
-                if (sceneName == SceneIds.City)
-                    CityLayoutCache.PrimeCityPlans(blueprint, settings, seed, trigger);
-                else
+                if (sceneName == SceneIds.HomeInterior)
                     CityLayoutCache.PrimeHomePlans(blueprint, settings, seed, trigger);
+                else if (SceneManager.GetActiveScene().name == SceneIds.StairwellInterior &&
+                         blueprint.Id == CityBlueprintCatalog.DefaultBlueprintId)
+                    // The porch needs street, bus and pedestrian routes first.
+                    // Use the shared planner slot while the hero walks to the door.
+                    CityLayoutCache.PrimeMapPlans(blueprint, settings, seed);
+                else
+                    CityLayoutCache.PrimeCityPlans(blueprint, settings, seed, trigger);
             }
             else if (AreaSceneCatalog.TryGetArea(sceneName, out GameAreaId area))
             {

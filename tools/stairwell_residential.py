@@ -52,7 +52,11 @@ def residential(add, box, swap, move, turn):
         for level in (0, 3.2, 6.4):
             # Real reveals for the doors at either end of the cross passage.
             z = -3.72 if side == 1 else -3.5
-            for lo, hi in ((-4.68, z - 0.62), (z + 0.62, -2.3)):
+            # Recess the masonry behind the live metal jamb and lintel.
+            # Their inner faces are exposed when the door swings open.
+            clearance = .012 if side == 1 and level == 3.2 else 0.
+            reveal = .62 + clearance
+            for lo, hi in ((-4.68, z - reveal), (z + reveal, -2.3)):
                 block(
                     plaster, side * 4.3, level + 1.6, (lo + hi) / 2, 0.24, 3.2, hi - lo
                 )
@@ -65,7 +69,8 @@ def residential(add, box, swap, move, turn):
                     1.37,
                     hi - lo,
                 )
-            block(plaster, side * 4.3, level + 2.76, z, 0.24, 0.88, 1.24)
+            block(plaster, side * 4.3, level + 2.76 + clearance / 2, z,
+                  .24, .88 - clearance, 2 * reveal)
             block(enamel, side * 3.04, level + 0.685, -2.306, 2.28, 1.37, 0.014)
             block(iron, side * 3.04, level + 1.387, -2.31, 2.28, 0.035, 0.016)
             if level == 6.4:
@@ -233,7 +238,7 @@ def residential(add, box, swap, move, turn):
                         0.81,
                     )
     windows(block, pipe, speck)
-    gate(block, pipe)
+    gate(block, pipe, slope)
     lobby(block, pipe, speck, rng)
     for label, solids in groups.items():
         geometry = kit.merge_all(solids)
@@ -318,20 +323,25 @@ def windows(block, pipe, speck):
                 block("Steel", x, base + 1.062, 2.67, 0.049, 0.038, 0.302, 0.004)
 
 
-def gate(block, pipe):
+def gate(block, pipe, slope):
     metal = "Locked grille"
-    for x in (-1.855, -1.543, -0.436, 0.17):
+    # Keep the corner on the inner rail of the gated (negative X) flight.
+    corner = -.17
+    left, right = -1.9, corner + .0425
+    posts = (-1.855, -1.543, -0.436, corner)
+    for x in posts:
         block(metal, x, 4.68, -2.36, 0.077, 2.96, 0.089, 0.006)
         for y in (3.226, 6.134):
             block("Oxide", x, y, -2.36, 0.123, 0.052, 0.152, 0.004)
     for y in (3.245, 5.483, 6.11):
-        block(metal, -0.84375, y, -2.36, 2.1125, 0.078, 0.079, 0.004)
+        block(metal, (left + right) / 2, y, -2.36, right - left, 0.078, 0.079, 0.004)
     # Fixed side panels and fanlight, with a separate inset hinged wicket.
-    for i in range(14):
-        x = -1.718 + i * 0.137
-        block(metal, x, 5.79, -2.36, 0.023, 0.585, 0.026)
-        if x < -1.6 or x > -0.38:
-            block(metal, x, 4.36, -2.36, 0.027, 2.17, 0.027)
+    for a, b, divisions in zip(posts, posts[1:], (2, 8, 2)):
+        for i in range(1, divisions):
+            x = a + (b - a) * i / divisions
+            block(metal, x, 5.79, -2.36, 0.023, 0.585, 0.026)
+            if divisions == 2:
+                block(metal, x, 4.36, -2.36, 0.027, 2.17, 0.027)
     for x in (-1.46, -0.52):
         block(metal, x, 4.36, -2.371, 0.049, 2.116, 0.062, 0.005)
     for y in (3.329, 3.684, 4.25, 5.06, 5.389):
@@ -363,8 +373,21 @@ def gate(block, pipe):
     pipe("Brass", -0.476, 4.259, -2.488, 0.013, 0.13, True)
     block("Oxide", -0.476, 4.145, -2.488, 0.158, 0.115, 0.076, 0.015)
     block("Iron", -0.476, 4.151, -2.528, 0.018, 0.035, 0.008, 0.004)
-    for i in range(9):
+    for i in range(8):
         block("Oxide", -1.797 + 0.224 * i, 3.336, -2.403, 0.071, 0.066, 0.007)
+
+    # Rise with the far handrail from the flat to the high landing. The
+    # upper rail is free-standing here; only the foot saddles grip the wood.
+    for y in (4.237, 5.483, 6.116):
+        slope(metal, corner, y + .8, -.8, .056, .064, 3., 1.6)
+    for i in range(23):
+        t = i / 22
+        post = i in (0, 11, 22)
+        width = .052 if post else .024
+        z = -2.30 + 3. * t
+        block(metal, corner, 5.176 + 1.6*t, z, width, 1.88, width, .003)
+        if post:
+            block("Oxide", -.207, 4.206 + 1.6*t, z, .119, .052, .098, .005)
 
 
 def lobby(block, pipe, speck, rng):

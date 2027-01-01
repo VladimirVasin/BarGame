@@ -252,7 +252,7 @@ namespace BarPromenade
         /// the game takes - once, whether the build finished, failed, lost
         /// its owner or the driver is disposed without a registration.
         /// </summary>
-        private void RestoreRendering()
+        internal void RestoreRendering()
         {
             if (!throttlesRendering)
             {

@@ -523,7 +523,7 @@ namespace BarPromenade
         {
             if (HomeFurnitureSurface.IsMaterial(renderer.sharedMaterial)) return;
             PlayerHomeExteriorSurfaceAppearance.ApplyProjected(renderer, surface, projection);
-            renderer.GetComponentInParent<HomeApartmentDressing>()?.RefreshRegisteredSurface(renderer);
+            renderer.GetComponentInParent<HomeApartmentDressing>(includeInactive: true)?.RefreshRegisteredSurface(renderer);
         }
 
         private static void ApplyHomeBalconyGlass(Renderer renderer)
@@ -543,7 +543,7 @@ namespace BarPromenade
                 BaseMapTransformId,
                 new Vector4(1f, 1f, 0f, 0f));
             renderer.SetPropertyBlock(properties);
-            renderer.GetComponentInParent<HomeApartmentDressing>()?.RefreshRegisteredSurface(renderer);
+            renderer.GetComponentInParent<HomeApartmentDressing>(includeInactive: true)?.RefreshRegisteredSurface(renderer);
         }
 
         private static void BuildDeck(

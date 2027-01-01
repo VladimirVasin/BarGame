@@ -1544,7 +1544,8 @@ namespace BarPromenade.Tests.PlayMode
             Vector3 positionBeforePreview = home.Player.GameObject.transform.position;
             foreach (int previewDay in new[] { 7, 3, 1 })
             {
-                Assert.That(debugWindow.TrySetGameDayNumber(previewDay), Is.True);
+                Assert.That(debugWindow.TrySetHomeAppearance(previewDay), Is.True);
+                Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(1));
                 Assert.That(dayController.AppliedDayNumber, Is.EqualTo(previewDay));
                 Assert.That(GameSessionState.GameTimeOfDayMinutes,
                     Is.EqualTo(clockBeforePreview));

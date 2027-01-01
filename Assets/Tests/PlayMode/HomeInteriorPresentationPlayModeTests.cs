@@ -16,6 +16,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             GameSessionState.BeginNewGame();
             GameSessionState.TrySetDebugGameDay(3);
+            GameSessionState.TrySetDebugHomeAppearance(3);
             GameSessionState.EnterHome();
             GameSessionState.ResetDrinkingState();
             GameSessionState.ResetEconomyState();
@@ -54,7 +55,7 @@ namespace BarPromenade.Tests.PlayMode
         public IEnumerator DiningCorner_WallpaperMeetsWithoutOverlap()
         {
             GameSessionState.TryStartGameTimeAt(5 * 60 + 32);
-            Assert.That(GameSessionState.TrySetDebugGameDay(7), Is.True);
+            Assert.That(GameSessionState.TrySetDebugHomeAppearance(7), Is.True);
             yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior, LoadSceneMode.Single);
             var home = Object.FindAnyObjectByType<HomeInteriorRoot>();
             Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(7));

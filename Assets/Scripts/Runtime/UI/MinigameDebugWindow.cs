@@ -57,8 +57,6 @@ namespace BarPromenade
             cityMap != null && cityMap.DebugTeleportEnabled;
         public int CurrentGameDayNumber =>
             GameSessionState.GameDayNumber;
-        private bool HasPendingApartmentDay => homeDayController != null &&
-            homeDayController.AppliedDayNumber != homeDayController.PendingDayNumber;
         public int CurrentHeroCorruptionLevel =>
             GameSessionState.HeroCorruptionLevel;
         public bool CanSpawnLoadedCanneryTruck =>
@@ -99,8 +97,7 @@ namespace BarPromenade
         }
 
         /// <summary>
-        /// Home shares this window's day buttons. Its former F9 shortcut
-        /// becomes an explicit button, leaving one owner of the key.
+        /// Home adds its own appearance selector and city shortcut to F9.
         /// </summary>
         public void BindHome(
             HomeInteriorRoot homeRoot,
@@ -191,13 +188,14 @@ namespace BarPromenade
                 return false;
             }
 
-            // After midnight the selected date may already be today's date
-            // while the room still has yesterday's appearance.
-            if (GameSessionState.TrySetDebugGameDay(dayNumber))
-                homeDayController?.RefreshImmediate();
-            else if (dayNumber != CurrentGameDayNumber || !HasPendingApartmentDay ||
-                     !homeDayController.RefreshImmediate())
-                return false;
+            if (!GameSessionState.TrySetDebugGameDay(dayNumber)) return false;
+            RetroAudio.Play(RetroSfxId.UiMove);
+            return true;
+        }
+
+        public bool TrySetHomeAppearance(int level)
+        {
+            if (!IsOpen || !homeDayController || !homeDayController.TrySetDebugAppearance(level)) return false;
             RetroAudio.Play(RetroSfxId.UiMove);
             return true;
         }
@@ -490,15 +488,21 @@ namespace BarPromenade
             Section(171f, "debug.section.world");
             int day = DrawLevels(190f, "debug.day", GameSessionState.FirstDebugGameDayNumber,
                 GameSessionState.LastDebugGameDayNumber, CurrentGameDayNumber,
-                GameSessionState.HomeSleepAppearanceActive || HasPendingApartmentDay);
+                GameSessionState.HomeSleepAppearanceActive);
             if (day >= 0) TrySetGameDayNumber(day);
             DrawWeatherControls();
 
-            Section(246f, "debug.section.tools");
-            DrawTools();
+            if (homeDayController)
+            {
+                int preset = DrawLevels(246f, "opening.location.home", HomeApartmentDayRules.FirstDayNumber,
+                    HomeApartmentDayRules.LastDayNumber, homeDayController.AppliedDayNumber);
+                if (preset >= 0) TrySetHomeAppearance(preset);
+            }
+            else Section(246f, "debug.section.tools");
+            DrawTools(homeDayController ? 274f : 265f);
             string message = cashError ? "debug.cash.invalid" : LastLaunchErrorKey;
             if (!string.IsNullOrEmpty(message))
-                GUI.Label(new Rect(104f, 322f, 432f, 20f), LocalizationService.Get(message), footerStyle);
+                GUI.Label(new Rect(104f, 328f, 432f, 20f), LocalizationService.Get(message), footerStyle);
         }
 
         private void Section(float y, string key)
@@ -578,24 +582,24 @@ namespace BarPromenade
             }
         }
 
-        private void DrawTools()
+        private void DrawTools(float y)
         {
             bool speed = GameTimeScaleRuntime.DebugSpeedSelectionEnabled;
-            if (Button(new Rect(104f, 265f, 213f, 24f),
+            if (Button(new Rect(104f, y, 213f, 24f),
                 (speed ? "[X] " : "[ ] ") + LocalizationService.Get("debug.speed_selection"), speed))
             {
                 GameTimeScaleRuntime.SetDebugSpeedSelectionEnabled(!speed);
                 RetroAudio.Play(RetroSfxId.UiMove);
             }
             bool coordinates = PlayerCoordinatesHud.CoordinatesEnabled;
-            if (Button(new Rect(323f, 265f, 213f, 24f),
+            if (Button(new Rect(323f, y, 213f, 24f),
                 (coordinates ? "[X] " : "[ ] ") + LocalizationService.Get("debug.player_coordinates"), coordinates))
             {
                 PlayerCoordinatesHud.CoordinatesEnabled = !coordinates;
                 RetroAudio.Play(RetroSfxId.UiMove);
             }
 
-            var map = new Rect(104f, 293f, cannery != null ? 213f : 432f, 24f);
+            var map = new Rect(104f, y + 28f, cannery != null ? 213f : 432f, 24f);
             if (cityMap != null)
             {
                 string key = DebugTeleportEnabled ? "debug.teleport.enabled" : "debug.teleport.disabled";
@@ -603,7 +607,7 @@ namespace BarPromenade
             }
             else if (homeCityShortcut != null && Button(map, LocalizationService.Get("debug.home.skip_to_city")))
                 TrySkipHomeToCityMap();
-            if (cannery != null && Button(new Rect(323f, 293f, 213f, 24f),
+            if (cannery != null && Button(new Rect(323f, y + 28f, 213f, 24f),
                 LocalizationService.Get("debug.cannery.spawn_loaded"), enabled: CanSpawnLoadedCanneryTruck))
                 TrySpawnLoadedCanneryTruck();
         }

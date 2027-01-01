@@ -21,6 +21,7 @@ namespace BarPromenade
             internal readonly HomeArrivalKind HomeArrival;
             internal readonly HeroOutfit Outfit;
             internal readonly bool OwnsMartens;
+            internal readonly int HomeAppearanceDayNumber;
             internal readonly bool HomeSleepAppearanceActive;
             internal readonly AlpineVillageArrivalKind AlpineVillageArrival;
             internal readonly int AlcoholLoad;
@@ -80,6 +81,7 @@ namespace BarPromenade
                 HomeArrival = GameSessionState.HomeArrival;
                 Outfit = GameSessionState.Outfit;
                 OwnsMartens = GameSessionState.OwnsMartens;
+                HomeAppearanceDayNumber = GameSessionState.HomeAppearanceDayNumber;
                 HomeSleepAppearanceActive = GameSessionState.HomeSleepAppearanceActive;
                 AlpineVillageArrival = GameSessionState.AlpineVillageArrival;
                 AlcoholLoad = GameSessionState.AlcoholLoad;
@@ -164,6 +166,7 @@ namespace BarPromenade
             HomeArrival = saved.HomeArrival;
             Outfit = saved.Outfit;
             OwnsMartens = saved.OwnsMartens;
+            HomeAppearanceDayNumber = saved.HomeAppearanceDayNumber;
             HomeSleepAppearanceActive = saved.HomeSleepAppearanceActive;
             AlpineVillageArrival = saved.AlpineVillageArrival;
             AlcoholLoad = saved.AlcoholLoad;

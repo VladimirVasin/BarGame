@@ -560,7 +560,7 @@
   camera0;cost unmeasured.
 
 - **Accepted architecture exception 2026-10-29 — post-sleep corruption route:**
-  Opaque Home cut commits apartment7/hero dose floor7 atomically; higher dose
+  Opaque Home cut sets hero dose floor7; higher dose
   stays, held-rig apply precedes wake. `HomeSleepAppearanceActive` selects
   corrupted Stairwell; the dated distortion/statue decision owns its presentation.
   New Game/debug-day clears mode; dose resets independently.
@@ -611,7 +611,7 @@
   pages: `Resources/SurfaceDamage`; no macro frac/repeat. Both use Lit/dither
   full-URP routes, cached MPB/material bindings and exact earlier-state restore;
   original Lit pass targets; chart/matrix uniforms disable GPU instancing.
-  Home1–7 ramps local wear on permanent surfaces; household props enter by day.
+  Home presets 1–7 control surface wear and household props.
   No per-renderer image/material. Lights/contacts/
   routes/all24 effect providers stay; no scene/text/lore/occult/blood. Surfaces:
   damp/peeling plaster, ceiling water damage, floor soil/abrasion, stained/frayed
@@ -3155,8 +3155,7 @@
   same value. The imported meshes, bind poses and `rootBone` assignments stay
   untouched. The bounded active NPC population makes the extra offscreen
   skinning cost preferable to angle-dependent missing limbs or whole figures.
-- **Accepted 2026-12-15, user — arch (§6/18/21).** Day 1–7 sets cast and Home.
-  Home samples on entry. Sleep pins Home to 7 until an F9 day selection.
+- **Accepted 2026-12-15, user — arch (§6/18/21).** Day 1–7 sets the cast.
   Seven `OrdinaryWorker` IDs. Day 3 adds the samovar, day 5 the radio facing in.
   User exception (§16.6/18/21). Takeover talk and speaker/listener gestures
   escalate on days 2–7. Solo ignores entry. In company freeze work and radio.
@@ -4855,6 +4854,9 @@
   Seal out of view and restore local framing.
   The walkup peephole belongs to the moving leaf, outside the fixed iron mesh.
   Keep the original deteriorated landing without the walkup fitting.
+- **Accepted exception 2027-01-01, user — Stairwell ↔ City.**
+  Carry the same live grip both ways. Only a cold exit holds the closed
+  handle for an unscaled glance and breath during staging.
 - **Accepted exception 2026-12-24, user — Other scene doors.**
   Grounded DoorUse commits at handle contact. Only the per-side DoorShot
   opens. Refusal recovers. Preload during 1.6s unscaled void, activate at black.
@@ -5536,10 +5538,10 @@
   ownership; the unfolded sofa keeps the live sleep-surface contract.
   Household batches by room/finish/day range. Fridge magnets ride the leaf,
   covers follow bed actions. Curtains filter the window. Rack and bin clear paths.
-  `HomeApartmentDressing` owns visual day groups, and
-  `HomeApartmentDayController` samples the calendar on build or resident
-  return (user `2026-12-15`). Dressing, balcony and alarm display mode hold
-  through midnight. Only the sleep cut and explicit F9 selection change them inside.
+- **Accepted 2027-01-01, user — manual apartment appearance.**
+  Only Home F9 selects presets 1–7. New Game starts at 1. Checkpoints retain
+  the choice. `HomeApartmentDayController` applies dressing, curtains, balcony
+  and clock on selection and arrival. Sleep and dates leave them intact.
 - **Accepted architecture exception — 2026-09-05, explicit user request —
   the existing locked room is interactable from day one:** the story bible's
   §11 rule withholding its prompt until Act III is lifted only for one ordinary
@@ -5553,10 +5555,9 @@
   story §6 replaces the earlier door-count acceptance check with a test that
   the interaction reveals no fact about the room's contents.
 - **Accepted architecture exception — 2026-09-05, explicit user request —
-  seven calendar appearances of the apartment:** day1 modest/kept;2–7 ordinary
-  neglect, maximum retained. Separate from acts/world0–5/intoxication; sleep's
-  maximum coupling/final balcony seal have their own exceptions. No act/finale/
-  cat-feeding change. Exact clamped debug7→1 restores day1; ordinary days progress forward.
+  seven appearances of the apartment:** 1 modest/kept, 2–7 ordinary
+  neglect. Separate from acts/world0–5/intoxication. Final balcony seal
+  has its own exception. No act/finale/cat-feeding change. F9 7→1 restores 1.
   Sleep/sobering/reentry never clean it. Light/circulation/contacts/fixed-camera
   readability stay; no guests/clues/flies/blood/supernatural effects. Story§6/art§7.
 - **Accepted — Data-first interactive Home refrigerator:**
@@ -7236,7 +7237,7 @@
   only the reflected head/neck RGB after that copy while the eye camera owns
   the action; all other property-block values still follow their sources.
   The five patches that stand in for the flat-sized slabs are registered with
-  `HomeApartmentDressing` so they age with the days like the surfaces they
+  `HomeApartmentDressing` so they share the preset of the surfaces they
   continue. The builder refuses to run if the plate it must plug has drifted
   from the hole's constant rectangle, so a moved sink is caught at build time
   rather than as a slot in the wall. One asymmetry is accepted knowingly: no

@@ -1152,6 +1152,12 @@ namespace BarPromenade
         private float ShiftPower(int task, float floor) =>
             workShifts[task]?.Working(GameSessionState.GameTimeOfDayMinutes) == true ? Mathf.Min(1f, floor*1.35f) : floor;
 
+        internal void ApplyDoorSpill(int slot, float gain)
+        {
+            if ((uint)slot >= streetLightPool.Length || !streetLightPool[slot]) return;
+            streetLightPool[slot].intensity = pooledLightBaseIntensities[slot] * GetPooledIntensityFactor(slot) * gain;
+        }
+
         private float GetPooledIntensityFactor(int poolIndex) =>
             RequestedPower(poolIndex) * CityPowerGrid.At(streetLightPool[poolIndex].transform.position);
 

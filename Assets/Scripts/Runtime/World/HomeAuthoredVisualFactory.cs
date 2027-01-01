@@ -59,7 +59,9 @@ namespace BarPromenade
             RuntimePrimitiveFactory.SetColor(renderer, tint ?? part.Tint);
             if (material == null && Enum.TryParse(part.sheet, out HomeSurfaceKind surface))
                 ApplySurface(renderer, part, surface, SurfaceProjection.BoxXZ, tint ?? part.Tint);
-            parent.GetComponentInParent<HomeApartmentDressing>()?.Register(part, result);
+            // A seamless return builds the room under an inactive staging root.
+            // Its day ranges must be bound before the door reveals any geometry.
+            parent.GetComponentInParent<HomeApartmentDressing>(includeInactive: true)?.Register(part, result);
             return result;
         }
 
@@ -78,7 +80,7 @@ namespace BarPromenade
                 properties.SetVector("_BaseMap_ST", new Vector4(1f, 1f, 0f, 0f));
                 renderer.SetPropertyBlock(properties);
             }
-            renderer.GetComponentInParent<HomeApartmentDressing>()?.RegisterSurface(
+            renderer.GetComponentInParent<HomeApartmentDressing>(includeInactive: true)?.RegisterSurface(
                 renderer, kind, ageAcrossDays: part.role != "decor", damageKey: part.name);
         }
 

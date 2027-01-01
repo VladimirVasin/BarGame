@@ -30,8 +30,8 @@ namespace BarPromenade
                 yield return WaitFor("sleep_face", () => home.Sleep.Phase == HomeSleepPhase.Nightmare, 15);
                 yield return WaitFor("sleep_nightmare", () => home.Sleep.Phase == HomeSleepPhase.Cut, 15);
                 yield return WaitFor("sleep_montage", () => home.Sleep.Phase == HomeSleepPhase.Startle, 15);
-                Require(GameSessionState.HomeSleepAppearanceActive && home.ApartmentDays.AppliedDayNumber == 7,
-                    "Seventh apartment state");
+                Require(GameSessionState.HomeSleepAppearanceActive && home.ApartmentDays.AppliedDayNumber == 1,
+                    "Sleep changed the apartment preset or failed to unlock the stairwell");
                 yield return WaitFor("sleep_startle", () => home.Sleep.Phase == HomeSleepPhase.Waking, 15);
                 yield return WaitFor("sleep_recover", () => home.Sleep.Phase == HomeSleepPhase.Returning, 45);
                 yield return WaitFor("sleep_return", () => home.Sleep.WaitingForStandUp, 30);

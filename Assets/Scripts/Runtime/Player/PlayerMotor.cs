@@ -731,6 +731,10 @@ namespace BarPromenade
             BalanceEffort = 0;
             if (controller == null || !controller.enabled)
             {
+                // The street shot bridges two solid walls on its authored path.
+                // Keep the previous guided step for the character graph.
+                if (interactionPoseMoveActive && doorStepFrame == Time.frameCount - 1 &&
+                    SceneTransitionService.Guides(this)) return;
                 StopPlanarMotion();
                 return;
             }

@@ -205,7 +205,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Map arrival ground | Area-owned ground; City lot/XYZ arrivals re-sample land Y and move occupied markers to a clear street. | `ICityMapTeleportGround`, `CityMap{City,MountainRoad}TeleportGround` | Current |
 | Scene transition | Guarded loads/cleanup; closed entrance leaves stay solid and door-action docks clear. | `PlayerDoorAction{Plan,Controller,Target}`, `ApartmentEntranceDoor`, `CityGameRoot` | Current |
 | Area loading | Baked sectors. Gap: district-wide scenery at start. | `AreaTravelService`, `LocationResidency`, `AreaAssetWarmup`, `CityBankStreaming` | Partial |
-| Door shots | Flat ↔ landing live. Other grips cut to black. | `ApartmentPassage`, `DoorShot`, `DoorTransition{Root,Timeline,Direction}` | Current |
+| Door shots | Flat ↔ stairs ↔ city live. Others fade to black. | `ApartmentPassage`, `DoorShot`, `DoorTransition{Root,Timeline,Direction}` | Current |
 | Session state / checkpoint | Latest scene-entry RAM snapshot; pause restores progress/world. New Game/exit clears; no disk save. | `GameSessionState`, `SessionCheckpointService`, `CheckpointWorldState` | Current |
 | Bar drink service | Menu/repeat/receipt;beer/wine three portions,full wine;guest FIFO/look/nod. | `BarDrink*`, `BarRepeatGesture`, `BarBartenderServiceQueue` | Current |
 | Intoxication and hangover | Sway, falls, poppy, ringing, shared HP, −5 HP/spasm until sip. | `AlcoholBlackout`, `BlackoutHearing`, `HangoverState`, `IntoxicationStatusController` | Current |
@@ -214,7 +214,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Hero nausea bouts | Motion and sips pace bouts. Walking gauge, relief and soiling. | `HeroNauseaClock`, `HeroNauseaGaugeModel`, `AlcoholMotion` | Current |
 | Bar interior and exterior | Fitted counter, taps, booths. Worn WC, shared door, exclusive access and broken mirror. | `BarInteriorLayout*`, `BarWashroom*`, `InteriorHingedDoorInteraction` | Current |
 | Player home interior | 12×8×2.9m. Sofa, TV, armchair, kitchen, locked room, balcony. | `HomeInteriorModelLibrary`, `HomeDiningSeatPlan`, `HomeViewingCorner` | Current |
-| Apartment calendar appearance | Dressing/light 1–7 at entry. Sleep 7, F9 live. | `HomeApartmentDressing`, `HomeApartmentDay{Rules,Controller}` | Current |
+| Apartment appearance | Home F9 presets 1–7. Independent of sleep and date. | `HomeApartmentDressing`, `HomeApartmentDay{Rules,Controller}` | Current |
 | Ordinary stairwell | Shoulder view. Locked grille. | `StairwellLayoutPlanner`, `PlayerCameraFollow.Stairwell` | Current |
 | After sleep | Puzzle pickups, crowbar wakes crowd. Safe room 3/retry. | `StairwellLabyrinth*`, `StairwellPickup*`, `StairwellEncounter*` | Current |
 | City facade presentation | Ground contact blanks prototype bays. Clipped Home boxes use legacy 4×4. | `CityGroundSurfaceSystem`, `CityBuildingWindowSlotAppearance` | Current |

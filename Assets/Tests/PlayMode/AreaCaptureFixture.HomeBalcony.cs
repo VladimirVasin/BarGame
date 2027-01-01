@@ -345,7 +345,8 @@ namespace BarPromenade.Tests.PlayMode
                 yield return PressBalconyInteract(input, keyboard);
                 Assert.That(door.OwnsActiveInteraction, Is.True, door.LastBlockReason);
                 bool opened = false, crossed = false, tookHandle = false, closedHandle = false;
-                bool fold = false, unfold = false;
+                bool fold = false, unfold = false, bracedBeforeFold = false;
+                float foldingBrace = 0f, closingBrace = 0f;
                 float maxError = 0f, maxTurn = 0f, drift = 0f;
                 Quaternion view = Camera.main.transform.rotation;
                 Transform support = null;
@@ -378,6 +379,12 @@ namespace BarPromenade.Tests.PlayMode
                     if (support)
                         drift = Mathf.Max(drift, Vector3.ProjectOnPlane(support.position - planted, Vector3.up).magnitude);
                     bool closing = door.ClosingAfterPassage;
+                    if (door.Braced)
+                    {
+                        if (closing && !door.IsClosed) closingBrace += Time.deltaTime;
+                        else if (!closing && door.IsClosed) bracedBeforeFold = true;
+                        else if (!closing) foldingBrace += Time.deltaTime;
+                    }
                     if (!door.IsClosed && !door.IsOpen)
                     {
                         Assert.That(door.ContactWeight, Is.EqualTo(1f));
@@ -409,9 +416,14 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(home.CameraFollow.FixedPoseActive, Is.EqualTo(!returning));
                 CaptureCurrentCamera(Camera.main, SceneIds.HomeInterior, tag + "-end");
                 if (!returning) CaptureClosedBalcony(home, true);
-                string report = $"{tag} grip={maxError:F3} turn={maxTurn:F2} support={drift:F3}";
+                string report = $"{tag} grip={maxError:F3} turn={maxTurn:F2} support={drift:F3} " +
+                    $"braced={bracedBeforeFold} fold={foldingBrace:F2} close={closingBrace:F2}";
                 TestContext.WriteLine(report);
                 Assert.That(fold && unfold, Is.True, report);
+                Assert.That(bracedBeforeFold, Is.True, report);
+                Assert.That(foldingBrace, Is.GreaterThan(.20f), report);
+                Assert.That(closingBrace, Is.GreaterThan(.20f), report);
+                Assert.That(door.Braced, Is.False, "The folding stile kept the left palm after release.");
                 Assert.That(maxError, Is.LessThan(.05f), report);
                 Assert.That(maxTurn, Is.LessThan(140f * Time.captureDeltaTime), report);
                 Assert.That(drift, Is.LessThan(.025f), report);

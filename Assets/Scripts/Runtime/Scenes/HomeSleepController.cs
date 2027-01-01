@@ -27,7 +27,6 @@ namespace BarPromenade
         private readonly ContextualCameraDirector cameraDirector = new ContextualCameraDirector();
         private readonly HomeSleepAudioCue.Sequence bedAudio = new HomeSleepAudioCue.Sequence();
         private HomeInteriorRoot home;
-        private HomeApartmentDressing wearPreview;
         private Transform head;
         private Player3DCharacterPresentation hero;
         private float elapsed;
@@ -242,8 +241,6 @@ namespace BarPromenade
                         montageBeat++;
                         montageBeatRevealed = false;
                         elapsed = nextBeat;
-                        if (montageBeat == 0) wearPreview = home.Room.GetComponent<HomeApartmentDressing>();
-                        if (wearPreview) wearPreview.PreviewSleepWear((montageBeat + 1f) / MontageBeatCount);
                         int level = montageStartLevel + Mathf.CeilToInt(
                             (HeroCorruptionRules.LastLevel - montageStartLevel) *
                             ((montageBeat + 1f) / MontageBeatCount));
@@ -260,7 +257,6 @@ namespace BarPromenade
                     {
                         if (!home.ApartmentDays.CommitSleepAppearance(home.Bed)) { Restore(true); return; }
                         committed = true;
-                        wearPreview = null;
                         // Keep a committed dark frame before revealing the waking room.
                         elapsed = CutCommitSeconds;
                         return;
@@ -605,8 +601,6 @@ namespace BarPromenade
             hero?.ReleaseSleepBodyPresentation(this);
             hero?.ReleaseContextualFacialExpression(this);
             ownsFace = false;
-            if (wearPreview) wearPreview.PreviewSleepWear(0f);
-            wearPreview = null;
             if (!committed && hero != null && hero.CorruptionAppearance != null)
                 hero.CorruptionAppearance.ApplyLevel(GameSessionState.HeroCorruptionLevel);
             if (cancelBed && home != null && home.Bed != null && home.Bed.OwnsActiveInteraction)

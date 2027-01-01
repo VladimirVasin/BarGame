@@ -7,7 +7,7 @@ namespace BarPromenade.Tests
     public sealed class SleepWorldWearTests
     {
         [Test]
-        public void MontageRampsWithoutAdvancingDaysAndCancelsToOriginalFinish()
+        public void ApartmentPresetsScaleWearAndRestoreOriginalFinish()
         {
             var root = new GameObject("Sleep wear");
             try
@@ -25,26 +25,21 @@ namespace BarPromenade.Tests
                 var original = wall.sharedMaterial;
                 float previous = Wear();
                 Assert.That(previous, Is.Zero);
-                for (int i = 1; i <= HomeSleepController.MontageBeatCount; i++)
+                for (int level = 2; level <= 7; level++)
                 {
-                    dressing.PreviewSleepWear((float)i / HomeSleepController.MontageBeatCount);
+                    dressing.ApplyDay(level);
                     float current = Wear();
                     Assert.That(current, Is.GreaterThan(previous));
-                    Assert.That(dressing.AppliedDayNumber, Is.EqualTo(1));
+                    Assert.That(dressing.AppliedDayNumber, Is.EqualTo(level));
                     previous = current;
                 }
                 Assert.That(previous, Is.EqualTo(1f));
                 var chart = block.GetVector("_SurfaceDamageRect");
-                dressing.PreviewSleepWear(0f);
+                dressing.ApplyDay(1);
                 Assert.That(Wear(), Is.Zero);
                 Assert.That(wall.sharedMaterial, Is.SameAs(original));
                 dressing.ApplyDay(4);
-                float partial = Wear();
-                dressing.PreviewSleepWear(.5f);
-                Assert.That(Wear(), Is.GreaterThan(partial));
-                dressing.PreviewSleepWear(0f);
-                Assert.That(Wear(), Is.EqualTo(partial));
-                dressing.PreviewSleepWear(.8f);
+                Assert.That(Wear(), Is.InRange(.4f, .5f));
                 dressing.ApplyDay(7);
                 Assert.That(Wear(), Is.EqualTo(1f));
                 Assert.That(block.GetVector("_SurfaceDamageRect"), Is.EqualTo(chart));

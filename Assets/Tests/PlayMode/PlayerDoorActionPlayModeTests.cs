@@ -264,6 +264,7 @@ namespace BarPromenade.Tests.PlayMode
         public IEnumerator Travel_GripsEachHandleOnceBeforeRecovery()
         {
             using var context = CreateContext("Door travel contact");
+            var missed = new System.Collections.Generic.List<string>();
             foreach (DoorView view in System.Enum.GetValues(typeof(DoorView)))
             {
                 var target = context.Target;
@@ -282,6 +283,7 @@ namespace BarPromenade.Tests.PlayMode
                     count++;
                     Assert.That(context.Interaction.Phase, Is.EqualTo(PlayerAnimatedInteractionPhase.Looping), shot.id);
                     Assert.That(context.Controller.AtHandle, Is.True);
+                    if (!context.Controller.Braced) missed.Add(shot.id);
                     Assert.That(Vector3.Distance(context.Controller.RightGrip.position, target.HandlePosition),
                         Is.LessThan(.015f), shot.id);
                 }), Is.True, shot.id);
@@ -292,8 +294,10 @@ namespace BarPromenade.Tests.PlayMode
                 target.enabled = false;
                 yield return null;
                 Assert.That(context.Player.Motor.InputEnabled, Is.True);
+                Assert.That(context.Controller.Braced, Is.False, "Left hand remained on " + shot.id);
                 target.enabled = true;
             }
+            Assert.That(missed, Is.Empty, "Left palm missed on " + string.Join(", ", missed));
         }
 
         private static DoorTestContext CreateContext(string label)

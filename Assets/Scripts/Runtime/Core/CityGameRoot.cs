@@ -407,7 +407,9 @@ namespace BarPromenade
                 (GameSessionState.ReturnKind == CityReturnKind.PlayerHome ||
                  GameSessionState.ReturnKind == CityReturnKind.Pawnshop ||
                  NewGameStartService.PendingCityLocation == NewGameLocation.Ridge);
-            if (ridgeArrival)
+            // The street exit primes the route memos on this layout. Join
+            // that worker before the district starts reading the same plans.
+            if (ridgeArrival && GameSessionState.ReturnKind != CityReturnKind.PlayerHome)
                 Layout = CityLayoutCache.GetLayoutForBarSelection(blueprint, settings, GameSessionState.CitySeed);
             else
             {
@@ -446,6 +448,7 @@ namespace BarPromenade
             World = firstDistrict.World;
             ReportWorld(World, Layout);
             ReportWorldInventory();
+            if (firstRidge) yield return new CompositionStep("ridge_inventory", .65f);
 
             if (districtPlan == null) Night = firstDistrict.Night;
             else Night = CityNightWorldBuilder.Build(transform, EmptyNightPlan, System.Array.Empty<BarEntrance>());
@@ -510,6 +513,7 @@ namespace BarPromenade
                 GameLog.Field("y", spawnPosition.y),
                 GameLog.Field("z", spawnPosition.z),
                 GameLog.Field("walkable", spawnIsWalkable));
+            if (firstRidge) yield return new CompositionStep("ridge_arrival", .67f);
             stepTimer.Restart();
             Player = PlayerFactory.Create(
                 transform,
@@ -535,6 +539,7 @@ namespace BarPromenade
                         arrivalForward.normalized,
                         Vector3.up);
             }
+            if (firstRidge) yield return new CompositionStep("ridge_hero", .68f);
             Ambience.Bind(Layout, Player.GameObject.transform, districtPlan,
                 (World.SeacoastPlan ?? (districtPlan == null ? null : CityWorldPlans.GetOrCreate(Layout).Seacoast))?.Port);
             LocationMusic = CityLocationMusicDirector.Create(
@@ -542,6 +547,7 @@ namespace BarPromenade
                 Player.GameObject.transform,
                 Music,
                 World.CemeteryPlan ?? (districtPlan == null ? null : CityCemeteryPlanner.Create(Layout)));
+            if (firstRidge) yield return new CompositionStep("ridge_ambience", .69f);
             stepTimer.Restart();
             // Both memoised per layout (the plan per seed too): a primed
             // start, or a second entry, reads them; the walkable area

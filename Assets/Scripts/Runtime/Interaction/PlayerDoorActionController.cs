@@ -26,7 +26,10 @@ namespace BarPromenade
         private float loopElapsedSeconds;
         private bool ownsAction;
         private VillageWorkroomHandContacts hands;
-        private PlayerDoorActionTarget travel;
+        private DoorArmBalance freeArm;
+        private PlayerDoorActionTarget travel, locked;
+        internal bool ShotOwnsGrip { get; set; }
+        internal bool Braced => freeArm.Braced;
         private ResourceRequest preparation;
         private bool attempted;
         public bool AtHandle { get; private set; }
@@ -160,11 +163,18 @@ namespace BarPromenade
                 ClearOwnership();
             }
 
+            if (accepted && owner is PlayerDoorActionTarget local && local.Shot == null &&
+                local.TryGetComponent<LockedDoorInteraction>(out _))
+            {
+                locked = local;
+                hands ??= new VillageWorkroomHandContacts(transform, GetComponentInChildren<Player3DAssetRegistry>());
+            }
             if (accepted && owner is PlayerDoorActionTarget target && target.Shot != null)
             {
                 travel = target;
                 hands ??= new VillageWorkroomHandContacts(transform, GetComponentInChildren<Player3DAssetRegistry>());
-                if (target.Shot.id != nameof(DoorView.FlatOut) && target.Shot.id != nameof(DoorView.FlatIn))
+                if (target.Shot.id is not (nameof(DoorView.FlatOut) or nameof(DoorView.FlatIn)
+                    or nameof(DoorView.StreetOut) or nameof(DoorView.StreetIn)))
                     preparation = Resources.LoadAsync<GameObject>(target.Shot.Resource);
             }
             return accepted;
@@ -206,7 +216,8 @@ namespace BarPromenade
 
         private void LateUpdate()
         {
-            if (!travel || !ownsAction ||
+            freeArm.Restore();
+            if ((!travel && !locked) || !ownsAction ||
                 (SceneTransitionService.IsTransitioning && !SceneTransitionService.Guides(interaction.Actor.Motor))) return;
             bool loop = interaction.Phase == PlayerAnimatedInteractionPhase.Looping;
             bool exiting = interaction.Phase == PlayerAnimatedInteractionPhase.Exiting;
@@ -214,6 +225,13 @@ namespace BarPromenade
             VillageWorkroomHandContacts.RefreshPresentation(interaction.Actor, interaction);
             float weight = loop ? 1f : Mathf.SmoothStep(0f, 1f, interaction.PhaseProgress);
             if (exiting) weight = 1f - weight;
+            if (ShotOwnsGrip) return;
+            // The off hand finds purchase a fraction before the lever comes
+            // down. A locked leaf carries the weight but never starts a swing.
+            float pressure = Mathf.SmoothStep(0f, 1f, weight / .87f);
+            if (weight > 0f)
+                freeArm.Reach(hands, transform, weight, (travel ? travel : locked).Support(pressure));
+            if (!travel) return;
             // Keep a small gap until the measured contact sample, including
             // the rare cold load that lasts beyond the approach.
             bool ready = loop && (preparation == null || preparation.isDone);
@@ -298,7 +316,9 @@ namespace BarPromenade
 
         private void ClearOwnership()
         {
-            travel = null;
+            freeArm.Restore();
+            travel = locked = null;
+            ShotOwnsGrip = false;
             preparation = null;
             attempted = AtHandle = false;
             activeOwner = null;

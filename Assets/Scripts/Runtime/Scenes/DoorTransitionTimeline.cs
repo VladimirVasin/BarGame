@@ -60,10 +60,7 @@ namespace BarPromenade
                 elapsedTime,
                 HandleStartTime,
                 HandleEndTime);
-            float doorOpen = SmootherRange(
-                elapsedTime,
-                DoorOpenStartTime,
-                DoorOpenEndTime);
+            float doorOpen = Swing(elapsedTime, DoorOpenEndTime);
             float cameraPush = SmootherRange(
                 elapsedTime,
                 CameraPushStartTime,
@@ -85,6 +82,14 @@ namespace BarPromenade
                 cameraPush,
                 Mathf.Max(revealOpacity, fadeOutOpacity),
                 elapsedTime >= TotalDuration);
+        }
+
+        // Start under load, carrying more of the travel into the second
+        // half. Both ends are at rest even on the shortest catalogue shot.
+        internal static float Swing(float elapsedTime, float finish)
+        {
+            float t = Mathf.InverseLerp(DoorOpenStartTime, finish, elapsedTime);
+            return t * t * (1f + 2f * t * (1f - t));
         }
 
         private static float SanitizeElapsedTime(float elapsedTime)

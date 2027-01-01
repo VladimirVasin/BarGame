@@ -496,9 +496,9 @@ namespace BarPromenade
             }
 
             this.corrupted = corrupted;
-            sceneCamera = camera != null ? camera : Camera.main;
             if (corrupted)
             {
+                sceneCamera = camera != null ? camera : Camera.main;
                 ApplyCorruptedEnvironment();
                 CreateUpperGlow();
                 // Finite reflected light from the surviving apartment fixture
@@ -520,7 +520,7 @@ namespace BarPromenade
             else
             {
                 // Keep the door heads readable above the cut-off of the troughs.
-                SceneAmbientLight.Apply(new Color(.211f,.233f,.216f));
+                SceneAmbientLight.Apply(RuntimeSceneSetup.StairwellLighting.AmbientLightColor);
                 AddTube("Ground Entrance Light", GroundEmitterPosition, new Color(.58f, .72f, .60f), 6.4f, true);
                 AddTube("Middle Landing Light", MiddleEmitterPosition, new Color(.60f, .72f, .69f), 6.8f);
                 AddTube("Apartment Landing Light", ApartmentEmitterPosition, new Color(.89f, .72f, .47f), 6.8f);

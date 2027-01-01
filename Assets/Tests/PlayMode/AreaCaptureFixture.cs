@@ -1679,14 +1679,14 @@ namespace BarPromenade.Tests.PlayMode
                 conversation.Advance(.1f);
                 GameSessionState.CommitHomeSleepAppearance();
                 yield return null;
-                Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(7));
+                Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(1));
                 CheckCast(1);
                 Assert.That(debug.Open(), Is.True);
                 foreach (int day in new[] { 1, 2, 3, 4, 5, 6, 7, 2, 1, 7 })
                 {
                     Assert.That(debug.TrySetGameDayNumber(day), Is.True);
                     yield return null;
-                    Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(day));
+                    Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(1));
                     CheckCast(day);
                     if (day == 3 || day == 5) yield return CaptureCast(day);
                     if (day > 1) yield return CheckArgument(day);
@@ -3428,7 +3428,7 @@ namespace BarPromenade.Tests.PlayMode
                     if (home.ApartmentDays.AppliedDayNumber != day)
                     {
                         Assert.That(home.DebugWindow.Open(), Is.True);
-                        Assert.That(home.DebugWindow.TrySetGameDayNumber(day), Is.True);
+                        Assert.That(home.DebugWindow.TrySetHomeAppearance(day), Is.True);
                         Assert.That(home.DebugWindow.Close(), Is.True);
                     }
                     Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(day));
@@ -3469,8 +3469,9 @@ namespace BarPromenade.Tests.PlayMode
                     if (day == 7)
                     {
                         home.Player.Motor.Teleport(initialPosition);
-                        Assert.That(GameSessionState.TrySetDebugGameDay(day), Is.True);
-                        home.ApartmentDays.RefreshImmediate();
+                        Assert.That(home.DebugWindow.Open(), Is.True);
+                        Assert.That(home.DebugWindow.TrySetHomeAppearance(day), Is.True);
+                        Assert.That(home.DebugWindow.Close(), Is.True);
                         Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(day));
                         Assert.That(home.BalconyDoor.IsSealed, Is.True);
                         GameSessionState.AdvanceGameTime((float)((22 * 60 - GameSessionState.GameTimeOfDayMinutes)
@@ -3854,6 +3855,24 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(room.Cat.Anchors.GrinRenderer, Is.Null);
                 Assert.That(room.World.Root.Find("Third Floor").GetComponent<Renderer>().bounds.max.y,
                     Is.EqualTo(6.4f).Within(.002f));
+                // The two rails share a Z span but rise in opposite directions.
+                // Check the imported return against the gated side of the well.
+                var grille = room.World.Root.Find("Walkup Locked grille").GetComponent<MeshFilter>();
+                var upper = room.Layout.UpperFlight;
+                var gate = room.World.UpperBlocker.bounds;
+                Bounds iron = grille.GetComponent<Renderer>().bounds;
+                Assert.That(iron.max.x, Is.EqualTo(gate.max.x).Within(.002f));
+                Assert.That(iron.max.x, Is.LessThan(0f));
+                Assert.That(iron.max.z, Is.EqualTo(upper.Start.y + upper.RunLength).Within(.04f));
+                foreach (Vector3 local in grille.sharedMesh.vertices)
+                {
+                    Vector3 point = grille.transform.TransformPoint(local);
+                    float along = (point.z - upper.Start.y) / upper.RunLength;
+                    if (along <= 0f) continue;
+                    float tread = Mathf.Lerp(upper.BaseElevation, upper.TopElevation, along);
+                    Assert.That(point.x, Is.InRange(upper.Start.x + upper.Width * .5f, 0f));
+                    Assert.That(point.y - tread, Is.InRange(.97f, 3f));
+                }
                 var skin = Resources.Load<Texture2D>("NewYearSet/SphynxLap");
                 Assert.That(skin, Is.Not.Null);
                 foreach (var part in room.Cat.Anchors.Renderers)
@@ -3908,6 +3927,7 @@ namespace BarPromenade.Tests.PlayMode
                     CaptureCurrentCamera(camera, SceneIds.StairwellInterior, "walkup-" + name, 960, 540);
                 }
                 Detail("skin", room.Cat.transform.position + Vector3.up * .196f, new(.08f,.085f,-.59f));
+                Detail("grille-side", new(-.17f, 4.85f, -1.6f), new(1.6f, -.12f, -2.04f));
                 motor.Teleport(new Vector3(-.79f,1.64f,1.87f));
                 room.Player.GameObject.transform.rotation = Quaternion.identity;
                 for (int i = 0; i < 5; i++) yield return null;

@@ -244,6 +244,17 @@ namespace BarPromenade.Tests.PlayMode
                 foreach (var part in root.DoorPivot.GetComponentsInChildren<Renderer>())
                     height = Mathf.Max(height, part.bounds.size.y);
                 Assert.That(height, Is.EqualTo(shot.height - .036f).Within(.006f), shot.id);
+                float eye = root.Camera.transform.localPosition.y;
+                float press = DoorTransitionTimeline.DoorOpenStartTime;
+                root.ApplyPose(DoorTransitionTimeline.Evaluate(press));
+                Assert.That(root.CurrentPose.DoorOpen, Is.Zero, shot.id);
+                Assert.That(root.Camera.transform.localPosition.y, Is.LessThan(eye - .02f), shot.id);
+                Assert.That(root.Camera.fieldOfView, Is.LessThan(shot.lens), shot.id);
+                root.ApplyPose(DoorTransitionTimeline.Evaluate(Mathf.Lerp(press, shot.finish, .1f)));
+                Assert.That(root.CurrentPose.HandleTurn, Is.EqualTo(1f).Within(.001f), shot.id);
+                root.ApplyPose(DoorTransitionTimeline.Evaluate(Mathf.Lerp(press, shot.finish, .5f)));
+                Assert.That(root.CurrentPose.DoorOpen, Is.InRange(.32f, .43f), shot.id);
+                Assert.That(root.CurrentPose.HandleTurn, Is.Zero, shot.id);
                 foreach (float time in new[] { .24f, .76f })
                 {
                     root.ApplyPose(DoorTransitionTimeline.Evaluate(time));

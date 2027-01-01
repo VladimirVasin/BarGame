@@ -55,7 +55,7 @@ namespace BarPromenade
             pivot = door.transform;
             scratch = new MaterialPropertyBlock();
             room = transform.parent;
-            dressing = room.GetComponentInParent<HomeApartmentDressing>();
+            dressing = room.GetComponentInParent<HomeApartmentDressing>(includeInactive: true);
             originalPosition = pivot.localPosition;
             originalRotation = pivot.localRotation;
             originalScale = pivot.localScale;

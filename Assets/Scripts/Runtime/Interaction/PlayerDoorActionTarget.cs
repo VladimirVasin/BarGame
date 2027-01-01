@@ -43,6 +43,41 @@ namespace BarPromenade
             gesture = PlayerDoorActionPlan.CreateStationary(plan.InteractionPosition, dock, facing);
         }
 
+        // Door space looks out towards the actor. Pick a spot on the solid
+        // stile above the latch or just inside the shoulder on a wide panel.
+        internal static Vector3 PalmOffset(DoorShot shot)
+        {
+            // At a crossed grip the left shoulder is already over the latch.
+            float reach = shot.grip.x > 0f ? .065f : .46f;
+            float x = Mathf.Min(shot.grip.x + reach, shot.width * .5f - .095f);
+            float depth = Mathf.Clamp(shot.grip.z - .077f, .022f, .065f);
+            switch (shot.id)
+            {
+                case nameof(DoorView.StreetOut): x = -.14f; depth = .065f; break;
+                case nameof(DoorView.StreetIn): x = .06f; depth = .05f; break;
+                case nameof(DoorView.FlatIn): x = .025f; depth = .065f; break;
+                case nameof(DoorView.FlatOut): x = .47f; depth = .026f; break;
+                // The warehouse dock stands outside the latch stile. Brace
+                // on the projecting architrave of the shared apartment door.
+                case nameof(DoorView.WarehouseIn): x = .698f; depth = .15f; break;
+            }
+            return new Vector3(x, Mathf.Max(1.38f, shot.grip.y + .21f), depth);
+        }
+
+        internal PlayerWallReachPose Support(float weight)
+        {
+            Vector3 normal = -plan.EntryFacingDirection;
+            Vector3 point;
+            if (Shot != null)
+                point = HandlePosition + Quaternion.LookRotation(normal) * (PalmOffset(Shot) - Shot.grip);
+            else
+            {
+                point = plan.InteractionPosition + Vector3.Cross(Vector3.up, normal) * .17f;
+                point.y = plan.EntryRootPosition.y + 1.34f;
+            }
+            return new PlayerWallReachPose(false, point, normal, weight, SurfaceGesture.Brace, 0f, 0f);
+        }
+
         public bool IsConfigured { get; private set; }
         public PlayerDoorActionPlan Plan => plan;
         public float InitialVerticalTolerance =>

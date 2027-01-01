@@ -31,7 +31,7 @@ namespace BarPromenade
             lastFrame = Time.frameCount;
             if (IsDoor)
             {
-                if (!owner.TrySetDoorOpen(DoorIndex, !LodgeShelterSessionState.IsDoorOpen(DoorIndex)))
+                if (!owner.BeginDoor(DoorIndex))
                     interactor.ShowFeedback("lodge.door.blocked", 1.5f);
             }
             else if (Action == LodgeShelterAction.Lantern)

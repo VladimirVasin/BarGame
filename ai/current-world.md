@@ -126,7 +126,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   five-second input lock/localized Wake Up-Quit. Wake sets `06:00`, starts
   clock/alarm, hides menu; alarm stops after three unscaled seconds.
   Legacy/debug start wide. He stirs, rubs an eye, reaches the edge R then L, puts on slippers and stands.
-- Home F9: reversible apartment day `1–7` and City-at-home/map.
+- Home F9: reversible apartment preset `1–7` and City-at-home/map.
   Opening/contextual/door/modal owners block it;
   map button retains the one-shot arrival request consumed after transition;
 - session clock: New Game prepares actual day1/05:00 before Home composition,
@@ -1529,7 +1529,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   alcoholic servings add their authored intoxication gain before the live cap;
   cumulative dose thresholds: `0/120/300/540/840/1200/1620`, severity
   `0/.10/.23/.40/.60/.80/1`. Sobering/washing retain dose; technical Home sleep
-  raises it to level7 with apartment view7. New Game clears it; calendar and
+  raises it to level7. New Game clears it; calendar and
   world scale `0–5` stay separate.
   Blender `HeroCorruption` changes head/neck/trunk/hands and garment volume;
   face/bare-skin/dialogue atlases retain expression, speech and soiled twins.
@@ -1919,11 +1919,18 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   camera initializes, so the leaf is behind him and the first outdoor frame
   is already an over-shoulder view. This covers bar, home, supermarket,
   church and the mother's house without encoding geometry in transition enums;
-- `ApartmentPassage` stages Home or the ordinary/broken landing on approach.
-  The lens holds for the swing, then crosses the actual sill. The old scene
-  unloads behind its entrance fragment. Other doors use `DoorTransition`
-  with a separate Blender door, grip motion, swing and camera. The unscaled 1.6 s shot opens onto black during destination
-  preload. Activation waits for blackout;
+- `ApartmentPassage` follows the hero through the apartment and street doors.
+  The apartment grip keeps both sides of the sill. On entry the camera crosses
+  from the landing grade into the home lighting as the door reveals the hall.
+  At street level the lobby joins the live city. The leaf controls lamp spill.
+  Camera depth blends sky, fill, sun, fog and grading. Entry keeps the lobby
+  fixtures and parks the city after the latch closes. Exit wakes the city or
+  stages the home district with only the landing camera drawing at the grip.
+  The lens holds his left profile through a long blink and sigh, returning
+  after city setup. Door swing mixes ambience. The landing keeps its loop.
+  The left palm loads with the grip. Hinges creak under movement. Local
+  doors include the lodge. Other travel uses a separate Blender door in
+  `DoorTransition`. Its unscaled 1.6 s shot opens onto black before activation.
 - `StairwellInterior`:sleep keeps lower shell,breaks roof/seals descent.
   Domestic→shaft/machines/loops/abyss;gravity/3P,fixed below. E:weave/delivery/birds/mounted levers;hero hidden,
   rig/grips/UI margins kept. A/D/←→ select;E queues1 short action;Q exits.
@@ -2087,18 +2094,17 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   an owned filter retains seat E/prompt through cleanup.
   Five living sheets preserve bathroom/balcony maps. `HomeWallPainting` adds
   anonymous wall art with silent standing close-up/E-Esc exit, no text/reward;
-- `HomeApartmentDayRules`/`HomeApartmentDayController` sample days 1–7 on entry.
-  Dressing, alarm mode and balcony hold through midnight. Final7 keeps original micro
+- `HomeApartmentDayController` applies the session preset on entry and F9 selection.
+  New Game starts at 1. Checkpoints retain dressing, alarm mode and balcony. Final7 keeps original micro
   albedos and adds unique whole-wall/object damage: damp/peeling plaster,
   ceiling watermarks, floor abrasion, stained/frayed textiles/furniture grime.
   `SurfaceDamageManifest`/≤2 shared2048 linearRGBA atlases cover Home/Stairwell;
   continuous shell pieces share room-plane charts, objects/semantic aliases get
   local charts, mirrors inherit source. No per-renderer images/materials.
   Shared Lit/dither + MPBs restore exactly. Household poses replace each other.
-  Curtains temper the window. Sleep's final opaque
-  commit atomically sets apartment7/hero dose floor7 on the held rig before wake.
-  Override persists Home/Stairwell; calendar/quests/acts/alcohol stay. New session/
-  F9 day clears it. debug is exactly reversible. Sobering/visits never clean;
+  Curtains temper the window. Sleep sets hero dose floor7 and the altered stairwell
+  before wake. New session/F9 day clears the stairwell override. Sleep, travel and
+  date changes preserve the chosen apartment preset.
 - one visually prominent data-first refrigerator fitted into a split kitchen
   counter, with an independently authored player-width approach; its enamel cabinet contains a
   hollow liner, three stained shelves, a lower drawer, frost, grime and two
@@ -2262,7 +2268,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   closed eyes as the owned camera pushes to the face, then holds `3 s`.
   A `1.2 s` head/neck/chest additive reacts without showing dream content.
   Cut entry plays one5.2s nonverbal `HomeSleepStartle` via2D Gameplay SFX.
-  The2.1s cut/cool overlay previews forms toward7; opaque1.92s commits dose/room.
+  The 2.1s cut previews hero forms toward 7. At 1.92s it commits dose and stairwell mode.
   Precommit cancel restores the session form; a.65s `Horror` close-up follows.
   `BedExit` extends the planted right arm before R→L feet, minimum3s recovery at.87/bow/breath,
   then6.8s camera return while that landmark stays held. `AwaitingStandUp` waits
@@ -2596,8 +2602,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   the current scene camera; actual pause/scene/disable clears the overlay;
 - `F9` City/Bar/Road/Home/Village: closes map, modal lock; clicks/Left/Right adjust
   intoxication `±20` within `0–100`, keep drink context. «Номер дня» `1–7`
-  keeps `HH:MM`/running/needs. Dates uncapped. Sleep locks Home at 7 until
-  day selection. Arch follows date. City teleport. Home→City map by home unless busy.
+  keeps `HH:MM`/running/needs. Dates uncapped. Arch follows date.
+  «Квартира» 1–7 changes Home independently. City teleport. Home→City map by home unless busy.
   Enter/button sets cash 0–9999. Editing owns arrows.
   Live rain/snow, wind, lightning. Auto uses current slot. Travel keeps weather, New Game clears.
   Committed drink protected. Default-on speed flag: `F1/F2/F3`

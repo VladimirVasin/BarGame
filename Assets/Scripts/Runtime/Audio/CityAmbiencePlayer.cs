@@ -16,7 +16,16 @@ namespace BarPromenade
         private AudioLowPassFilter secondFilter;
         private int lastMinute = -1;
         private AudioClip target;
-        private float untilSample;
+        private float untilSample, otherLevel;
+        private float doorGain = 1f;
+
+        // Keep the district handover moving even behind a closed door.
+        internal void SetDoorGain(float gain)
+        {
+            doorGain = gain;
+            Source.volume = (OutputVolume - otherLevel) * gain;
+            other.volume = otherLevel * gain;
+        }
 
         internal void Bind(CityLayout city, Transform player, CityDistrictStreamingPlan partition = null,
             CityPortPlan portPlan = null)
@@ -109,10 +118,10 @@ namespace BarPromenade
             Source.Stop();
             other.Stop();
             other.clip = null;
-            other.volume = 0f;
+            otherLevel = 0f;
             target = AtHero();
             Source.clip = target;
-            Source.volume = OutputVolume;
+            SetDoorGain(doorGain);
             untilSample = .2f;
             if (isActiveAndEnabled) Source.Play();
         }
@@ -155,11 +164,11 @@ namespace BarPromenade
             // Reverse immediately on a U-turn. A third district waits for
             // the occupied channel to fade out before replacing its clip.
             float goal = target == Source.clip ? 0f : OutputVolume;
-            float gain = Mathf.MoveTowards(other.volume, goal, seconds * OutputVolume / 1.2f);
-            other.volume = gain;
-            Source.volume = OutputVolume - gain;
-            if (gain != goal) return;
-            if (gain > 0f) (Source, other) = (other, Source);
+            otherLevel = Mathf.MoveTowards(otherLevel, goal, seconds * OutputVolume / 1.2f);
+            SetDoorGain(doorGain);
+            if (otherLevel != goal) return;
+            if (otherLevel > 0f) (Source, other) = (other, Source);
+            otherLevel = 0f;
             other.Stop();
             other.clip = null;
         }

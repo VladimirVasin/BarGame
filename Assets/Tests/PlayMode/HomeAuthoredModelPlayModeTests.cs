@@ -129,7 +129,7 @@ namespace BarPromenade.Tests.PlayMode
 
             foreach (int day in new[] { 7, 3, 1 })
             {
-                Assert.That(home.DebugWindow.TrySetGameDayNumber(day), Is.True);
+                Assert.That(home.DebugWindow.TrySetHomeAppearance(day), Is.True);
                 Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(day));
                 Assert.That(dressing.AppliedDayNumber, Is.EqualTo(day));
                 Assert.That(home.Player.GameObject.transform.position, Is.EqualTo(initialPosition));
@@ -643,7 +643,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(home.AlarmClock.DisplayedTime, Is.EqualTo("05:59"));
             Assert.That(home.DebugWindow.Open(), Is.False,
                 "The debug window must leave the sleeping prologue in control.");
-            Assert.That(home.DebugWindow.TrySetGameDayNumber(7), Is.False);
+            Assert.That(home.DebugWindow.TrySetHomeAppearance(7), Is.False);
             using (var captures = new HomeCaptures(camera))
             {
                 yield return WaitFor(() => home.AlarmClock.DisplayVisible,
@@ -685,8 +685,8 @@ namespace BarPromenade.Tests.PlayMode
         private void SelectDay(int day)
         {
             Assert.That(home.DebugWindow.Open(), Is.True);
-            if (GameSessionState.GameDayNumber != day)
-                Assert.That(home.DebugWindow.TrySetGameDayNumber(day), Is.True);
+            if (home.ApartmentDays.AppliedDayNumber != day)
+                Assert.That(home.DebugWindow.TrySetHomeAppearance(day), Is.True);
             Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(day));
             Assert.That(home.DebugWindow.Close(), Is.True);
         }

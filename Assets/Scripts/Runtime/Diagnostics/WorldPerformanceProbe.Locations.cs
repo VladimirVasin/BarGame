@@ -149,7 +149,7 @@ namespace BarPromenade
                 string phaseName = "home_day_" + day;
                 Mark(phaseName);
                 Require(home.DebugWindow.Open(), "Day selection");
-                if (GameSessionState.GameDayNumber != day) home.DebugWindow.TrySetGameDayNumber(day);
+                if (home.ApartmentDays.AppliedDayNumber != day) home.DebugWindow.TrySetHomeAppearance(day);
                 home.DebugWindow.Close();
                 Require(home.ApartmentDays.AppliedDayNumber == day, phaseName);
                 yield return Frames(phaseName, 110);

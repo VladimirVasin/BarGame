@@ -143,6 +143,15 @@ namespace BarPromenade
             }
         }
 
+        internal float DoorGain { get; private set; } = 1f;
+
+        internal void SetDoorGain(float gain)
+        {
+            if (DoorGain == gain) return;
+            DoorGain = gain;
+            ApplyLevel(Intensity);
+        }
+
         private float cover;
         internal void SetCover(float value)
         {
@@ -189,11 +198,11 @@ namespace BarPromenade
             }
 
             Source.volume =
-                MaximumVolume * Mathf.Pow(clamped, 0.85f) * Mathf.Lerp(1f, .34f, cover);
+                DoorGain * MaximumVolume * Mathf.Pow(clamped, 0.85f) * Mathf.Lerp(1f, .34f, cover);
             ToneFilter.cutoffFrequency = Mathf.Lerp(
                 QuietCutoffFrequency,
                 HeavyCutoffFrequency,
-                clamped) * Mathf.Lerp(1f, .48f, cover);
+                clamped) * Mathf.Lerp(1f, .48f, cover) * Mathf.Lerp(.32f, 1f, DoorGain);
         }
 
         private void OnDestroy()

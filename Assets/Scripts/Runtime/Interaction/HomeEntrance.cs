@@ -53,6 +53,13 @@ namespace BarPromenade
 
             PlayerDoorActionTarget doorAction =
                 GetComponent<PlayerDoorActionTarget>();
+            // The broken stairwell has no street entrance.
+            if (!GameSessionState.HomeSleepAppearanceActive)
+            {
+                if (!SceneTransitionService.BeginStreetPassage(doorAction, interactor))
+                    LogResult(false, string.Empty, "door_action_rejected");
+                return;
+            }
             if (!doorAction.TryBegin(
                     interactor,
                     () => CompleteDoorAction(interactor)))
@@ -94,7 +101,7 @@ namespace BarPromenade
                 accepted ? "accepted" : "transition_rejected");
         }
 
-        private static void ShowMailReminder(PlayerInteractor interactor)
+        internal static void ShowMailReminder(PlayerInteractor interactor)
         {
             interactor?.ShowFeedback("interaction.home_mailbox.reminder", 2f);
             LogResult(false, string.Empty, "mail_pending");

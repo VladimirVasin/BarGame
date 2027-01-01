@@ -542,7 +542,7 @@ namespace BarPromenade
                 yield return BuildRidgeGroundAndHomes(ridge, layout, walkableArea,
                     home => playerHome = home ?? playerHome, false);
                 yield return new CompositionStep("ridge_terrain_and_homes", 0.90f);
-                BuildRidgeDressing(ridge, layout, kioskShelters, railRests);
+                yield return BuildRidgeDressingSteps(ridge, layout, kioskShelters, railRests);
             }
 
             CityResidentialEntranceLighting.Build(world);
@@ -673,13 +673,16 @@ namespace BarPromenade
             yield return new CompositionStep("world_complete", 1f);
         }
 
-        private static void BuildRidgeDressing(Transform parent, CityLayout layout, List<Collider> rainShelters,
+        private static IEnumerator BuildRidgeDressingSteps(Transform parent, CityLayout layout, List<Collider> rainShelters,
             List<CityRailRestSpot> railRests, CityBankStreaming banks = null)
         {
             Transform At(Rect footprint) => banks?.GeometryParent(parent, footprint) ?? parent;
             CityHillsideSiteDetails.Build(parent, layout);
+            if (banks != null) yield return new CompositionStep("ridge_sites", .59f);
             RidgeRavineWorld.Build(parent, layout, rainShelters);
+            if (banks != null) yield return new CompositionStep("ridge_ravine", .61f);
             CityHillsideFurnitureWorld.Build(parent, layout);
+            if (banks != null) yield return new CompositionStep("ridge_furniture", .63f);
             Transform loft = CityPigeonLoftWorld.Build(parent, layout);
             var cobbler = CityCobblerSitePlan.ForLayout(layout);
             if (cobbler.IsEnabled)
@@ -690,6 +693,7 @@ namespace BarPromenade
 
             if (RidgeBasketballPlan.ForLayout(layout) is { } basketball)
                 RidgeBasketballCourt.Build(parent, layout, basketball);
+            if (banks != null) yield return new CompositionStep("ridge_court", .65f);
             var glassReturn = CityGlassReturnSitePlan.ForLayout(layout);
             if (glassReturn.IsEnabled)
             {
@@ -705,13 +709,17 @@ namespace BarPromenade
                     if (collider.isTrigger && collider.name == "Pigeon loft rain shelter") rainShelters.Add(collider);
 
             CityRailRestSpot.AddRidgePorches(layout, railRests);
+            if (banks != null) yield return new CompositionStep("ridge_porches", .67f);
             if (RidgeGaragePlan.ForLayout(layout) is { } garages)
                 rainShelters.Add(RidgeGarageWorld.Build(At(garages.Bounds), garages, true, railRests));
+            if (banks != null) yield return new CompositionStep("ridge_garages", .69f);
             if (RidgeCellarPlan.ForLayout(layout) is { } cellars)
                 RidgeCellarWorld.Build(At(cellars.Bounds), layout, cellars, true);
+            if (banks != null) yield return new CompositionStep("ridge_cellars", .71f);
             if (RidgeMotelPlan.ForLayout(layout) is { } motel)
                 RidgeMotelWorld.Build(At(motel.Court), motel, rainShelters);
             RidgeParkingWorld.Build(parent, layout, true);
+            if (banks != null) yield return new CompositionStep("ridge_parking", .73f);
             if (CityPawnshopPlan.TryCreate(layout, out var pawnshop))
             {
                 CityPawnshopWorld.Build(At(pawnshop.Bounds), pawnshop, true, out var shelter);

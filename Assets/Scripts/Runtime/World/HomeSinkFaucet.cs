@@ -90,7 +90,7 @@ namespace BarPromenade
         {
             HomeSurfaceAppearance.Apply(renderer, HomeSurfaceKind.PaintedMetal,
                 SurfaceProjection.BoxXY, tint);
-            renderer.GetComponentInParent<HomeApartmentDressing>()?.RegisterSurface(
+            renderer.GetComponentInParent<HomeApartmentDressing>(includeInactive: true)?.RegisterSurface(
                 renderer, HomeSurfaceKind.PaintedMetal);
         }
 

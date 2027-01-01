@@ -62,7 +62,7 @@ namespace BarPromenade.Tests.PlayMode
                 yield return LookAtWashroom(bar, door.InteractionPosition);
                 Assert.That(interactor.ActiveInteractable, Is.SameAs(door));
                 yield return PressWashroomUse(input, keyboard);
-                yield return WaitForWashroom(() => !door.OwnsActiveInteraction, "Opening did not finish.");
+                yield return WaitForWashroomSwing(door, 0f);
                 Assert.That(door.IsOpen, Is.True);
                 yield return WalkWashroom(bar, new Vector3(-4.2f, 0f, 4.48f));
                 yield return WalkWashroom(bar, new Vector3(-3.5f, 0f, 4.65f));
@@ -78,7 +78,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(interactor.ActiveInteractable, Is.SameAs(door));
                 Assert.That(interactor.PromptView.PromptKey, Is.EqualTo(door.PromptKey));
                 yield return PressWashroomUse(input, keyboard);
-                yield return WaitForWashroom(() => !door.OwnsActiveInteraction, "Closing did not finish.");
+                yield return WaitForWashroomSwing(door, 1f);
                 Assert.That(door.IsClosed, Is.True, "E must close the door behind the hero.");
                 Assert.That(washroom.Choice.IsOpen, Is.False);
 
@@ -466,6 +466,18 @@ namespace BarPromenade.Tests.PlayMode
             }
             motor.SetInputEnabled(true);
             yield return null;
+        }
+
+        private static IEnumerator WaitForWashroomSwing(InteriorHingedDoorInteraction door, float start)
+        {
+            bool loaded = false;
+            yield return WaitForWashroom(() =>
+            {
+                if (door.OpenFraction == start && door.Braced && door.ContactWeight > .9f) loaded = true;
+                return !door.OwnsActiveInteraction;
+            }, "Washroom swing did not finish.");
+            Assert.That(loaded, Is.True, $"Both hands should load the washroom door before it moves from {start}.");
+            Assert.That(door.Braced, Is.False, "Left hand still engaged after release.");
         }
 
         private static IEnumerator WaitForWashroom(Func<bool> ready, string message)

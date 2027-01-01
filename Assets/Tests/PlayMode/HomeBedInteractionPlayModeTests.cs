@@ -45,6 +45,7 @@ namespace BarPromenade.Tests.PlayMode
             GameSessionState.TrySetDebugHeroCorruptionLevel(1);
             GameSessionState.ResetEconomyState();
             GameSessionState.TrySetDebugGameDay(1);
+            GameSessionState.TrySetDebugHomeAppearance(1);
             GameSessionState.UpdateFatigue(
                 GameSessionState.DefaultFatigue);
             yield return null;
@@ -94,13 +95,14 @@ namespace BarPromenade.Tests.PlayMode
             GameSessionState.TrySetDebugHeroCorruptionLevel(1);
             GameSessionState.ResetEconomyState();
             GameSessionState.TrySetDebugGameDay(1);
+            GameSessionState.TrySetDebugHomeAppearance(1);
             GameSessionState.UpdateFatigue(
                 GameSessionState.DefaultFatigue);
             yield return null;
         }
 
         [UnityTest]
-        public IEnumerator Midnight_KeepsApartmentClockAndBalconyUntilReentry()
+        public IEnumerator MidnightAndReentry_KeepManualApartmentPreset()
         {
             GameSessionState.BeginNewGame();
             GameSessionState.PrepareHomeArrival(HomeArrivalKind.Normal);
@@ -108,13 +110,17 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(GameSessionState.TrySetDebugGameDay(6), Is.True);
             yield return LoadHome();
             var dressing = home.Room.GetComponent<HomeApartmentDressing>();
-            CheckAppearance(6);
+            CheckAppearance(1);
+            Assert.That(home.DebugWindow.TrySetHomeAppearance(6), Is.False);
+            Assert.That(home.DebugWindow.Open(), Is.True);
+            Assert.That(home.DebugWindow.TrySetHomeAppearance(6), Is.True);
+            Assert.That(home.DebugWindow.Close(), Is.True);
 
             GameSessionState.AdvanceGameTime((float)(61d / GameTimeState.GameMinutesPerRealSecond));
             yield return null;
             yield return null;
             Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(7));
-            Assert.That(home.ApartmentDays.PendingDayNumber, Is.EqualTo(7));
+            Assert.That(home.ApartmentDays.PendingDayNumber, Is.EqualTo(6));
             CheckAppearance(6);
             Assert.That(home.AlarmClock.DisplayedHour, Is.EqualTo(0));
             Assert.That(home.DebugWindow.Open(), Is.True);
@@ -124,16 +130,18 @@ namespace BarPromenade.Tests.PlayMode
 
             // A cached Home resumes under the door transition, with no new Awake.
             ((IResidentArrival)home).Resume();
-            CheckAppearance(7);
+            CheckAppearance(6);
             Assert.That(home.DebugWindow.Open(), Is.True);
             Assert.That(home.DebugWindow.TrySetGameDayNumber(1), Is.True);
+            CheckAppearance(6);
+            Assert.That(home.DebugWindow.TrySetHomeAppearance(7), Is.True);
             Assert.That(home.DebugWindow.Close(), Is.True);
-            CheckAppearance(1);
+            CheckAppearance(7);
             GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameDay);
             yield return null;
-            CheckAppearance(1);
+            CheckAppearance(7);
             Assert.That(home.DebugWindow.Open(), Is.True);
-            Assert.That(home.DebugWindow.TrySetGameDayNumber(2), Is.True);
+            Assert.That(home.DebugWindow.TrySetHomeAppearance(2), Is.True);
             Assert.That(home.DebugWindow.Close(), Is.True);
             CheckAppearance(2);
 
@@ -508,11 +516,11 @@ namespace BarPromenade.Tests.PlayMode
                     hero.ReapplyLatePresentationPose();
                     CaptureSleepFrame("01c-montage-stage-" + visibleLevel);
                 }
-                if (!sawCoveredCommit && home.ApartmentDays.AppliedDayNumber == 7)
+                if (!sawCoveredCommit && GameSessionState.HomeSleepAppearanceActive)
                 {
                     sawCoveredCommit = true;
                     Assert.That(home.Sleep.IsScreenDark, Is.True,
-                        "The maximum apartment dressing must commit under the dark cut.");
+                        "The hero and stairwell change under the dark cut.");
                     AssertSleepHeroCorruption(hero, initialHero);
                     Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(1));
                     Assert.That(GameSessionState.FatigueLevel, Is.EqualTo(67));
@@ -530,12 +538,12 @@ namespace BarPromenade.Tests.PlayMode
                 "Each intermediate form must be visible within the finite montage, including clothing and hair changes.");
             Assert.That(home.Sleep.Phase, Is.EqualTo(HomeSleepPhase.Startle));
             Assert.That(home.Sleep.IsScreenDark, Is.False);
-            Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(7));
-            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(7));
+            Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(1));
+            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(1));
             AssertSleepHeroCorruption(hero, initialHero);
             Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(1));
             Assert.That(GameSessionState.GameTimeOfDayMinutes - clockBefore,
-                Is.InRange(0d, 15d), "Sleep changes apartment appearance without skipping the calendar.");
+                Is.InRange(0d, 15d), "Sleep preserves the calendar.");
             Assert.That(home.Player.Motor.InputEnabled, Is.False);
             Assert.That(home.Player.Interactor.InputEnabled, Is.False);
             AssertContinuous3DPresentation(home, "BedSleepLoop");
@@ -710,6 +718,11 @@ namespace BarPromenade.Tests.PlayMode
             AssertExactPose(home.Player.GameObject.transform,
                 home.BedInteractionPlan.ExitRootPosition, home.BedInteractionPlan.ExitRotation);
             AssertSleepGameplayCamera();
+            Assert.That(home.ApartmentDays.BalconyBarrier.IsSealed, Is.False);
+            Assert.That(home.AlarmClock.IsSurrealDisplayActive, Is.False);
+            Assert.That(home.DebugWindow.Open(), Is.True);
+            Assert.That(home.DebugWindow.TrySetHomeAppearance(7), Is.True);
+            Assert.That(home.DebugWindow.Close(), Is.True);
             CaptureSleepFrame("03-corrupted-room");
             AreaCaptureFixture.CompleteHomeBedMotion("BedExit");
             AreaCaptureFixture.CompleteHomeBedScene();
@@ -755,8 +768,10 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(GameSessionState.FatigueLevel, Is.EqualTo(23),
                 "A completed sleep must not keep resetting fatigue.");
 
-            Assert.That(GameSessionState.TrySetDebugGameDay(1), Is.True);
-            Assert.That(home.ApartmentDays.RefreshImmediate(), Is.True);
+            Assert.That(home.DebugWindow.Open(), Is.True);
+            Assert.That(home.DebugWindow.TrySetHomeAppearance(1), Is.True);
+            Assert.That(home.DebugWindow.Close(), Is.True);
+            Assert.That(GameSessionState.HomeSleepAppearanceActive, Is.True);
             Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(1));
             Assert.That(home.ApartmentDays.BalconyBarrier.IsSealed, Is.False);
             Assert.That(home.ApartmentDays.BalconyBarrier.DoorCollider.enabled, Is.False);

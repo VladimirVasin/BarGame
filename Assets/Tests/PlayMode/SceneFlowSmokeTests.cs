@@ -1749,17 +1749,9 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(entrance.CanInteract(firstCity.Player.Interactor), Is.True);
             entrance.Interact(firstCity.Player.Interactor);
 
-            DoorTransitionRoot enteringDoor = null;
-            yield return WaitForLoadedRoot<DoorTransitionRoot>(
-                SceneIds.DoorTransition,
-                DoorTransitionRootName,
-                root => enteringDoor = root);
-            yield return WaitUntil(
-                () => enteringDoor.IsInitialized,
-                "Home entry door did not initialize.");
-            Assert.That(
-                enteringDoor.Direction,
-                Is.EqualTo(DoorTransitionDirection.EnterBuilding));
+            Assert.That(SceneTransitionService.IsTransitioning, Is.True);
+            yield return WaitUntil(() => !SceneTransitionService.IsTransitioning, "Street passage did not finish.");
+            Assert.That(SceneManager.GetSceneByName(SceneIds.DoorTransition).isLoaded, Is.False);
 
             StairwellInteriorRoot enteringStairwell = null;
             yield return WaitForLoadedRoot<StairwellInteriorRoot>(
@@ -1943,20 +1935,9 @@ namespace BarPromenade.Tests.PlayMode
             exitingStairwell.StreetExit.Interact(
                 exitingStairwell.Player.Interactor);
 
-            DoorTransitionRoot buildingExitDoor = null;
-            yield return WaitForLoadedRoot<DoorTransitionRoot>(
-                SceneIds.DoorTransition,
-                DoorTransitionRootName,
-                root => buildingExitDoor = root);
-            yield return WaitUntil(
-                () => buildingExitDoor.IsInitialized,
-                "Building exit door did not initialize.");
-            Assert.That(
-                buildingExitDoor.Direction,
-                Is.EqualTo(DoorTransitionDirection.ExitBuilding));
-            Assert.That(
-                GameSessionState.ReturnKind,
-                Is.EqualTo(CityReturnKind.PlayerHome));
+            Assert.That(SceneTransitionService.IsTransitioning, Is.True);
+            yield return WaitUntil(() => !SceneTransitionService.IsTransitioning, "Street passage did not finish.");
+            Assert.That(SceneManager.GetSceneByName(SceneIds.DoorTransition).isLoaded, Is.False);
 
             CityGameRoot returnedCity = null;
             yield return WaitForLoadedRoot<CityGameRoot>(
@@ -2732,6 +2713,295 @@ namespace BarPromenade.Tests.PlayMode
             return false;
         }
 
+        [UnityTest, Timeout(240000)]
+        [PrebuildSetup(typeof(StairwellAuthoredAssetsSetup))]
+        public IEnumerator StreetPassage_ColdExitEntryAndResidentExit()
+        {
+            bool capture = Environment.GetEnvironmentVariable("BP_STREET_FRAMES") == "1";
+            float savedDelta = Time.captureDeltaTime;
+            try
+            {
+                if (capture) Assert.That(AudioListener.volume, Is.Zero);
+                Time.captureDeltaTime = 1f / 30f;
+                GameSessionState.EnterHome();
+                GameSessionState.PrepareStairwellArrival(StairwellArrivalKind.StreetDoor);
+                yield return SceneManager.LoadSceneAsync(SceneIds.StairwellInterior);
+                CityGameRoot city = null;
+                float gripError = 0f, slide = 0f;
+                for (int trip = 0; trip < 3; ++trip)
+                {
+                    bool entering = trip == 1;
+                    var stairs = UnityEngine.Object.FindAnyObjectByType<StairwellInteriorRoot>();
+                    var actor = entering ? city.Player : stairs.Player;
+                    Component target = entering ? city.World.PlayerHome : stairs.StreetExit;
+                    PlacePlayerAtDoor(actor, target);
+                    (entering ? city.Camera.GetComponent<PlayerCameraFollow>() : stairs.CameraFollow).Snap();
+                    yield return null;
+                    if (entering)
+                    {
+                        ((IInteractable)target).Interact(actor.Interactor);
+                        Assert.That(SceneTransitionService.IsTransitioning, Is.False);
+                        Assert.That(GameSessionState.TryCollectWorldItem(HomeMailbox.SourceId, InventoryItemId.HomeBills), Is.True);
+                    }
+                    double previous = Time.realtimeSinceStartupAsDouble;
+                    double wait = 0, worst = 0, crossing = 0, worstMove = 0;
+                    int frames = 0, waitFrames = 0;
+                    float lastSun = RenderSettings.sun ? RenderSettings.sun.intensity : 0f;
+                    Color lastFill = SceneAmbientLight.ReferenceColor;
+                    float sunJump = 0, fillJump = 0;
+                    bool beforeGrip = false;
+                    ((IInteractable)target).Interact(actor.Interactor);
+                    Assert.That(SceneTransitionService.IsTransitioning, Is.True, $"trip {trip}");
+                    var shot = UnityEngine.Object.FindAnyObjectByType<ApartmentPassage>();
+                    int phase = 0;
+                    float deadline = Time.realtimeSinceStartup + 120f;
+                    float gap = 0f;
+                    var probe = shot.gameObject.AddComponent<ApartmentStrideProbe>();
+                    probe.Shot = shot;
+                    probe.WaitRig = actor.GameObject.GetComponentInChildren<Player3DAssetRegistry>();
+                    if (!entering)
+                    {
+                        probe.WaitCamera = stairs.CameraFollow.Camera.transform;
+                        probe.ListenForLanding(stairs);
+                    }
+                    bool profile = false, returningToGrip = false, mixed = false, pauseCaptured = false;
+                    bool beforePark = false, afterPark = false;
+                    float previousShadow = 0f, shadowJump = 0f;
+                    float lastEyeHeight = 0f;
+                    bool matchedEye = false;
+                    bool shadowSampled = false;
+                    CityGameRoot streetWorld = null;
+                    StairwellAmbiencePlayer landingBed = null;
+                    while (SceneTransitionService.IsTransitioning)
+                    {
+                        yield return null;
+                        double now = Time.realtimeSinceStartupAsDouble;
+                        double dt = (now - previous) * 1000d;
+                        previous = now;
+                        if (phase == 0) { wait += dt; worst = Math.Max(worst, dt); ++waitFrames; }
+                        else { crossing += dt; worstMove = Math.Max(worstMove, dt); ++frames; }
+                        float sun = RenderSettings.sun ? RenderSettings.sun.intensity : 0f;
+                        Color fill = SceneAmbientLight.ReferenceColor;
+                        float ds = Mathf.Abs(sun - lastSun), df = Mathf.Abs(fill.grayscale - lastFill.grayscale);
+                        sunJump = Mathf.Max(sunJump, ds);
+                        fillJump = Mathf.Max(fillJump, df);
+                        lastSun = sun;
+                        lastFill = fill;
+                        if (!profile && shot && shot.Listening && shot.GlanceArc > .99f)
+                        {
+                            profile = true;
+                            if (capture)
+                            {
+                                shot.RefreshHandContact();
+                                AreaCaptureFixture.CaptureCurrentCamera(stairs.CameraFollow.Camera,
+                                    "StreetPassageReview", "trip0-7", 800, 450);
+                                previous = Time.realtimeSinceStartupAsDouble;
+                            }
+                        }
+                        if (capture && !pauseCaptured && shot && shot.Listening && probe.EyesClosed > .59f)
+                        {
+                            pauseCaptured = true;
+                            shot.RefreshHandContact();
+                            AreaCaptureFixture.CaptureCurrentCamera(stairs.CameraFollow.Camera,
+                                "StreetPassageReview", "trip0-8", 800, 450);
+                            previous = Time.realtimeSinceStartupAsDouble;
+                        }
+                        if (profile && !returningToGrip && shot && shot.GlanceArc < .99f)
+                        {
+                            returningToGrip = true;
+                            var district = UnityEngine.Object.FindAnyObjectByType<CityGameRoot>();
+                            Assert.That(district && district.IsInitialized, Is.True, "Camera returned before city was ready");
+                        }
+                        if (capture && !beforeGrip && trip < 2 && shot && shot.Framed && !shot.Joined)
+                        {
+                            beforeGrip = true;
+                            AreaCaptureFixture.CaptureCurrentCamera(entering ? city.Camera : stairs.CameraFollow.Camera,
+                                "StreetPassageReview", $"trip{trip}-5", 800, 450);
+                            previous = Time.realtimeSinceStartupAsDouble;
+                        }
+                        Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), $"trip {trip} phase {phase}");
+                        Assert.That(SceneManager.GetSceneByName(SceneIds.DoorTransition).isLoaded, Is.False);
+                        if (!shot || !shot.Joined || !SceneTransitionService.IsTransitioning) continue;
+                        if (phase == 0)
+                        {
+                            var current = UnityEngine.Object.FindAnyObjectByType<CityGameRoot>();
+                            Assert.That(current.IsInitialized && !current.IsDormant, Is.True);
+                            Assert.That(GameTimeScaleRuntime.IsPaused, Is.False, "The loading clock must release the grip.");
+                            Assert.That(shot.MovingLeaf.gameObject.activeInHierarchy, Is.True);
+                            Assert.That(Camera.main, Is.SameAs(current.Camera));
+                            probe.HandoffArc = shot.GlanceArc;
+                            probe.View = current.Camera.transform;
+                            probe.LeftElbow = CityPedestrianHandProps.FindSocket(
+                                current.Player.GameObject.GetComponentInChildren<Player3DAssetRegistry>().ModelRoot, "forearm.L");
+                            streetWorld = current;
+                            landingBed = UnityEngine.Object.FindAnyObjectByType<StairwellAmbiencePlayer>();
+                        }
+                        if (!streetWorld.IsDormant && landingBed && shot.Swing > .35f &&
+                            landingBed.Source.volume > .006f && streetWorld.Ambience.Source.volume > .005f)
+                            mixed = true;
+                        if (entering && phase == 5 && RenderSettings.sun)
+                        {
+                            if (!streetWorld.IsDormant)
+                                lastEyeHeight = streetWorld.Camera.transform.position.y - streetWorld.Player.Motor.transform.position.y;
+                            else if (!matchedEye)
+                            {
+                                var arrived = UnityEngine.Object.FindAnyObjectByType<StairwellInteriorRoot>();
+                                float height = arrived.CameraFollow.Camera.transform.position.y - arrived.Player.Motor.transform.position.y;
+                                Assert.That(height, Is.EqualTo(lastEyeHeight).Within(.025f), "Actor rose during camera handoff");
+                                matchedEye = true;
+                            }
+                            float shadow = RenderSettings.sun.shadowStrength;
+                            if (shadowSampled) shadowJump = Mathf.Max(shadowJump, Mathf.Abs(shadow - previousShadow));
+                            previousShadow = shadow;
+                            shadowSampled = true;
+                        }
+                        if (capture && entering && phase == 5 &&
+                            (!beforePark && !streetWorld.IsDormant && shot.FinishingStride ||
+                             !afterPark && streetWorld.IsDormant))
+                        {
+                            if (streetWorld.IsDormant) afterPark = true;
+                            else beforePark = true;
+                            var cam = Camera.main;
+                            AreaCaptureFixture.CaptureCurrentCamera(cam, "StreetPassageReview",
+                                afterPark ? "trip1-9" : "trip1-8", 800, 450);
+                            previous = Time.realtimeSinceStartupAsDouble;
+                        }
+                        if (shot.ContactWeight >= .99f && shot.GripError > gap)
+                        {
+                            gap = shot.GripError;
+                            if (capture && gap > .02f)
+                                Debug.Log($"Street grip {gap:F4} trip {trip} close {shot.Closing} swing {shot.Swing:F3}");
+                        }
+                        bool sample = phase switch
+                        {
+                            0 => true,
+                            1 => shot.Swing >= .45f,
+                            2 => shot.Swing >= .98f,
+                            3 => shot.Closing && shot.Swing <= .55f,
+                            4 => shot.Closing && shot.Swing == 0f,
+                            _ => false
+                        };
+                        if (!sample) continue;
+                        if (capture && trip < 2)
+                        {
+                            shot.RefreshHandContact();
+                            AreaCaptureFixture.CaptureCurrentCamera(Camera.main, "StreetPassageReview",
+                                $"trip{trip}-{phase}", 800, 450);
+                            previous = Time.realtimeSinceStartupAsDouble;
+                        }
+                        ++phase;
+                    }
+                    Debug.Log($"Street stats {trip} pre {wait:F0}ms/{waitFrames} peak {worst:F0}ms " +
+                        $"move {crossing:F0}ms/{frames} peak {worstMove:F0}ms sunJump {sunJump:F3} fillJump {fillJump:F3}");
+                    if (capture && trip < 2)
+                        AreaCaptureFixture.CaptureCurrentCamera(Camera.main, "StreetPassageReview", $"trip{trip}-6", 800, 450);
+                    Assert.That(phase, Is.EqualTo(5), $"trip {trip}");
+                    Assert.That(sunJump, Is.LessThan(.10f), $"Street {trip} directional light snapped");
+                    Assert.That(fillJump, Is.LessThan(.05f), $"Street {trip} ambient light snapped");
+                    Debug.Log($"Street passage {trip} grip {gap:F4} drift {probe.Drift:F4} plants {probe.Plants} " +
+                        $"glance {probe.HeadTurn:F1} wait grip {probe.WaitGap:F4} feet {probe.WaitDrift:F4} " +
+                        $"pan {probe.WaitPan:F1} gaze {probe.MinGaze:F1} arc {probe.HandoffArc:F3} " +
+                        $"push {probe.PushSeconds:F2} brace {probe.Loaded}/{probe.OpenBrace:F2}/{probe.CloseBrace:F2} " +
+                        $"profile {probe.ProfileSeconds:F2} blink {probe.EyesClosed:F2} " +
+                        $"sigh {probe.ShoulderDrop:F3}m landing {probe.ClosedGain:F2}/{probe.OpenGain:F2}/{probe.LatchGain:F2} " +
+                        $"theme {probe.ThemePeak:F2} deferred {probe.Deferred} " +
+                        $"breath {probe.InhaleTime:F2}/{probe.ExhaleTime:F2}");
+                    if (entering)
+                    {
+                        Assert.That(matchedEye && shadowSampled, Is.True);
+                        Assert.That(shadowJump, Is.LessThan(.09f), "Shadow map switched at full strength");
+                        Assert.That(RenderSettings.sun.shadowStrength,
+                            Is.EqualTo(RuntimeSceneSetup.StairwellLighting.ShadowStrength).Within(.001f));
+                        Assert.That(UnityEngine.Object.FindAnyObjectByType<StairwellInteriorRoot>().Ambience,
+                            Is.SameAs(landingBed), "Stairwell ambience restarted on arrival");
+                    }
+                    else
+                    {
+                        Assert.That(streetWorld.RainSound.DoorGain, Is.EqualTo(1f));
+                        Assert.That(probe.ClosedGain, Is.GreaterThan(.97f), "Landing went quiet before the swing");
+                        Assert.That(probe.OpenGain, Is.InRange(.50f, .99f), "Lost the spatial loops at the sill");
+                        Assert.That(probe.LatchGain, Is.LessThan(.06f), "Landing still audible outside");
+                        Assert.That(probe.LostListener, Is.False, "Lost spatial sound during the pause");
+                        Assert.That(probe.EarlyFade, Is.False, "Playing theme faded before the swing");
+                        if (trip == 0) Assert.That(probe.ThemePeak, Is.GreaterThan(.1f), "Missing stairwell theme");
+                    }
+                    Assert.That(mixed, Is.True, "Both sides of the open street door must be audible");
+                    Assert.That(probe.OpenFlex, Is.GreaterThan(6f), "Free elbow stayed locked on the push");
+                    Assert.That(probe.CloseFlex, Is.GreaterThan(6f), "Free elbow stayed locked on the pull");
+                    Assert.That(probe.Waited, Is.EqualTo(trip == 0), "Only a cold exit should hesitate");
+                    if (probe.Waited)
+                    {
+                        Assert.That(returningToGrip, Is.True, "Camera did not reach the left profile");
+                        Assert.That(probe.HandoffArc, Is.GreaterThan(.12f), "Camera settled before the handle press");
+                        Assert.That(probe.WaitPan, Is.LessThan(44f), "Camera rushed the hesitation");
+                        Assert.That(probe.ProfileSeconds, Is.GreaterThan(2.6f), "Lens left the face too soon");
+                        Assert.That(probe.EyesClosed, Is.InRange(.54f, .9f), "Missing or repeated long blink");
+                        Assert.That(probe.ShoulderDrop, Is.GreaterThan(.018f), "No visible exhale after the inhale");
+                        Assert.That(probe.InhaleTime, Is.InRange(.78f, .90f), "Inhale missed the rising shoulders");
+                        Assert.That(probe.ExhaleTime, Is.InRange(.96f, 1.09f), "Exhale missed the closed blink");
+                        Assert.That(probe.BreathReleased, Is.True, "Breath source survived the pause");
+                        Assert.That(probe.MinGaze, Is.GreaterThan(30f), "Hero faced the lens");
+                        Assert.That(probe.HeadTurn, Is.InRange(30f, 48f), "One restrained look to the side");
+                        Assert.That(probe.WaitGap, Is.LessThan(.015f), "Hand left the closed handle");
+                        Assert.That(probe.WaitDrift, Is.LessThan(.02f), "Feet moved during the pause");
+                    }
+                    gripError = Mathf.Max(gripError, gap);
+                    slide = Mathf.Max(slide, probe.Drift);
+                    Assert.That(probe.Loaded, Is.True, "Left hand joined after door started moving");
+                    Assert.That(probe.OpenBrace, Is.GreaterThan(.40f), "Left palm missed the push");
+                    Assert.That(probe.CloseBrace, Is.GreaterThan(.24f), "Left palm missed the closing edge");
+                    Assert.That(probe.PushSeconds, Is.GreaterThan(entering ? 2.9f : 3.3f), "Rushed the threshold");
+                    Assert.That(probe.Plants, Is.InRange(11, entering ? 15 : 23), "Street step cadence");
+                    UnityEngine.Object.Destroy(probe);
+                    Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(entering ? SceneIds.StairwellInterior : SceneIds.City));
+                    Assert.That(GameSessionState.ReturnKind, Is.EqualTo(CityReturnKind.None));
+                    if (entering)
+                    {
+                        Assert.That(city.IsDormant, Is.True);
+                        var landing = UnityEngine.Object.FindAnyObjectByType<StairwellInteriorRoot>();
+                        Assert.That(landing.Arrival, Is.EqualTo(StairwellArrivalKind.StreetDoor));
+                        Assert.That(landing.World.StreetDoor.Find("Street Door Leaf").gameObject.activeInHierarchy, Is.True);
+                        Assert.That(landing.Player.Interactor.InputEnabled, Is.True);
+                    }
+                    else
+                    {
+                        var current = UnityEngine.Object.FindAnyObjectByType<CityGameRoot>();
+                        if (trip == 2) Assert.That(current, Is.SameAs(city));
+                        city = current;
+                        Assert.That(city.Player.Interactor.InputEnabled, Is.True);
+                        Assert.That(city.Player.GameObject.GetComponent<CharacterController>().enabled, Is.True);
+                        Assert.That(Vector3.ProjectOnPlane(city.Player.Motor.transform.position -
+                            city.World.PlayerHome.ReturnPosition, Vector3.up).magnitude, Is.LessThan(.05f));
+                    }
+                }
+                Assert.That(gripError, Is.LessThan(.025f), "Street door grip missed");
+                Assert.That(slide, Is.LessThan(.025f), "Street pivot foot slid");
+            }
+            finally { Time.captureDeltaTime = savedDelta; }
+        }
+
+        private static void AssertApartmentPreset(HomeInteriorRoot home, int preset)
+        {
+            Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(preset));
+            Assert.That(home.Room.GetComponent<HomeApartmentDressing>().AppliedDayNumber, Is.EqualTo(preset));
+            int bottles = 0, stains = 0, papers = 0;
+            foreach (Transform item in home.Room)
+            {
+                if (!item.gameObject.activeInHierarchy) continue;
+                if (item.name.Contains(" Table Bottle ")) ++bottles;
+                if (item.name.Contains(" Floor Tracked Grime ")) ++stains;
+                if (item.name.Contains(" Floor Flattened Paper ")) ++papers;
+            }
+            var expected = preset switch
+            {
+                1 => (0, 0, 0),
+                2 => (1, 0, 0),
+                7 => (15, 6, 8),
+                _ => throw new ArgumentOutOfRangeException(nameof(preset))
+            };
+            Assert.That((bottles, stains, papers), Is.EqualTo(expected), $"Home preset {preset}");
+        }
+
         [UnityTest]
         [PrebuildSetup(typeof(StairwellAuthoredAssetsSetup))]
         public IEnumerator ApartmentPassage_OpensOntoLiveLanding()
@@ -2743,15 +3013,41 @@ namespace BarPromenade.Tests.PlayMode
                 if (capture) Assert.That(AudioListener.volume, Is.Zero);
                 Time.captureDeltaTime = 1f / 30f;
                 yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior);
+                AssertApartmentPreset(UnityEngine.Object.FindAnyObjectByType<HomeInteriorRoot>(), 1);
                 float worstGrip = 0f, worstDrift = 0f, fastestPan = 0f, closestFeet = float.PositiveInfinity;
                 for (int trip = 0; trip < 6; ++trip)
                 {
                     bool inward = trip % 2 == 1;
-                    if (trip == 4) GameSessionState.CommitHomeSleepAppearance();
+                    if (trip == 3) Assert.That(GameSessionState.TrySetDebugGameDay(3), Is.True);
                     HomeInteriorRoot home = UnityEngine.Object.FindAnyObjectByType<HomeInteriorRoot>();
+                    if (trip == 2 || trip == 4)
+                    {
+                        if (trip == 4) GameSessionState.CommitHomeSleepAppearance();
+                        Assert.That(home.DebugWindow.Open(), Is.True);
+                        if (trip == 2) Assert.That(home.DebugWindow.TrySetGameDayNumber(7), Is.True);
+                        AssertApartmentPreset(home, trip == 2 ? 1 : 2);
+                        Assert.That(home.DebugWindow.TrySetHomeAppearance(trip == 2 ? 2 : 7), Is.True);
+                        Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(trip == 2 ? 7 : 3));
+                        Assert.That(home.DebugWindow.Close(), Is.True);
+                    }
                     StairwellInteriorRoot stairs = UnityEngine.Object.FindAnyObjectByType<StairwellInteriorRoot>();
                     var actor = inward ? stairs.Player : home.Player;
                     Component target = inward ? stairs.ApartmentEntrance : home.Exit;
+                    var entry = inward ? null : home.Room.Find("Home Entry Household");
+                    var hall = inward ? null : entry.GetComponentsInChildren<MeshRenderer>()
+                        .Select(r => (mesh: r, centre: r.bounds.center - home.Room.Find("Home Entrance Door").position))
+                        .ToArray();
+                    if (!inward) Assert.That(hall, Is.Not.Empty);
+                    bool ordinaryEntry = inward && !stairs.Layout.IsCorrupted;
+                    var details = ordinaryEntry ? stairs.World.Root.Cast<Transform>()
+                        .Where(p => p.name is "Walkup Ivory" or "Walkup Joinery" or "Walkup Grime" or "Walkup Steel"
+                            or "Stairwell Dressing" || p.name == "Flat number" &&
+                            Vector3.Distance(p.position, stairs.World.ApartmentDoor.position + 2.37f * Vector3.up) < .25f)
+                        .Select(p => (part: p, relative: stairs.World.ApartmentDoor.InverseTransformPoint(p.position)))
+                        .ToArray() : null;
+                    if (ordinaryEntry) Assert.That(details, Has.Length.EqualTo(6));
+                    var grade = ordinaryEntry ? stairs.Atmosphere.PostProcessVolume : null;
+                    var tube = ordinaryEntry ? stairs.Atmosphere.PracticalLights[2] : null;
                     PlacePlayerAtDoor(actor, target);
                     (inward ? stairs.CameraFollow : home.CameraFollow).Snap();
                     yield return null;
@@ -2769,6 +3065,11 @@ namespace BarPromenade.Tests.PlayMode
                     Vector3 previousRoot = default;
                     float gripDistance = 0f;
                     Vector3 closedEye = default;
+                    Color ambient = SceneAmbientLight.ReferenceColor;
+                    Color sun = RenderSettings.sun.color;
+                    float brightness = RenderSettings.sun.intensity;
+                    float tubeIntensity = ordinaryEntry ? tube.intensity : 0f;
+                    bool capturedGrip = false;
                     while (SceneTransitionService.IsTransitioning)
                     {
                         yield return null;
@@ -2778,10 +3079,20 @@ namespace BarPromenade.Tests.PlayMode
                         peakBytes = Math.Max(peakBytes, UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong());
                         Assert.That(now - started, Is.LessThan(30f), $"trip {trip} phase {phase}");
                         Assert.That(SceneManager.GetSceneByName(SceneIds.DoorTransition).isLoaded, Is.False);
+                        if (capture && trip == 1 && shot && !shot.Joined && shot.Framed && !capturedGrip &&
+                            actor.GameObject.GetComponent<PlayerDoorActionController>().AtHandle)
+                        {
+                            AreaCaptureFixture.CaptureCurrentCamera(Camera.main, "ApartmentPassageReview",
+                                "landing-grip", 800, 450);
+                            capturedGrip = true;
+                            frame = Time.realtimeSinceStartup;
+                        }
                         if (!shot || !shot.Joined || !SceneTransitionService.IsTransitioning) continue;
                         Camera camera = Camera.main;
                         if (phase == 0)
                         {
+                            if (inward) AssertApartmentPreset(UnityEngine.Object.FindAnyObjectByType<HomeInteriorRoot>(),
+                                trip == 1 ? 1 : trip == 3 ? 2 : 7);
                             crossing = UnityEngine.Object.FindAnyObjectByType<PlayerMotor>();
                             stride = crossing.gameObject.AddComponent<ApartmentStrideProbe>();
                             stride.Shot = shot;
@@ -2819,6 +3130,52 @@ namespace BarPromenade.Tests.PlayMode
                             Has.Length.EqualTo(1));
                         Assert.That(UnityEngine.Object.FindObjectsByType<PlayerMotor>(FindObjectsInactive.Exclude),
                             Has.Length.EqualTo(1));
+                        if (!inward && phase <= 7)
+                        {
+                            var outside = UnityEngine.Object.FindAnyObjectByType<StairwellInteriorRoot>();
+                            Transform opening = shot.MovingLeaf.parent.parent;
+                            foreach (var item in hall)
+                            {
+                                Assert.That(item.mesh && item.mesh.enabled && item.mesh.gameObject.activeInHierarchy, Is.True);
+                                Assert.That(Vector3.Distance(item.mesh.bounds.center,
+                                    opening.TransformPoint(item.centre)), Is.LessThan(.002f), item.mesh.name);
+                            }
+                            Transform landingDoor = outside.World.ApartmentDoor;
+                            Assert.That(landingDoor.Find("Door Frame").gameObject.activeInHierarchy, Is.True);
+                            Assert.That(landingDoor.Find("Apartment Door Leaf").gameObject.activeInHierarchy, Is.False);
+                            Assert.That(landingDoor.Find("Apartment Door Hardware").gameObject.activeInHierarchy, Is.False);
+                            Bounds lip = opening.Find("Home Entry Door Threshold").GetComponent<Renderer>().bounds;
+                            Assert.That(lip.min.x, Is.LessThan(outside.Layout.ApartmentLandingBounds.xMax));
+                            var trim = opening.Find("Home Entry Door Architraves").GetComponent<Renderer>();
+                            Assert.That(trim.bounds.min.x, Is.LessThan(4.169f - .005f), "Trim clear of painted plaster");
+                        }
+                        if (ordinaryEntry && phase <= 7)
+                        {
+                            Transform opening = shot.MovingLeaf.parent.parent;
+                            foreach (var detail in details)
+                            {
+                                Assert.That(detail.part && detail.part.gameObject.activeInHierarchy, Is.True);
+                                Assert.That(Vector3.Distance(detail.part.position, opening.TransformPoint(detail.relative)),
+                                    Is.LessThan(.002f), detail.part.name);
+                            }
+                            var flatMood = UnityEngine.Object.FindAnyObjectByType<HomeInteriorRoot>().Atmosphere;
+                            if (phase <= 1)
+                            {
+                                Assert.That(grade.isActiveAndEnabled, Is.True);
+                                Assert.That(grade.weight, Is.EqualTo(1f).Within(.001f));
+                                Assert.That(flatMood.PostProcessVolume.weight, Is.Zero);
+                                Assert.That(SceneAmbientLight.ReferenceColor, Is.EqualTo(ambient));
+                                Assert.That(RenderSettings.sun.color, Is.EqualTo(sun));
+                                Assert.That(RenderSettings.sun.intensity, Is.EqualTo(brightness).Within(.001f));
+                                Assert.That(tube.intensity, Is.EqualTo(tubeIntensity).Within(.001f));
+                                if (phase == 0) Assert.That(flatMood.EntryDoorLight.intensity, Is.Zero);
+                            }
+                            if (phase >= 4)
+                            {
+                                Assert.That(flatMood.PostProcessVolume.weight, Is.EqualTo(1f));
+                                Assert.That(grade.weight, Is.Zero);
+                            }
+                        }
                         if (inward && trip < 4)
                         {
                             Transform leaf = shot.MovingLeaf;
@@ -2841,7 +3198,11 @@ namespace BarPromenade.Tests.PlayMode
                     }
                     Assert.That(phase, Is.EqualTo(9), $"trip {trip}");
                     Debug.Log($"Apartment stride {trip} plants {stride.Plants} drift {stride.Drift:F4}m " +
-                        $"lift {stride.Lift:F3}m spacing {stride.Spacing:F3}m pan {stride.PeakPan:F1} deg/s");
+                        $"lift {stride.Lift:F3}m spacing {stride.Spacing:F3}m pan {stride.PeakPan:F1} deg/s " +
+                        $"brace {stride.Loaded}/{stride.OpenBrace:F2}/{stride.CloseBrace:F2}");
+                    Assert.That(stride.Loaded, Is.True, "Left palm did not load the apartment door");
+                    Assert.That(stride.OpenBrace, Is.GreaterThan(.20f), "Left palm lost the opening leaf");
+                    Assert.That(stride.CloseBrace, Is.GreaterThan(.15f), "Left palm missed the return push");
                     closestFeet = Mathf.Min(closestFeet, stride.Spacing);
                     worstDrift = Mathf.Max(worstDrift, stride.Drift);
                     fastestPan = Mathf.Max(fastestPan, stride.PeakPan);
@@ -2858,9 +3219,33 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(stairs.Layout.IsCorrupted, Is.EqualTo(trip == 4));
                         Assert.That(stairs.Arrival, Is.EqualTo(StairwellArrivalKind.ApartmentDoor));
                         Assert.That(stairs.World.ApartmentDoor.gameObject.activeInHierarchy, Is.True);
+                        Assert.That(stairs.World.ApartmentDoor.Find("Apartment Door Leaf").gameObject.activeInHierarchy, Is.True);
+                        Assert.That(stairs.World.ApartmentDoor.Find("Apartment Door Hardware").gameObject.activeInHierarchy, Is.True);
+                        if (!stairs.Layout.IsCorrupted)
+                        {
+                            var grille = stairs.World.Root.Find("Walkup Locked grille").GetComponent<Renderer>();
+                            Assert.That(grille.bounds.max.z, Is.EqualTo(stairs.Layout.UpperFlight.Start.y + stairs.Layout.UpperFlight.RunLength).Within(.04f));
+                            if (capture && trip == 0)
+                            {
+                                Camera camera = stairs.CameraFollow.Camera;
+                                var pose = new Pose(camera.transform.position, camera.transform.rotation);
+                                try
+                                {
+                                    camera.transform.position = new Vector3(1.4f, 4.7f, -3.64f);
+                                    camera.transform.LookAt(new Vector3(.12f, 4.64f, -1.65f));
+                                    AreaCaptureFixture.CaptureCurrentCamera(camera, "ApartmentPassageReview",
+                                        "grille", 960, 540);
+                                }
+                                finally { camera.transform.SetPositionAndRotation(pose.position, pose.rotation); }
+                            }
+                        }
                     }
-                    else Assert.That(home.Room.Find("Home Entrance Door/Home Exit Door")
-                        .GetComponent<BoxCollider>().enabled, Is.True);
+                    else
+                    {
+                        AssertApartmentPreset(home, trip == 1 ? 1 : trip == 3 ? 2 : 7);
+                        Assert.That(home.Room.Find("Home Entrance Door/Home Exit Door")
+                            .GetComponent<BoxCollider>().enabled, Is.True);
+                    }
                     Assert.That(SceneManager.GetSceneByName(inward ? SceneIds.StairwellInterior :
                         SceneIds.HomeInterior).isLoaded, Is.False);
                     var arrived = inward ? home.Player : stairs.Player;
@@ -2950,6 +3335,48 @@ namespace BarPromenade.Tests.PlayMode
     {
         internal ApartmentPassage Shot;
         internal Transform View;
+        internal Player3DAssetRegistry WaitRig;
+        internal bool Waited;
+        internal float HeadTurn, WaitGap, WaitDrift;
+        internal Transform WaitCamera;
+        internal float WaitPan, HandoffArc, MinGaze = 180f;
+        internal bool Loaded;
+        internal float PushSeconds, OpenBrace, CloseBrace, ProfileSeconds, EyesClosed;
+        private Player3DCharacterPresentation face;
+        private Transform nearShoulder;
+        private AudioSource breath;
+        private AudioClip inhale, exhale;
+        internal float InhaleTime, ExhaleTime;
+        internal bool BreathReleased;
+        private float inhaleHeight;
+        internal float ShoulderDrop;
+        private AudioSource draft, hum;
+        private AudioListener ear;
+        private StairwellMusicPlayer theme;
+        private float draftLevel, humLevel;
+        internal float ClosedGain = 1f, OpenGain, LatchGain = 1f;
+        internal bool EarlyFade, LostListener, Deferred;
+        internal float ThemePeak;
+
+        internal void ListenForLanding(StairwellInteriorRoot stairs)
+        {
+            draft = stairs.Soundscape.VentilationSource;
+            hum = stairs.Soundscape.ElectricalSource;
+            draftLevel = draft.volume;
+            humLevel = hum.volume;
+            ear = stairs.CameraFollow.Camera.GetComponent<AudioListener>();
+            theme = stairs.Music;
+            inhale = stairs.Audio.GetClip(RetroSfxId.HomeBedInhale);
+            exhale = stairs.Audio.GetClip(RetroSfxId.HomeBedExhale);
+        }
+
+        private float previousYaw;
+        internal Transform LeftElbow;
+        internal float OpenFlex, CloseFlex;
+        private Quaternion restElbow;
+        private bool hasElbow, pulling;
+        private Quaternion initialHead;
+        private Vector3 leftPlant, rightPlant;
         internal float Drift, Lift, PeakPan;
         internal float Spacing = float.PositiveInfinity;
         internal int Plants;
@@ -2960,14 +3387,98 @@ namespace BarPromenade.Tests.PlayMode
 
         private void LateUpdate()
         {
-            if (!Shot || !View) return;
+            if (!Shot) return;
+            if (draft && hum)
+            {
+                float gain = Mathf.Min(draft.volume / draftLevel, humLevel > 0f ? hum.volume / humLevel : 1f);
+                if (!Shot.Closing && Shot.Swing < .05f)
+                {
+                    ClosedGain = Mathf.Min(ClosedGain, gain);
+                    // An immediate U-turn can cancel a silent theme still
+                    // queued behind the previous four-second city tail.
+                    if (theme)
+                    {
+                        Deferred |= theme.IsFadeInDeferred;
+                        ThemePeak = Mathf.Max(ThemePeak, theme.NormalizedGain);
+                        if (ThemePeak > 0f)
+                            EarlyFade |= theme.IsSceneExitFadeRequested || !theme.Source.isPlaying;
+                    }
+                    if (Shot.Listening && Shot.GlanceArc > .1f)
+                        LostListener |= !ear.enabled || !draft.ignoreListenerPause || !hum.ignoreListenerPause;
+                }
+                if (!Shot.Closing && Shot.Through > .36f && Shot.Through < .47f && draft.isPlaying)
+                    OpenGain = gain;
+                if (Shot.Closing) LatchGain = Mathf.Min(LatchGain, gain);
+            }
+            if (Waited && !Shot.Listening && WaitRig && !breath) BreathReleased = true;
+            if (Shot.Listening && WaitRig)
+            {
+                var bones = WaitRig.Anchors;
+                if (!Waited)
+                {
+                    Waited = true;
+                    initialHead = bones.Head.rotation;
+                    face = WaitRig.GetComponent<Player3DCharacterPresentation>();
+                    nearShoulder = CityPedestrianHandProps.FindSocket(WaitRig.ModelRoot, "upper_arm.L");
+                    breath = bones.Mouth.Find("Street sigh").GetComponent<AudioSource>();
+                    previousYaw = WaitCamera.eulerAngles.y;
+                    leftPlant = bones.LeftFoot.position;
+                    rightPlant = bones.RightFoot.position;
+                }
+                if (breath && breath.isPlaying && breath.ignoreListenerPause && breath.volume > 0f &&
+                    breath.outputAudioMixerGroup == GameAudioMixer.SfxGameplayGroup)
+                {
+                    if (breath.clip == inhale && Shot.GlanceArc > .95f && ProfileSeconds < .65f)
+                        InhaleTime = inhale.length / breath.pitch;
+                    if (breath.clip == exhale && face.CurrentFacialExpression == PlayerFacialExpression.ClosedBlink)
+                        ExhaleTime = exhale.length / breath.pitch;
+                }
+                HeadTurn = Mathf.Max(HeadTurn, Quaternion.Angle(initialHead, bones.Head.rotation));
+                if (face.TryGetSightline(out var gaze))
+                    MinGaze = Mathf.Min(MinGaze, Vector3.Angle(gaze.direction, WaitCamera.position - gaze.origin));
+                if (Shot.GlanceArc > .99f)
+                {
+                    ProfileSeconds += Time.unscaledDeltaTime;
+                    if (EyesClosed == 0f) inhaleHeight = Mathf.Max(inhaleHeight, nearShoulder.position.y);
+                    else ShoulderDrop = Mathf.Max(ShoulderDrop, inhaleHeight - nearShoulder.position.y);
+                    if (face.CurrentFacialExpression == PlayerFacialExpression.ClosedBlink)
+                        EyesClosed += Time.unscaledDeltaTime;
+                }
+                float yaw = WaitCamera.eulerAngles.y;
+                if (Time.unscaledDeltaTime > 0f)
+                    WaitPan = Mathf.Max(WaitPan, Mathf.Abs(Mathf.DeltaAngle(previousYaw, yaw)) / Time.unscaledDeltaTime);
+                previousYaw = yaw;
+                WaitGap = Mathf.Max(WaitGap, Shot.GripError);
+                WaitDrift = Mathf.Max(WaitDrift, Mathf.Max(Vector3.Distance(leftPlant, bones.LeftFoot.position),
+                    Vector3.Distance(rightPlant, bones.RightFoot.position)));
+            }
+            if (LeftElbow && Shot.ContactWeight > .99f)
+            {
+                if (!hasElbow || pulling != Shot.Closing)
+                {
+                    hasElbow = true;
+                    pulling = Shot.Closing;
+                    restElbow = LeftElbow.localRotation;
+                }
+                float flex = Quaternion.Angle(restElbow, LeftElbow.localRotation);
+                if (pulling) CloseFlex = Mathf.Max(CloseFlex, flex);
+                else OpenFlex = Mathf.Max(OpenFlex, flex);
+            }
+            if (!View) return;
             if (sampled && Time.deltaTime > 0f)
                 PeakPan = Mathf.Max(PeakPan, Quaternion.Angle(previous, View.rotation) / Time.deltaTime);
             previous = View.rotation;
             sampled = true;
 
+            if (Shot.Braced && !Shot.Closing && Shot.Swing == 0f) Loaded = true;
             Transform foot = Shot.SupportFoot;
             if (!foot) return;
+            if (!Shot.Closing) PushSeconds += Time.deltaTime;
+            if (Shot.Braced)
+            {
+                if (Shot.Closing) CloseBrace += Time.deltaTime;
+                else OpenBrace += Time.deltaTime;
+            }
             if (foot != support)
             {
                 other = support;

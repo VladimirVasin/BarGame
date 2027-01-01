@@ -120,6 +120,7 @@ namespace BarPromenade
         public bool IsInitialized { get; private set; }
         public CitySoundscapePlan Plan { get; private set; }
         public int PlayedEventCount { get; private set; }
+        internal float DoorGain { get; set; } = 1f;
         public int ActiveLoopCount { get; private set; }
         public int RuntimeClipCount => runtimeClips.Count;
         public int ProvenanceCount => provenanceCount;
@@ -539,7 +540,7 @@ namespace BarPromenade
                 float targetVolume = shouldPlay
                     ? voice.Definition.Volume *
                       drive *
-                      voice.OcclusionVolume
+                      DoorGain * voice.OcclusionVolume
                     : 0f;
                 float fadeRate = voice.Definition.Volume /
                     Mathf.Max(0.01f, LoopFadeSeconds);
@@ -825,7 +826,7 @@ namespace BarPromenade
                     CitySoundStableHash.Combine(hash, 0x564F4C55u)));
             voice.Source.volume =
                 definition.Volume *
-                variation *
+                variation * (physicalAction ? 1f : DoorGain) *
                 occlusion.VolumeMultiplier;
             voice.Filter.cutoffFrequency = Mathf.Min(
                 definition.LowPassFrequency,

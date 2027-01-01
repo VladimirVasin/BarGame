@@ -640,6 +640,21 @@ namespace BarPromenade.Tests.PlayMode
                     bool wasOpen = LodgeShelterSessionState.IsDoorOpen(index);
                     bool otherOpen = LodgeShelterSessionState.IsDoorOpen(1 - index);
                     yield return PressLodgeUse(input, keyboard);
+                    Assert.That(lodge.OperatingDoor, Is.True);
+                    bool moving = false;
+                    float doorDeadline = Time.realtimeSinceStartup + 12f;
+                    while (lodge.OperatingDoor)
+                    {
+                        float angle = Quaternion.Angle(lodge.Hinge(index).localRotation, Quaternion.identity);
+                        if (angle > 5f && angle < 175f)
+                        {
+                            moving = true;
+                            Assert.That(LodgeShelterSessionState.IsDoorOpen(index), Is.EqualTo(wasOpen));
+                        }
+                        Assert.That(Time.realtimeSinceStartup, Is.LessThan(doorDeadline));
+                        yield return null;
+                    }
+                    Assert.That(moving, Is.True, "Lodge leaf jumped directly to its end stop");
                     Assert.That(LodgeShelterSessionState.IsDoorOpen(index), Is.EqualTo(!wasOpen));
                     Assert.That(LodgeShelterSessionState.IsDoorOpen(1 - index), Is.EqualTo(otherOpen));
                 }

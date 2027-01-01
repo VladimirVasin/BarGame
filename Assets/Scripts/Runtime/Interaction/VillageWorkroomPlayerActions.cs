@@ -52,6 +52,11 @@ namespace BarPromenade
         private readonly Arm right, left;
         public Transform RightGrip => right.Grip;
         public Transform LeftGrip => left.Grip;
+        internal Transform LeftUpperArm => left.Upper;
+        internal Transform LeftForearm => left.Forearm;
+        internal Transform LeftHand => left.Hand;
+        internal Transform Spine { get; }
+        internal Player3DProceduralLocomotionLayer Layer { get; }
         public float RightWristDistance => right.WristDistance;
         public float RightReachLimit => right.ReachLimit;
 
@@ -65,6 +70,8 @@ namespace BarPromenade
         public VillageWorkroomHandContacts(Transform playerRoot, Player3DAssetRegistry registry)
         {
             actor = playerRoot;
+            Spine = registry.Anchors.Spine;
+            Layer = registry.GetComponent<Player3DCharacterPresentation>()?.Layer;
             right = new Arm(registry, "R", registry.Anchors.RightGrip);
             left = new Arm(registry, "L", registry.Anchors.LeftGrip);
         }

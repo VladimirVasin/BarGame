@@ -28,6 +28,8 @@ namespace BarPromenade
         public int AppliedMinute => appliedMinute;
         public int VisualApplicationCount { get; private set; }
         public DayNightVisualSample CurrentSample { get; private set; }
+        internal Volume ExteriorVolume { get; private set; }
+        internal CityNightAtmosphere HomeAtmosphere => (ridgeNight ?? night)?.Atmosphere;
         internal DepthOfField SceneDepthOfField { get; private set; }
 
         public void Initialize(CityNightWorldResult nightWorld, Camera camera)
@@ -42,6 +44,7 @@ namespace BarPromenade
                     volume.isGlobal && volume.sharedProfile != null &&
                     volume.sharedProfile.name == "CityNoirVolumeProfile")
                 {
+                    ExteriorVolume = volume;
                     volume.profile.TryGet(out colorAdjustments);
                     tones = Rendering.WorldTonalGrade.Configure(volume.profile, 1f, 1f, 1f);
                     Rendering.WorldTonalGrade.ApplyLookup(volume.profile, "GTGColorScienceV2", .20f);
@@ -138,6 +141,9 @@ namespace BarPromenade
         {
             Shader.SetGlobalFloat(SkyFillLossId, ApplySkyFog(camera, nightFactor));
         }
+
+        internal static void BlendSkyFill(float nightFactor, float streetWeight) =>
+            Shader.SetGlobalFloat(SkyFillLossId, (1f - NightSkyFill) * Mathf.Clamp01(nightFactor) * streetWeight);
 
         internal static float ApplySkyFog(Camera camera, float nightFactor)
         {

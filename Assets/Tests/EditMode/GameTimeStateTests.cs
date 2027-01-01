@@ -386,7 +386,7 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
-        public void CalendarAppearance_AdvancesWithoutSleepAndOnlyHomeJumpsOnSleep()
+        public void ApartmentPreset_IsIndependentOfCalendarAndSleepAndRestoresWithCheckpoint()
         {
             Assert.That(GameSessionState.TryStartGameTimeFromWake(), Is.True);
             for (int day = 1; day <= 8; day++)
@@ -394,23 +394,29 @@ namespace BarPromenade.Tests.EditMode
                 if (day > 1) GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameDay);
                 Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(day));
                 Assert.That(GameSessionState.CalendarAppearanceDayNumber, Is.EqualTo(System.Math.Min(day, 7)));
-                Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(System.Math.Min(day, 7)));
+                Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(1));
             }
 
             Assert.That(GameSessionState.TrySetDebugGameDay(2), Is.True);
+            Assert.That(GameSessionState.TrySetDebugHomeAppearance(0), Is.False);
+            Assert.That(GameSessionState.TrySetDebugHomeAppearance(8), Is.False);
+            Assert.That(GameSessionState.TrySetDebugHomeAppearance(4), Is.True);
             GameSessionState.CommitHomeSleepAppearance();
             var afterSleep = GameSessionState.CaptureCheckpoint();
             Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(2));
-            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(7));
+            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(4));
             Assert.That(GameSessionState.CalendarAppearanceDayNumber, Is.EqualTo(2));
             GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameDay);
-            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(7));
+            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(4));
             Assert.That(GameSessionState.CalendarAppearanceDayNumber, Is.EqualTo(3));
+            Assert.That(GameSessionState.TrySetDebugHomeAppearance(7), Is.True);
             GameSessionState.RestoreCheckpoint(afterSleep);
-            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(7));
+            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(4));
             Assert.That(GameSessionState.CalendarAppearanceDayNumber, Is.EqualTo(2));
             Assert.That(GameSessionState.TrySetDebugGameDay(2), Is.True);
-            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(2));
+            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(4));
+            GameSessionState.BeginNewGame();
+            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(1));
         }
 
         [Test]
@@ -450,9 +456,9 @@ namespace BarPromenade.Tests.EditMode
             {
                 Assert.That(GameSessionState.TrySetDebugGameDay(previewDay), Is.True);
                 Assert.That(
-                    HomeApartmentDayRules.ResolveDay(GameSessionState.GameDayNumber),
+                    GameSessionState.CalendarAppearanceDayNumber,
                     Is.EqualTo(previewDay),
-                    "Debug backtracking must show that day's apartment again.");
+                    "Debug backtracking restores the city's calendar stage.");
                 Assert.That(GameSessionState.GameTimeOfDayMinutes,
                     Is.EqualTo(timeBeforeChange));
                 Assert.That(GameSessionState.IsGameTimeRunning, Is.True);
@@ -462,9 +468,9 @@ namespace BarPromenade.Tests.EditMode
 
             GameSessionState.BeginNewGame();
             Assert.That(
-                HomeApartmentDayRules.ResolveDay(GameSessionState.GameDayNumber),
+                GameSessionState.CalendarAppearanceDayNumber,
                 Is.EqualTo(1),
-                "A new session starts in the normal apartment again.");
+                "A new session starts on the first calendar day.");
         }
     }
 }

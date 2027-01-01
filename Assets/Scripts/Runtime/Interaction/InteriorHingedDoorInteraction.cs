@@ -3,6 +3,65 @@ using UnityEngine;
 
 namespace BarPromenade
 {
+    // The grounded hero can follow only the start of a local door's arc.
+    // Load the panel before the latch gives, let the right hand slip off the
+    // lever, then release the guiding palm as the leaf swings beyond reach.
+    internal readonly struct LocalDoorSwing
+    {
+        private readonly Transform hinge;
+        private readonly Vector3 palm;
+        private readonly float side, start;
+        internal readonly float Target;
+
+        internal LocalDoorSwing(Transform hinge, Transform surface, Bounds bounds, Vector3 dock,
+            Vector3 facing, Vector3 handle, float fraction)
+        {
+            this.hinge = hinge;
+            start = fraction;
+            Target = start < .5f ? 1f : 0f;
+            // Either the hinge or the mesh may carry an FBX unit conversion.
+            // Keep the hand margins in metres and one spot fixed on the leaf.
+            Matrix4x4 local = Matrix4x4.TRS(hinge.position, hinge.rotation, Vector3.one).inverse;
+            Matrix4x4 map = local * surface.localToWorldMatrix;
+            Bounds panel = new Bounds(map.MultiplyPoint3x4(bounds.center), Vector3.zero);
+            Vector3 min = bounds.min, max = bounds.max;
+            for (int i = 0; i < 8; ++i)
+                panel.Encapsulate(map.MultiplyPoint3x4(new Vector3((i & 1) == 0 ? min.x : max.x,
+                    (i & 2) == 0 ? min.y : max.y, (i & 4) == 0 ? min.z : max.z)));
+            Vector3 shoulder = local.MultiplyPoint3x4(dock + Vector3.Cross(facing, Vector3.up) * .20f + Vector3.up * 1.42f);
+            side = Mathf.Sign(local.MultiplyPoint3x4(dock).z - panel.center.z);
+            float aboveGrip = Mathf.Max(shoulder.y, local.MultiplyPoint3x4(handle).y + .23f);
+            palm = new Vector3(Mathf.Clamp(shoulder.x, panel.min.x + .05f, panel.max.x - .05f),
+                Mathf.Min(aboveGrip, panel.max.y - .12f),
+                panel.center.z + side * panel.extents.z);
+        }
+
+        internal float Fraction(float elapsed) =>
+            Mathf.SmoothStep(start, Target, (elapsed - .14f) / 1.06f);
+
+        internal float Apply(PlayerRuntime player, PlayerAnimatedInteractionController controller,
+            VillageWorkroomHandContacts hands, ref DoorArmBalance arm, Vector3 handle, float fraction,
+            float travelScale = 1f)
+        {
+            arm.Restore();
+            if (controller.Phase is not (PlayerAnimatedInteractionPhase.Entering or PlayerAnimatedInteractionPhase.Looping))
+                return 0f;
+            float load = controller.Phase == PlayerAnimatedInteractionPhase.Entering ? controller.PhaseProgress : 1f;
+            float travel = Mathf.Abs(fraction - start) * travelScale;
+            float grip = Mathf.SmoothStep(0f, 1f, load) * Mathf.SmoothStep(1f, 0f, (travel - .015f) / .145f);
+            float pressure = Mathf.SmoothStep(0f, 1f, load / .90f) * Mathf.SmoothStep(1f, 0f, (travel - .075f) / .27f);
+            if (pressure > 0f)
+            {
+                VillageWorkroomHandContacts.RefreshPresentation(player, controller);
+                var brace = new PlayerWallReachPose(false, hinge.position + hinge.rotation * palm, hinge.forward * side,
+                    pressure, SurfaceGesture.Brace, 0f, 0f);
+                arm.Reach(hands, player.Motor.transform, pressure, brace);
+                if (grip > 0f) hands.Apply(handle, null, grip);
+            }
+            return grip;
+        }
+    }
+
     /// <summary>One solid leaf shared by visible hero actions and reserved NPC visits.</summary>
     [DefaultExecutionOrder(300)]
     [DisallowMultipleComponent]
@@ -17,10 +76,12 @@ namespace BarPromenade
         private Transform hinge, outsideHandle, insideHandle;
         private BoxCollider leaf;
         private VillageWorkroomHandContacts hands;
+        private DoorArmBalance freeArm;
         private Quaternion closedRotation;
         private Matrix4x4 leafFromHinge;
         private Vector3 outsideDock, insideDock, closedNormal, contactLocal;
-        private float angle, initialFraction, targetFraction, elapsed;
+        private LocalDoorSwing swing;
+        private float angle, initialFraction, elapsed;
         private bool owns, exitRequested;
         private BarWashroomAccess washroomAccess;
         private Collider[] nearbyBodies = new Collider[16];
@@ -40,6 +101,7 @@ namespace BarPromenade
         public float RightWristDistance => hands?.RightWristDistance ?? 0f;
         public float RightReachLimit => hands?.RightReachLimit ?? 0f;
         public float ContactWeight { get; private set; }
+        internal bool Braced => freeArm.Braced;
         public string PromptKey => washroomAccess != null && washroomAccess.IsLocked && !IsInside
             ? BarWashroomAccess.OccupiedKey
             : OpenFraction >= .5f ? closePrompt : openPrompt;
@@ -95,7 +157,6 @@ namespace BarPromenade
             if (washroomAccess != null && !washroomAccess.CanHeroOperateDoor(IsInside)) return false;
             bool inside = IsInside;
             initialFraction = OpenFraction;
-            targetFraction = OpenFraction < .5f ? 1f : 0f;
             Vector3 dock = inside ? insideDock : outsideDock;
             contactLocal = hinge.InverseTransformPoint((inside ? insideHandle : outsideHandle).position);
             if (OpenFraction >= .5f)
@@ -117,11 +178,13 @@ namespace BarPromenade
                 }
             }
             if (resolveDock != null) dock = resolveDock(dock);
-            if (IntersectsSweep(OpenFraction, targetFraction, dock - player.GameObject.transform.position)) return false;
             Vector3 contact = hinge.TransformPoint(contactLocal);
             Vector3 facing = contact - dock; facing.y = 0f;
             if (facing.sqrMagnitude < .0001f) return false;
             facing = Quaternion.AngleAxis(-45f, Vector3.up) * facing.normalized;
+            swing = new LocalDoorSwing(hinge, leaf.transform, new Bounds(leaf.center, leaf.size),
+                dock, facing, contact, initialFraction);
+            if (IntersectsSweep(OpenFraction, swing.Target, dock - player.GameObject.transform.position)) return false;
             Plan = PlayerDoorActionPlan.CreateStationary(contact, dock, facing);
             owns = true; exitRequested = false; elapsed = 0f;
             try
@@ -191,6 +254,7 @@ namespace BarPromenade
 
         internal static void PlayMotion(float from, float to, Vector3 at, bool folding = false)
         {
+            DoorHingeAudio.Motion(from, to, at, folding ? .75f : 1f);
             if (from <= .02f && to > .02f || from >= .98f && to < .98f)
                 RetroAudio.PlayAt(RetroSfxId.Handle, at);
             if (from <= .32f && to > .32f || from >= .68f && to < .68f)
@@ -232,11 +296,10 @@ namespace BarPromenade
             if (hinge == null || leaf == null || controller == null || !controller.isActiveAndEnabled ||
                 SceneTransitionService.IsTransitioning) { Cancel(); return; }
             if (GameTimeScaleRuntime.IsPaused || exitRequested || controller.Phase != PlayerAnimatedInteractionPhase.Looping) return;
-            float step = Mathf.Max(0f, Time.deltaTime);
-            float next = Mathf.MoveTowards(OpenFraction, targetFraction, step / SwingSeconds);
-            if (!TrySetOpenFraction(next)) { Cancel(); return; }
-            elapsed += step;
-            if (Mathf.Abs(OpenFraction - targetFraction) <= .001f)
+            elapsed += Mathf.Min(.05f, Time.deltaTime);
+            float next = swing.Fraction(elapsed);
+            if (next != OpenFraction && !TrySetOpenFraction(next)) { Cancel(); return; }
+            if (OpenFraction == swing.Target)
             {
                 exitRequested = true;
                 controller.RequestExitAtLoopBoundaryWithClip("DoorUseExit");
@@ -256,13 +319,9 @@ namespace BarPromenade
 
         public void RefreshHandContact()
         {
-            ContactWeight = 0f;
             if (!owns || controller == null || hinge == null) return;
-            if (controller.Phase == PlayerAnimatedInteractionPhase.Entering) ContactWeight = Smooth(controller.PhaseProgress);
-            else if (controller.Phase == PlayerAnimatedInteractionPhase.Looping) ContactWeight = Smooth(1f - elapsed / .15f);
-            if (ContactWeight <= 0f) return;
-            VillageWorkroomHandContacts.RefreshPresentation(player, controller);
-            hands.Apply(hinge.TransformPoint(contactLocal), null, ContactWeight);
+            ContactWeight = swing.Apply(player, controller, hands, ref freeArm,
+                hinge.TransformPoint(contactLocal), OpenFraction);
         }
 
         private bool IntersectsSweep(float from, float to, Vector3 bodyOffset)
@@ -374,10 +433,10 @@ namespace BarPromenade
             }
             return Mathf.Min(bounds.SqrDistance(a), bounds.SqrDistance(b), bounds.SqrDistance(Vector3.Lerp(a, b, (low + high) * .5f)));
         }
-        private static float Smooth(float value) { value = Mathf.Clamp01(value); return value * value * (3f - 2f * value); }
         private void Finish(bool completed)
         {
             if (!owns) return;
+            freeArm.Restore();
             owns = false; ContactWeight = 0f;
             InteractionFinished?.Invoke(completed);
         }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    /// <summary>A hand on the existing household door, followed by its ordinary physical swing.</summary>
+    /// <summary>The hero drives the resident's physical door while holding its reservation.</summary>
     [DefaultExecutionOrder(300)]
     [DisallowMultipleComponent]
     public sealed class VillageWorkroomDoorInteraction : MonoBehaviour, IInteractable
@@ -12,8 +12,10 @@ namespace BarPromenade
         private PlayerAnimatedInteractionController controller;
         private VillageResidentDoor door;
         private VillageWorkroomHandContacts hands;
-        private bool owns, gestureCompleted, swingStarted, opening;
-        private float swingWait;
+        private DoorArmBalance freeArm;
+        private LocalDoorSwing swing;
+        private bool owns, exitRequested;
+        private float elapsed, blocked;
         private PlayerDoorActionPlan plan;
         private static readonly PlayerAnimatedInteractionDefinition Definition = new PlayerAnimatedInteractionDefinition(
             "DoorUseEnter", "DoorUseLoop", "DoorUseExit", 6, 12f, 2, 8f, 6, 12f);
@@ -77,10 +79,11 @@ namespace BarPromenade
                 // square-on put the wrist 44 mm beyond the measured arm reach.
                 ? Quaternion.AngleAxis(-45f, Vector3.up) * towardHandle.normalized : door.GetOperatingFacing(inside);
             plan = PlayerDoorActionPlan.CreateStationary(door.Handle.position, root, facing);
-            owns = true; gestureCompleted = false; swingStarted = false; swingWait = 0f;
-            opening = door.OpenFraction < .5f;
+            owns = true; exitRequested = false; elapsed = blocked = 0f;
             try
             {
+                swing = new LocalDoorSwing(door.Hinge, door.Leaf, door.Leaf.GetComponent<MeshCollider>().sharedMesh.bounds,
+                    root, facing, door.Handle.position, door.OpenFraction);
                 bool accepted = controller.BeginPositioned(Definition, plan.EntryPose, plan.ActionHipPosition, plan.ExitPose, .35f);
                 if (!accepted) Finish(false);
                 return accepted;
@@ -91,34 +94,44 @@ namespace BarPromenade
         public bool Cancel()
         {
             if (!owns) return false;
-            if (!gestureCompleted) controller?.CancelActiveInteraction();
+            controller?.CancelActiveInteraction();
             Finish(false);
             return true;
         }
 
         private void OnPhase(PlayerAnimatedInteractionPhase phase)
         {
-            if (!owns) return;
-            if (phase == PlayerAnimatedInteractionPhase.Looping)
-                controller.RequestExitAtLoopBoundaryWithClip("DoorUseExit");
-            else if (phase == PlayerAnimatedInteractionPhase.Idle && !gestureCompleted) Finish(false);
+            if (owns && phase == PlayerAnimatedInteractionPhase.Idle) Finish(false);
         }
-        private void OnCompleted() { if (owns) gestureCompleted = true; }
+        private void OnCompleted() { if (owns) Finish(exitRequested); }
 
         private void Update()
         {
-            if (!owns || door == null || GameTimeScaleRuntime.IsPaused || SceneTransitionService.IsTransitioning) return;
-            if (gestureCompleted || (controller.Phase == PlayerAnimatedInteractionPhase.Exiting && controller.PhaseProgress >= .3f))
-                swingStarted = true;
-            if (!swingStarted) return;
-            // Release the latch before the door continues under the small push.
-            // The same solid leaf and its own capsule guard remain authoritative.
-            float target = opening ? 1f : 0f;
-            door.SetOpenFraction(player.GameObject.transform,
-                Mathf.MoveTowards(door.OpenFraction, target, Mathf.Max(0f, Time.deltaTime) / VillageResidentDoor.SwingSeconds));
-            swingWait += Mathf.Max(0f, Time.deltaTime);
-            if (gestureCompleted && Mathf.Abs(door.OpenFraction - target) <= .001f) Finish(true);
-            else if (gestureCompleted && swingWait >= 6f) Finish(false);
+            if (!owns) return;
+            if (!door || !controller || !controller.isActiveAndEnabled || SceneTransitionService.IsTransitioning)
+            { Cancel(); return; }
+            if (GameTimeScaleRuntime.IsPaused || exitRequested || controller.Phase != PlayerAnimatedInteractionPhase.Looping) return;
+            float time = elapsed + Mathf.Min(.05f, Time.deltaTime);
+            float previous = door.OpenFraction, next = swing.Fraction(time);
+            if (next != previous)
+            {
+                door.SetOpenFraction(player.GameObject.transform, next);
+                // Keep the hands and the clock on the blocked leaf. Resuming
+                // the sweep must not fast-forward past the obstruction.
+                if (door.OpenFraction != next)
+                {
+                    blocked += Time.deltaTime;
+                    if (blocked >= 6f) Cancel();
+                    return;
+                }
+                DoorHingeAudio.Motion(previous, next, door.Hinge.position + Vector3.up);
+            }
+            elapsed = time;
+            if (door.OpenFraction == swing.Target)
+            {
+                exitRequested = true;
+                controller.RequestExitAtLoopBoundaryWithClip("DoorUseExit");
+            }
         }
 
         private void LateUpdate() => RefreshHandContact();
@@ -126,21 +139,14 @@ namespace BarPromenade
         /// <summary>The actual late hand pose, without advancing clocks; also usable by batch captures.</summary>
         public void RefreshHandContact()
         {
-            ContactWeight = 0f;
-            if (!owns || gestureCompleted || controller == null || door == null) return;
-            PlayerAnimatedInteractionPhase phase = controller.Phase;
-            if (phase == PlayerAnimatedInteractionPhase.Entering) ContactWeight = Smooth(controller.PhaseProgress);
-            else if (phase == PlayerAnimatedInteractionPhase.Looping) ContactWeight = 1f;
-            else if (phase == PlayerAnimatedInteractionPhase.Exiting) ContactWeight = Smooth(1f - controller.PhaseProgress / .3f);
-            if (ContactWeight <= 0f) return;
-            VillageWorkroomHandContacts.RefreshPresentation(player, controller);
-            hands.Apply(door.Handle.position, null, ContactWeight);
+            if (!owns || controller == null || door == null) return;
+            ContactWeight = swing.Apply(player, controller, hands, ref freeArm, door.Handle.position, door.OpenFraction);
         }
 
-        private static float Smooth(float value) { value = Mathf.Clamp01(value); return value * value * (3f - 2f * value); }
         private void Finish(bool completed)
         {
             if (!owns) return;
+            freeArm.Restore();
             owns = false; ContactWeight = 0f;
             if (door != null && player.GameObject != null) door.Release(player.GameObject.transform);
             InteractionFinished?.Invoke(completed);

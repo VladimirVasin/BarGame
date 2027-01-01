@@ -4,17 +4,30 @@ using UnityEngine.Rendering.Universal;
 
 namespace BarPromenade
 {
-    /// <summary>Binary prop interactions. No camera, hero pose, inventory or time ownership.</summary>
+    /// <summary>The two moving leaves commit only their end stops to the shelter state.</summary>
+    [DefaultExecutionOrder(300)]
     public sealed class LodgeShelterController : MonoBehaviour
     {
         private AlpineVillageRoot village;
         private readonly Transform[] hinges = new Transform[2];
+        private readonly Transform[] outsideGrips = new Transform[2], insideGrips = new Transform[2];
+        private readonly MeshFilter[] panels = new MeshFilter[2];
         private readonly Bounds[] closedBounds = new Bounds[2];
         private readonly LodgeShelterInteraction[] doors = new LodgeShelterInteraction[2];
         private Renderer mantle;
         private MaterialPropertyBlock lampProperties;
         private readonly RaycastHit[] sightHits = new RaycastHit[24];
         private CharacterController playerBody;
+        private static readonly PlayerAnimatedInteractionDefinition DoorUse = new PlayerAnimatedInteractionDefinition(
+            "DoorUseEnter", "DoorUseLoop", "DoorUseExit", 6, 12f, 2, 8f, 6, 12f);
+        private PlayerAnimatedInteractionController controller;
+        private VillageWorkroomHandContacts hands;
+        private DoorArmBalance freeArm;
+        private LocalDoorSwing swing;
+        private Vector3 localGrip;
+        private int activeLeaf = -1;
+        private float elapsed, fraction;
+        internal bool OperatingDoor => activeLeaf >= 0;
 
         public int OpenDoorCount => (LodgeShelterSessionState.LeftDoorOpen ? 1 : 0) +
             (LodgeShelterSessionState.RightDoorOpen ? 1 : 0);
@@ -30,16 +43,18 @@ namespace BarPromenade
             village = owner != null ? owner : throw new ArgumentNullException(nameof(owner));
             lampProperties = new MaterialPropertyBlock();
             playerBody = village.Player.GameObject.GetComponent<CharacterController>();
+            controller = village.Player.GameObject.GetComponent<PlayerAnimatedInteractionController>();
+            controller.PhaseChanged += OnPhase;
             for (int i = 0; i < 2; i++)
             {
                 string side = i == 0 ? "Left" : "Right";
                 hinges[i] = Anchor("LodgeDoor" + side + "Hinge");
-                var panel = Anchor("LodgeDoor" + side + "Panel").GetComponent<MeshFilter>();
+                outsideGrips[i] = Anchor("LodgeDoor" + side + "Handle");
+                insideGrips[i] = Anchor("LodgeDoor" + side + "InsideHandle");
+                var panel = panels[i] = Anchor("LodgeDoor" + side + "Panel").GetComponent<MeshFilter>();
                 if (panel == null) throw new InvalidOperationException("Missing solid lodge door panel.");
                 closedBounds[i] = MeasureInRoom(panel);
-                // The placeholder is reachable at either side of its half of
-                // the doorway, even when the leaf is parked outside the wall.
-                // A future hand action can use the authored two-sided handles.
+                // Keep the E target in the opening even when parked against the wall.
                 var dock = new GameObject("Lodge Door " + side + " Interaction");
                 dock.transform.SetParent(transform, false);
                 Vector3 centre = closedBounds[i].center;
@@ -92,6 +107,7 @@ namespace BarPromenade
         public void RestoreState()
         {
             if (village == null) return;
+            CancelDoor();
             for (int i = 0; i < 2; i++) ApplyDoor(i);
             ApplyLantern();
             Physics.SyncTransforms();
@@ -99,16 +115,113 @@ namespace BarPromenade
 
         public bool TrySetDoorOpen(int index, bool open)
         {
-            if (index < 0 || index > 1 || village == null || !isActiveAndEnabled ||
+            if (index < 0 || index > 1 || OperatingDoor || village == null || !isActiveAndEnabled ||
                 GameTimeScaleRuntime.IsPaused || SceneTransitionService.IsTransitioning) return false;
             if (LodgeShelterSessionState.IsDoorOpen(index) == open) return true;
-            // Check the destination before committing. A binary placeholder must
-            // never materialize a closed (or parked open) leaf through the hero.
+            // Direct state restoration also respects the occupied destination.
             if (playerBody != null && playerBody.enabled && OccupiesDestination(index, open)) return false;
             LodgeShelterSessionState.SetDoorOpen(index, open);
             ApplyDoor(index);
             Physics.SyncTransforms();
             return true;
+        }
+
+        internal bool BeginDoor(int index)
+        {
+            if (OperatingDoor || !controller || controller.IsActive || !controller.isActiveAndEnabled) return false;
+            Transform hinge = hinges[index];
+            bool open = LodgeShelterSessionState.IsDoorOpen(index);
+            bool inside = transform.InverseTransformPoint(playerBody.transform.position).z > closedBounds[index].center.z;
+            float sign = index == 0 ? -1f : 1f;
+            Vector3 dock = hinge.localPosition;
+            Vector3 contact;
+            if (inside && open)
+            {
+                // The parked handle is behind masonry. Hook the exposed
+                // edge beside the jamb and let it swing away from the palm.
+                contact = hinge.TransformPoint(new Vector3(-sign * .015f, 1.16f, .12f));
+                dock.x -= sign * .40f;
+                dock.z += .66f;
+            }
+            else
+            {
+                contact = (inside || open ? insideGrips[index] : outsideGrips[index]).position;
+                // Stand clear of the full exterior half-circle, on the
+                // latch side of the shut door or beyond the parked tip.
+                dock.x += sign * (inside ? -1.04f : open ? 1.61f : -1.69f);
+                dock.z += inside ? .66f : open ? -.74f : -.50f;
+            }
+            dock.y = .02f + PlayerFactory.GroundedRootOffset;
+            dock = transform.TransformPoint(dock);
+            Vector3 facing = Quaternion.AngleAxis(-30f, Vector3.up) *
+                Vector3.ProjectOnPlane(contact - dock, Vector3.up).normalized;
+            var plan = PlayerDoorActionPlan.CreateStationary(contact, dock, facing);
+            hands ??= new VillageWorkroomHandContacts(playerBody.transform,
+                playerBody.GetComponentInChildren<Player3DAssetRegistry>());
+            localGrip = hinge.InverseTransformPoint(contact);
+            fraction = open ? 1f : 0f;
+            var surface = panels[index];
+            swing = new LocalDoorSwing(hinge, surface.transform, surface.sharedMesh.bounds, dock, facing, contact, fraction);
+            elapsed = 0f;
+            if (!controller.BeginPositioned(DoorUse, plan.EntryPose, plan.ActionHipPosition, plan.ExitPose,
+                .35f, settleOnSupport: true)) return false;
+            activeLeaf = index;
+            return true;
+        }
+
+        private void Update()
+        {
+            if (!OperatingDoor) return;
+            if (!controller || !controller.isActiveAndEnabled || !controller.IsActive || village.IsDormant ||
+                SceneTransitionService.IsTransitioning) { CancelDoor(); return; }
+            if (GameTimeScaleRuntime.IsPaused || controller.Phase != PlayerAnimatedInteractionPhase.Looping ||
+                fraction == swing.Target) return;
+            Transform hinge = hinges[activeLeaf];
+            // Even the projecting handles must clear the capsule. The
+            // exterior arc fits a disc. Inside, its nearest point is closed.
+            Vector3 centre = transform.InverseTransformPoint(playerBody.transform.TransformPoint(playerBody.center));
+            Bounds box = closedBounds[activeLeaf];
+            Vector3 radius = box.extents + AbsOffset(box.center - hinge.localPosition);
+            Vector3 offset = centre - hinge.localPosition;
+            float clearance = playerBody.radius + playerBody.skinWidth;
+            if (centre.z < box.max.z + clearance &&
+                new Vector2(offset.x, offset.z).magnitude < new Vector2(radius.x, radius.z).magnitude + clearance)
+            {
+                CancelDoor();
+                return;
+            }
+            elapsed += Mathf.Min(.05f, Time.deltaTime);
+            float next = swing.Fraction(elapsed * .72f);
+            DoorHingeAudio.Motion(fraction, next, hinge.position + Vector3.up);
+            fraction = next;
+            hinge.localRotation = Quaternion.Euler(0f, (activeLeaf == 0 ? 180f : -180f) * next, 0f);
+            if (fraction != swing.Target) return;
+            LodgeShelterSessionState.SetDoorOpen(activeLeaf, fraction == 1f);
+            Physics.SyncTransforms();
+            controller.RequestExitAtLoopBoundaryWithClip("DoorUseExit");
+        }
+
+        private static Vector3 AbsOffset(Vector3 value) => new Vector3(Mathf.Abs(value.x), 0f, Mathf.Abs(value.z));
+
+        private void LateUpdate()
+        {
+            if (OperatingDoor)
+                swing.Apply(village.Player, controller, hands, ref freeArm,
+                    hinges[activeLeaf].TransformPoint(localGrip), fraction, travelScale: 2f);
+        }
+
+        private void OnPhase(PlayerAnimatedInteractionPhase phase)
+        {
+            if (phase == PlayerAnimatedInteractionPhase.Idle) CancelDoor();
+        }
+
+        private void CancelDoor()
+        {
+            if (!OperatingDoor) return;
+            freeArm.Restore();
+            ApplyDoor(activeLeaf);
+            activeLeaf = -1;
+            if (controller && controller.IsActive) controller.CancelActiveInteraction();
         }
 
         public bool SetLanternLit(bool lit)
@@ -122,7 +235,7 @@ namespace BarPromenade
 
         internal bool CanInteract(PlayerInteractor interactor, LodgeShelterInteraction target)
         {
-            if (village == null || village.IsDormant || !isActiveAndEnabled ||
+            if (village == null || village.IsDormant || !isActiveAndEnabled || OperatingDoor ||
                 interactor != village.Player.Interactor || !interactor.isActiveAndEnabled ||
                 !interactor.InputEnabled || interactor.InteractKeyClaimed || GameTimeScaleRuntime.IsPaused ||
                 BarMinigameModalLock.IsAnyLocked || SceneTransitionService.IsTransitioning ||
@@ -222,6 +335,11 @@ namespace BarPromenade
 
         private Transform Anchor(string name) => LodgeStovePlan.Require(transform, name);
         private void OnEnable() { if (LanternLight != null) RestoreState(); }
-        private void OnDisable() { if (LanternLight != null) ApplyLantern(); }
+        private void OnDisable()
+        {
+            CancelDoor();
+            if (LanternLight != null) ApplyLantern();
+        }
+        private void OnDestroy() { if (controller) controller.PhaseChanged -= OnPhase; }
     }
 }

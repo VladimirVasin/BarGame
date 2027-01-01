@@ -508,26 +508,29 @@ namespace BarPromenade
 
         private IEnumerator ComposeDestination(Scene targetScene, ResidentLocation destination, string trigger)
         {
+            if (!StartComposition(targetScene, destination, trigger))
+            {
+                yield return FallBackToSingle(targetScene.name, "target_install_failed");
+                yield break;
+            }
+
+            yield return CompleteDestination(false);
+        }
+
+        private bool StartComposition(Scene targetScene, ResidentLocation destination, string trigger,
+            double frameBudget = CompositionDriver.DoorFrameBudgetMilliseconds)
+        {
             string sceneName = targetScene.name;
-            composition = new CompositionDriver(trigger, sceneName, CompositionDriver.DoorFrameBudgetMilliseconds);
+            composition = new CompositionDriver(trigger, sceneName, frameBudget);
             acceptingComposition = true;
-            bool installed;
             try
             {
-                installed = TryEnterDestination(targetScene, destination);
+                return TryEnterDestination(targetScene, destination);
             }
             finally
             {
                 acceptingComposition = false;
             }
-
-            if (!installed)
-            {
-                yield return FallBackToSingle(sceneName, "target_install_failed");
-                yield break;
-            }
-
-            yield return CompleteDestination(false);
         }
 
         private IEnumerator CompleteDestination(bool fallback)

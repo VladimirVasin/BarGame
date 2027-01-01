@@ -10,8 +10,7 @@ namespace BarPromenade
         private DoorShot shot;
         private float startOffset;
         public string ShotId => shot?.id;
-        // Not the proportional 0.42 s: DoorCreak lasts 0.48 s with one voice,
-        // so an earlier second creak is dropped, not overlapped.
+        // The hinge cue occupies its single voice for 0.48 s.
         private const float SecondCreakDelay = 0.50f;
 
         private Vector3 cameraStartPosition, cameraLookTarget;
@@ -77,8 +76,8 @@ namespace BarPromenade
 
             isPlaying = true;
             bool latchPlayed = false;
-            bool firstCreakPlayed = false;
-            bool secondCreakPlayed = false;
+            float nextCreak = 0f;
+            int creaks = 0;
             float elapsedTime = startOffset;
 
             ApplyPose(DoorTransitionTimeline.Evaluate(elapsedTime));
@@ -102,25 +101,14 @@ namespace BarPromenade
                         latchPlayed = true;
                     }
 
-                    if (!firstCreakPlayed &&
-                        elapsedTime >=
-                        DoorTransitionTimeline.DoorOpenStartTime)
+                    if (creaks < 2 && CurrentPose.DoorOpen > .001f &&
+                        elapsedTime >= nextCreak && elapsedTime < shot.finish)
                     {
                         RetroAudio.PlayAt(
                             RetroSfxId.DoorCreak,
-                            DoorPivot.position + Vector3.up * 1.40f);
-                        firstCreakPlayed = true;
-                    }
-
-                    if (!secondCreakPlayed &&
-                        elapsedTime >=
-                        DoorTransitionTimeline.DoorOpenStartTime +
-                        SecondCreakDelay)
-                    {
-                        RetroAudio.PlayAt(
-                            RetroSfxId.DoorCreak,
-                            DoorPivot.position + Vector3.up * 1.40f);
-                        secondCreakPlayed = true;
+                            DoorPivot.position + Vector3.up * 1.40f, creaks == 0 ? .6f : .34f);
+                        nextCreak = elapsedTime + SecondCreakDelay;
+                        ++creaks;
                     }
                 }
 
@@ -287,9 +275,9 @@ namespace BarPromenade
 
         internal void ApplyPose(DoorTransitionPose pose)
         {
-            float t = Mathf.InverseLerp(DoorTransitionTimeline.DoorOpenStartTime, shot.finish, pose.ElapsedTime);
-            float open = t * t * t * (10f + t * (6f * t - 15f));
-            float turn = pose.HandleTurn * (1f - Mathf.SmoothStep(0f, 1f, t * 2.6f));
+            float open = DoorTransitionTimeline.Swing(pose.ElapsedTime, shot.finish);
+            // Keep the latch pressed until the edge clears its strike.
+            float turn = pose.HandleTurn * (1f - Mathf.SmoothStep(0f, 1f, (open - .025f) / .28f));
             CurrentPose = new DoorTransitionPose(pose.ElapsedTime, pose.NormalizedTime, turn,
                 open, pose.CameraPush, pose.BlackOpacity, pose.IsComplete);
             blackOpacity = pose.BlackOpacity;
@@ -302,13 +290,18 @@ namespace BarPromenade
                 _ => 0f
             };
             HandlePivot.localRotation = Quaternion.Euler(shot.motion == "ring" ? 34f * turn : 0f, 0f, press * turn);
+            // Continue the shoulders' dip from the grip. Ease back out as
+            // the door gives, including on rigid pulls without a lever.
+            float load = pose.HandleTurn * (1f - Mathf.SmoothStep(0f, 1f, open / .65f));
             float push = pose.CameraPush;
             var destination = new Vector3(-shot.hinge * (Mathf.Sign(shot.hinge) == Mathf.Sign(shot.grip.x) ? .46f : -.18f), shot.grip.y + .31f, .28f);
-            Camera.transform.localPosition = Vector3.Lerp(cameraStartPosition, destination, push);
-            Vector3 aim = Vector3.Lerp(cameraLookTarget, destination + Vector3.forward, push);
+            Camera.transform.localPosition = Vector3.Lerp(cameraStartPosition, destination, push)
+                + new Vector3(0f, -.026f, .042f) * load;
+            Vector3 aim = Vector3.Lerp(cameraLookTarget, destination + Vector3.forward, push)
+                + Vector3.down * (.05f * load);
             Camera.transform.localRotation = Quaternion.LookRotation(aim - Camera.transform.localPosition);
             Camera.transform.Rotate(0f, 0f, shot.roll * Mathf.Sin(open * Mathf.PI) * (1f - push));
-            Camera.fieldOfView = shot.lens + 4f * push;
+            Camera.fieldOfView = shot.lens - .65f * load + 4f * push;
             thresholdLight.intensity = thresholdLightIntensity * Mathf.Lerp(.24f, 1f, open);
         }
 

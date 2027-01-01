@@ -65,13 +65,13 @@ namespace BarPromenade
             cover = Mathf.MoveTowards(cover, targetCover, Time.deltaTime * 3.5f);
             bed.SetCover(cover);
             float intensity = field.Intensity;
-            if (!field.IsSheltered && intensity > .005f && Time.time >= nextDrop)
+            if (bed.DoorGain > .01f && !field.IsSheltered && intensity > .005f && Time.time >= nextDrop)
             {
                 nextDrop = Time.time + Mathf.Lerp(.85f, .095f, intensity) * Mathf.Lerp(.60f, 1.35f, Unit());
                 Drop(position, intensity);
             }
             float gain = crown && crown.gameObject.activeInHierarchy ? leafGain : 0f;
-            leaves.volume = Mathf.MoveTowards(leaves.volume, gain, Time.deltaTime * .28f);
+            leaves.volume = Mathf.MoveTowards(leaves.volume, gain * bed.DoorGain, Time.deltaTime * .28f);
             if (leaves.volume > .001f && !leaves.isPlaying) leaves.Play();
             else if (leaves.volume <= .001f && leaves.isPlaying) leaves.Stop();
         }
@@ -157,7 +157,7 @@ namespace BarPromenade
             var path = WorldSoundListener.Sample(point + Vector3.up * .05f, 9f);
             voice.transform.position = point;
             voice.pitch = (timber ? .61f : .89f) + Unit() * .23f;
-            voice.volume = (.14f + .17f * intensity) * path.VolumeMultiplier;
+            voice.volume = (.14f + .17f * intensity) * path.VolumeMultiplier * bed.DoorGain;
             voice.clip = clip;
             voice.Play();
             LastContact = cue;

@@ -321,8 +321,13 @@ namespace BarPromenade
             }
         }
 
+        // The passage owns gain and moves the existing sources into the
+        // adjoining room. Do not schedule a new cue at the old world anchors.
+        internal bool InPassage { get; set; }
+
         private void Update()
         {
+            if (InPassage) return;
             if (ventilationSource && !anchors.WindowDraft)
                 ventilationSource.volume = VentilationVolume * CityPowerGrid.Room;
             if (electricalSource) electricalSource.volume = ElectricalVolume * CityPowerGrid.Room;

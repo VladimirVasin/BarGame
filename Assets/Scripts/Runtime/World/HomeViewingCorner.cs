@@ -21,6 +21,9 @@ namespace BarPromenade
             var model = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Home/" + asset),
                 dressing.transform, false);
             model.name = title;
+            // The doorway shot can take the actual day-specific hall meshes
+            // with it, without keeping the kitchen, bed or balcony alive.
+            Transform entry = null;
             Transform fridge = bedding ? dressing.GetComponentInChildren<HomeRefrigeratorView>(true).DoorLeaf : null;
             var block = new MaterialPropertyBlock();
             foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>(true))
@@ -42,7 +45,16 @@ namespace BarPromenade
                 // Mesh vertices are in room metres. Preserve the closed pose as
                 // magnets join the moving leaf and linen joins the sleep group.
                 string group = null;
-                if (zone is "LeftSlipper" or "RightSlipper")
+                if (zone == "Entry")
+                {
+                    if (!entry)
+                    {
+                        entry = new GameObject("Home Entry Household").transform;
+                        entry.SetParent(dressing.transform, false);
+                    }
+                    renderer.transform.SetParent(entry, true);
+                }
+                else if (zone is "LeftSlipper" or "RightSlipper")
                 {
                     renderer.transform.SetParent(SlipperRoot(dressing.transform, zone), true);
                 }

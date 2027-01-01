@@ -10,8 +10,8 @@ namespace BarPromenade
     {
         public const int PanelCount = 4;
         public const float FoldAngle = 80f;
-        public const float MoveSeconds = 1.68f;
-        private const float CrossSeconds = 2.38f;
+        public const float MoveSeconds = 2.56f;
+        private const float CrossSeconds = 3.32f;
         private static readonly PlayerAnimatedInteractionDefinition Definition = new PlayerAnimatedInteractionDefinition(
             "DoorUseEnter", "DoorUseLoop", "DoorUseExit", 6, 12f, 2, 8f, 6, 12f);
         private PlayerRuntime player;
@@ -56,6 +56,7 @@ namespace BarPromenade
             stride == DoorStride.Cross && progress >= .5f);
         internal bool HasDoorShot => owns;
         internal Transform SupportFoot => rig?.SupportFoot;
+        internal bool Braced => rig?.Braced ?? false;
         internal void BindCamera(PlayerCameraFollow cameraFollow) => follow = cameraFollow;
         private bool IsOutside => player.GameObject != null &&
             transform.InverseTransformPoint(player.GameObject.transform.position).x > 0f;
@@ -172,16 +173,19 @@ namespace BarPromenade
         private Vector3 Dock(bool outside) => Mark(outside, OpenFraction).position;
 
         private static float GripYaw(bool outside, float fold) =>
-            outside ? Mathf.Lerp(-118f, -136f, fold) : Mathf.Lerp(62f, 84f, fold);
+            outside ? Mathf.Lerp(-72f, -136f, Smooth(fold)) : Mathf.Lerp(94f, 84f, fold);
 
         private Pose Mark(bool outside, float fold)
         {
             // Sample the imported pull, including the last hinge's nonlinear travel.
             PanelPose(PanelCount - 1, fold, out Vector3 hinge, out Quaternion turn);
             Vector3 pull = hinge + turn * (outside ? OutsideHandle : InsideHandle).localPosition;
+            // Square the chest between the pull and the bracing palm. Step
+            // back as the first knuckle of the stack comes into the room.
             float z = pull.z + .09f * fold;
-            if (outside) z = Mathf.Min(z, outsideMaximumZ);
-            return FloorPose(outside ? outsideFloorDockX : -.72f, z, GripYaw(outside, fold));
+            if (outside) return FloorPose(outsideFloorDockX, Mathf.Min(z, outsideMaximumZ), GripYaw(true, fold));
+            float load = 1f - Smooth(fold / .56f);
+            return FloorPose(-.72f + .06f * load, z - .13f * load, GripYaw(false, fold));
         }
 
         private Pose FloorPose(float x, float z, float yaw)
@@ -202,7 +206,7 @@ namespace BarPromenade
                 Vector3 end = transform.InverseTransformPoint(closed.position);
                 float yaw = GripYaw(!fromOutside, 0f);
                 return FloorPose(Mathf.Lerp(end.x, fromOutside ? -1.06f : .88f, t),
-                    Mathf.Lerp(end.z, .72f, t), yaw + (fromOutside ? 28f : -45f) * t);
+                    Mathf.Lerp(end.z, .72f, t), Mathf.Lerp(yaw, fromOutside ? 90f : -163f, t));
             }
 
             // Clear the stack before crossing. Turn via the folded stile,
@@ -339,7 +343,31 @@ namespace BarPromenade
                 if (controller.Phase == PlayerAnimatedInteractionPhase.Looping) gripPresented = true;
             }
             if (ContactWeight > 0f)
-                rig.ApplyGrip(controller, (fromOutside != ClosingAfterPassage ? OutsideHandle : InsideHandle).position, ContactWeight);
+            {
+                bool outside = fromOutside != ClosingAfterPassage;
+                var pull = outside ? OutsideHandle : InsideHandle;
+                rig.ApplyGrip(controller, pull.position, ContactWeight, BraceStile(outside, pull));
+            }
+            else if (guided) rig.FollowStride();
+        }
+
+        private PlayerWallReachPose BraceStile(bool outside, Transform pull)
+        {
+            // Press on the wood as the right hand takes the pull. The
+            // opposite stile faces the left shoulder on the balcony. Peel
+            // away before the joint pinches and catch it on the way back.
+            float release = outside ? Smooth((OpenFraction - .12f) / .28f)
+                : Smooth((OpenFraction - .24f) / .30f);
+            float weight = Mathf.Min(1f, ContactWeight * 1.25f) * (1f - release);
+            if (weight <= 0f) return default;
+            Transform leaf = Panels[PanelCount - 1];
+            var collider = PanelColliders[PanelCount - 1];
+            Vector3 point = pull.localPosition;
+            point.x = (outside ? .5f : -.5f) * collider.size.x;
+            if (outside) point.z = collider.size.z - point.z;
+            point.y += .34f;
+            return new PlayerWallReachPose(false, leaf.TransformPoint(point), outside ? leaf.right : -leaf.right,
+                weight, SurfaceGesture.Brace, 0f, 0f);
         }
 
         private Pose Shoulder(bool outside, float fold)

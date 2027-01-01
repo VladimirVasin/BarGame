@@ -26,9 +26,11 @@ namespace BarPromenade
         public static Color ReferenceColor => RenderSettings.ambientMode == AmbientMode.Trilight
             ? RenderSettings.ambientEquatorColor : RenderSettings.ambientLight;
 
-        public static void Apply(Color color, bool exterior = false)
+        public static void Apply(Color color, bool exterior = false) => Apply(color, exterior ? 1f : 0f);
+
+        internal static void Apply(Color color, float exteriorWeight)
         {
-            float spread = exterior ? .27f : .16f;
+            float spread = Mathf.Lerp(.16f, .27f, exteriorWeight);
             new SceneAmbientLight(Scale(color, 1f + spread), color, Scale(color, 1f - spread),
                 AmbientMode.Trilight, true).Restore();
         }

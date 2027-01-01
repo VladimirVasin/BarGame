@@ -190,7 +190,7 @@ namespace BarPromenade.Tests.PlayMode
                 {
                     Assert.That(home.DebugWindow.Open(), Is.True);
                     if (home.ApartmentDays.AppliedDayNumber != level)
-                        Assert.That(home.DebugWindow.TrySetGameDayNumber(level), Is.True);
+                        Assert.That(home.DebugWindow.TrySetHomeAppearance(level), Is.True);
                     Assert.That(home.DebugWindow.Close(), Is.True);
                     yield return null;
                     Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(level));
@@ -215,10 +215,12 @@ namespace BarPromenade.Tests.PlayMode
                         Photo("sealed", new Vector3(3.70f, 1.52f, -1.19f), new Vector3(5.63f, .93f, -.43f), 72f);
                     previousWear = wear;
                 }
-                // A return from sleep can select the last appearance while the calendar is still on day one.
                 GameSessionState.CommitHomeSleepAppearance();
+                Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(1));
+                Assert.That(home.DebugWindow.Open(), Is.True);
+                Assert.That(home.DebugWindow.TrySetHomeAppearance(7), Is.True);
+                Assert.That(home.DebugWindow.Close(), Is.True);
                 Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(1));
-                Assert.That(home.ApartmentDays.RefreshImmediate(), Is.True);
                 Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(7));
                 Assert.That(home.BalconyDoor.IsSealed, Is.True);
                 CheckFinishes();

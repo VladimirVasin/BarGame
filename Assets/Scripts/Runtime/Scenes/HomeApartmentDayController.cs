@@ -5,9 +5,7 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>
-    /// The calendar is sampled on entry. Midnight never changes an occupied
-    /// apartment. Only the covered sleep cut and explicit debug selection
-    /// can change the current visit.
+    /// Applies the session's F9 apartment preset on arrival and on live selection.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class HomeApartmentDayController : MonoBehaviour
@@ -92,13 +90,10 @@ namespace BarPromenade
             }
         }
 
-        /// <summary>Explicit preview only, including a return to the current calendar day.</summary>
-        public bool RefreshImmediate()
+        internal bool TrySetDebugAppearance(int level)
         {
-            if (!IsInitialized || AppliedDayNumber == PendingDayNumber ||
-                IsHomeBusy(home) ||
-                (BarMinigameModalLock.IsAnyLocked &&
-                 (debugWindow == null || !debugWindow.IsOpen)))
+            if (!IsInitialized || debugWindow == null || !debugWindow.IsOpen ||
+                IsHomeBusy(home) || !GameSessionState.TrySetDebugHomeAppearance(level))
             {
                 return false;
             }
@@ -109,8 +104,7 @@ namespace BarPromenade
 
         /// <summary>
         /// The sleep presentation calls this while its cut fully covers the
-        /// room. Only that bed's held sleep pose permits the mid-action room
-        /// and hero swap; ordinary refreshes still wait for a safe boundary.
+        /// room. Only that bed's held sleep pose permits the hero swap.
         /// </summary>
         public bool CommitSleepAppearance(HomeBedInteraction owner)
         {
@@ -140,7 +134,6 @@ namespace BarPromenade
             // handoff applies the same shared owner before the first wake
             // frame, without replacing the rig or altering its held pose.
             hero.CorruptionAppearance.ApplyLevel(GameSessionState.HeroCorruptionLevel);
-            Apply(PendingDayNumber);
             return true;
         }
 

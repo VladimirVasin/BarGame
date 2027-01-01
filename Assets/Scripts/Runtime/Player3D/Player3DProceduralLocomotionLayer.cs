@@ -1334,9 +1334,17 @@ namespace BarPromenade
 
         // Called after both the leg solve and the coat's wrist path. The
         // anatomical contact is the skin of the palm, not the wrist pivot.
-        internal bool PlaceSurfaceHand(in PlayerWallReachPose pose)
+        internal bool PlaceSurfaceHand(in PlayerWallReachPose pose) =>
+            baseCaptured && SolveSurfaceHand(pose, ikBlend);
+
+        // DoorUse owns the clip even while locomotion is suspended. Its
+        // caller captures and restores the arm and supplies the entire blend.
+        internal bool BraceDoor(in PlayerWallReachPose pose, float load = 0f) =>
+            IsBound && pose.Gesture == SurfaceGesture.Brace && SolveSurfaceHand(pose, 1f, load);
+
+        private bool SolveSurfaceHand(in PlayerWallReachPose pose, float blend, float load = 0f)
         {
-            if (!pose.Surface || !baseCaptured || !handAnatomy || pose.Weight <= .0001f) return false;
+            if (!pose.Surface || !handAnatomy || pose.Weight <= .0001f) return false;
             bool left = !pose.RightHand;
             Arm arm = arms[left ? 0 : 1];
             if (!arm.IsComplete || !handAnatomy.FreeForSurface(left)) return false;
@@ -1348,7 +1356,7 @@ namespace BarPromenade
             bool sleeve = pose.Gesture == SurfaceGesture.Sleeve;
             float front = sleeve ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.2f, .85f, -Vector3.Dot(forward, normal))) :
                 pose.Gesture == SurfaceGesture.Brace ? 1f : 0f;
-            float progress = pose.Weight * ikBlend;
+            float progress = pose.Weight * blend;
             float arc = 4f * progress * (1f - progress);
             var collar = left ? leftClavicle : rightClavicle;
             if (collar)
@@ -1364,6 +1372,24 @@ namespace BarPromenade
             Quaternion contact = frame.ResolveHandRotation(-normal, fingers);
             var palm = pose.WorldPosition + normal * (handAnatomy.PalmThickness(left) + .0015f);
             Vector3 destination = frame.ResolveHandPosition(palm, contact);
+            // A deep reveal can put the panel just past a straight elbow.
+            // Shift the shoulder around the spine, keeping the planted stance
+            // and the lengths of both arm bones. Solve the latch arm last.
+            if (load > 0f && spine)
+            {
+                Vector3 shoulderArm = arm.Upper.position - spine.position;
+                Vector3 wristArm = destination - spine.position;
+                float reach = .96f * LimbTwoBoneIk.ChainLength(arm.Upper, arm.Forearm, arm.Hand);
+                float divisor = 2f * shoulderArm.magnitude * wristArm.magnitude;
+                if (divisor > .001f && (shoulderArm - wristArm).sqrMagnitude > reach * reach)
+                {
+                    float cosine = (shoulderArm.sqrMagnitude + wristArm.sqrMagnitude - reach * reach) / divisor;
+                    float angle = Vector3.Angle(shoulderArm, wristArm) -
+                        Mathf.Acos(Mathf.Clamp(cosine, -1f, 1f)) * Mathf.Rad2Deg;
+                    spine.rotation = Quaternion.AngleAxis(Mathf.Clamp(angle, 0f, 16f) * load * progress,
+                        Vector3.Cross(shoulderArm, wristArm)) * spine.rotation;
+                }
+            }
             Vector3 shoulder = arm.Upper.position;
             Vector3 pole = shoulder + Vector3.down * (rail ? .19f : sleeve ? .43f : .36f) -
                 forward * (.38f - .30f * front) + side * (.12f + (sleeve ? .11f : .20f) * front);

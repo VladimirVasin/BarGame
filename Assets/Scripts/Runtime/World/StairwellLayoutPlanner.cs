@@ -21,6 +21,8 @@ namespace BarPromenade
             // Expand each approach beyond the slab seam by two capsule radii.
             Rect hall = Rect.MinMaxRect(-4.18f, -4.68f, 4.18f, -2.3f);
             Rect left = Rect.MinMaxRect(-1.875f, -3.02f, -.225f, 1.42f);
+            // From the masonry to the outer edge of the upper flight's corner post.
+            const float gateLeft = -1.9f, gateRight = -.17f + .0425f;
             var plan = new StairwellLayoutPlan(new Vector2(8.6f, 9.6f), 9.36f, 0, 1.6f, 3.2f,
                 hall, left, Rect.MinMaxRect(-1.9f, .7f, 1.9f, 2.6f),
                 Rect.MinMaxRect(.225f, -3.02f, 1.875f, 1.42f), hall, left,
@@ -28,7 +30,8 @@ namespace BarPromenade
                 new Vector3(3.18f, 3.34f, -3.72f), new Vector3(-1.45f, 1.02f, -4.44f),
                 new Vector3(1.62f, 2.04f, .68f), new Vector3(3.82f, 4.22f, -3.72f),
                 new Vector3(.7f, 2.04f, 1.4f),
-                new Bounds(new Vector3(-.84375f, 4.68f, -2.36f), new Vector3(2.1125f, 2.96f, .10f)));
+                new Bounds(new Vector3((gateLeft + gateRight) * .5f, 4.68f, -2.36f),
+                    new Vector3(gateRight - gateLeft, 2.96f, .10f)));
             StairwellLayoutValidator.ValidateOrThrow(plan);
             return plan;
         }

@@ -60,7 +60,7 @@ namespace BarPromenade
 
             var root = new GameObject(RootName);
             root.transform.SetParent(room, false);
-            HomeApartmentDressing dressing = room.GetComponentInParent<HomeApartmentDressing>();
+            HomeApartmentDressing dressing = room.GetComponentInParent<HomeApartmentDressing>(includeInactive: true);
             Mesh cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             HomeMirrorOpeningLayout.TryGetFaceUvDirections(
                 cube, Vector3.back, out bool uGrowsWithX, out bool vGrowsWithY);
