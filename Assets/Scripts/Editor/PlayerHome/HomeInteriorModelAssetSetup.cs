@@ -119,7 +119,26 @@ namespace BarPromenade.Editor
                         Vector3.Distance(normalized.bounds.max, maximum) > 0.012f)
                         throw new InvalidOperationException($"Home import scale/axis mismatch for '{part.name}': " +
                             $"{normalized.bounds.min}/{normalized.bounds.max}, expected {minimum}/{maximum}.");
-                    if (previousMeshes.TryGetValue(part.name, out Mesh existing))
+                    previousMeshes.TryGetValue(part.name, out Mesh existing);
+                    if (part.role == "inspection" && (part.group == "Web" || part.group == "Body"))
+                    {
+                        // CopySerialized can retain the old skinned vertex streams
+                        // beside the new index buffer. Rebuild both on the actual
+                        // subasset before binding, including on repeated imports.
+                        var cloth = existing != null ? existing : new Mesh { name = part.name };
+                        cloth.Clear(false);
+                        cloth.vertices = normalized.vertices;
+                        cloth.normals = normalized.normals;
+                        cloth.tangents = normalized.tangents;
+                        cloth.uv = normalized.uv;
+                        cloth.triangles = normalized.triangles;
+                        BindGauze(cloth, part, part.group == "Web" ? normalized.uv2 : null);
+                        if (existing == null) AssetDatabase.AddObjectToAsset(cloth, library);
+                        EditorUtility.SetDirty(cloth);
+                        part.mesh = cloth;
+                        Object.DestroyImmediate(normalized);
+                    }
+                    else if (existing != null)
                     {
                         EditorUtility.CopySerialized(normalized, existing);
                         Object.DestroyImmediate(normalized);
@@ -138,6 +157,46 @@ namespace BarPromenade.Editor
                 AssetDatabase.SaveAssets();
             }
             finally { building = false; }
+        }
+
+        // Both the wraps and the web use the same field, so coincident
+        // vertices stay together across seams, stains and attachment points.
+        private static void BindGauze(Mesh mesh, HomeAuthoredPart part, Vector2[] pins)
+        {
+            Vector3 origin = part.Position;
+            mesh.bindposes = new[]
+            {
+                Matrix4x4.Translate(origin),
+                Matrix4x4.Translate(origin - HomeLockedRoomPlan.Suspension),
+                Matrix4x4.Translate(origin - HomeLockedRoomPlan.Waist),
+                Matrix4x4.Translate(origin - HomeLockedRoomPlan.Hips)
+            };
+            if (pins != null && pins.Length != mesh.vertexCount)
+                throw new InvalidOperationException($"Missing attachment weights on {part.name}.");
+            var vertices = mesh.vertices;
+            var weights = new BoneWeight[vertices.Length];
+            for (int i = 0; i < vertices.Length; ++i)
+            {
+                float wall = pins == null ? 0f : pins[i].x;
+                if (!(wall >= 0f && wall <= 1f))
+                    throw new InvalidOperationException($"Invalid wall weight on {part.name}.");
+                float y = origin.y + vertices[i].y;
+                bool upper = y >= 1.2f;
+                int a = upper ? 1 : 2, b = a + 1, c = 0;
+                float blend = upper ? Mathf.InverseLerp(1.62f, 1.33f, y) : Mathf.InverseLerp(1.16f, .88f, y);
+                float wb = (1f - wall) * Mathf.SmoothStep(0f, 1f, blend);
+                float wa = 1f - wall - wb;
+                // Unity expects descending weights, including the room pin.
+                if (wa < wb) { (wa, wb) = (wb, wa); (a, b) = (b, a); }
+                if (wb < wall) { (wb, wall) = (wall, wb); (b, c) = (c, b); }
+                if (wa < wb) { (wa, wb) = (wb, wa); (a, b) = (b, a); }
+                weights[i] = new BoneWeight
+                {
+                    boneIndex0 = a, boneIndex1 = b, boneIndex2 = c,
+                    weight0 = wa, weight1 = wb, weight2 = wall
+                };
+            }
+            mesh.boneWeights = weights;
         }
 
         private static void ReorderGrid(Mesh mesh, HomeAuthoredPart part)

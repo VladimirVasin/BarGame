@@ -2081,7 +2081,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   architraves/threshold/hardware for CombatTest/labyrinth;opening `1.32 m`.
   Locked room `13.04 m²`, `X[-2.80,1.46], Z[0.82,3.88]`;
   west wall thickened to `X=-3.28` at stove. Kitchen and inner bounds unchanged.
-  Bars, padlocks, chain and a shut hatch face the flat. E grips the lever. Missing key, no opening or key use.
+  Bars, padlocks, chain. E grips lever, key missing. Q lifts flap and fades into a loop. Mouse surveys bedroom, Q reseals and restores Home. No entry.
   Sleep is on the unfolded `2.55 x 1.15 m` west sofa, back west/head south.
   SW bookcase/radio face east. SE armchair, side table, CRT/VHS, radiator and curtains.
   A `3.37 m` full kitchen includes four burners/oven, hollow sink, storage,

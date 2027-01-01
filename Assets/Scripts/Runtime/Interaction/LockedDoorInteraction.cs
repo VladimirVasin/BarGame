@@ -18,7 +18,7 @@ namespace BarPromenade
     /// the answer is what he found out by trying, not what he knew before.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class LockedDoorInteraction : MonoBehaviour, IInteractable
+    public sealed class LockedDoorInteraction : MonoBehaviour, IInteractable, IAlternateInteraction
     {
         /// <summary>How long the refusal stays up. Long enough to read, and
         /// short enough that a second try is never blocked for long - the
@@ -28,6 +28,17 @@ namespace BarPromenade
         private PlayerDoorActionTarget doorAction;
         private string promptKey = string.Empty;
         private string lockedKey = string.Empty;
+
+        internal HomeInspectionFlap Inspection { get; private set; }
+        IInteractable IAlternateInteraction.Alternate => Inspection;
+
+        internal void InstallInspection(HomeInteriorRoot home)
+        {
+            var viewer = new GameObject("Bedroom Inspection");
+            viewer.transform.SetParent(transform, false);
+            Inspection = viewer.AddComponent<HomeInspectionFlap>();
+            Inspection.Initialize(home);
+        }
 
         public bool IsConfigured { get; private set; }
         internal Vector3? HandlePosition { get; private set; }

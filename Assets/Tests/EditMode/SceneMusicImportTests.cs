@@ -28,6 +28,7 @@ namespace BarPromenade.Tests.EditMode
             MainMenuMusicPlayer.ResourcePath,
             CityMusicPlayer.ResourcePath,
             HomeMusicPlayer.ResourcePath,
+            HomeInspectionMusicPlayer.ResourcePath,
             PrologueNightmareMusicPlayer.ResourcePath,
             CombatWarehouseMusicPlayer.ResourcePath,
             AlpineVillageMusicPlayer.ResourcePath,

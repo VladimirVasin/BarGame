@@ -80,9 +80,9 @@ namespace BarPromenade
             view.fieldOfView = Mathf.Lerp(previousLens, 56f - 12f * push, arc);
         }
 
-        private sealed class ContactPose
+        internal sealed class ContactPose
         {
-            private readonly Transform spine, chest, neck, head, leftEye;
+            private readonly Transform spine, chest, neck, head, leftEye, wrist, upperArm;
             private readonly Player3DProceduralLocomotionLayer layer;
             private readonly NpcHeroUpperBodyPose.Binding saved;
             internal bool Braced { get; private set; }
@@ -94,6 +94,8 @@ namespace BarPromenade
                 chest = anchors.Chest;
                 head = anchors.Head;
                 neck = head.parent;
+                wrist = CityPedestrianHandProps.FindSocket(registry.ModelRoot, "hand.R");
+                upperArm = CityPedestrianHandProps.FindSocket(registry.ModelRoot, "upper_arm.R");
                 leftEye = head.Find("face.eye.L");
                 layer = registry.GetComponent<Player3DCharacterPresentation>().Layer;
                 saved = new NpcHeroUpperBodyPose.Binding(registry.ModelRoot);
@@ -121,6 +123,28 @@ namespace BarPromenade
                     layer.BraceDoor(new PlayerWallReachPose(rightHand,
                         mount.parent.TransformPoint(new Vector3(x, height, .010f)),
                         mount.forward, weight, SurfaceGesture.Brace, 0f, 0f));
+            }
+
+            internal void ApplyFlap(Transform room, Transform mount, VillageWorkroomHandContacts hands,
+                Vector3 grip, float reach, float lean, float grasp)
+            {
+                Restore();
+                if (reach <= 0f) return;
+                saved.Capture();
+                Lean(mount, mount.position, lean);
+                Braced = layer.BraceDoor(new PlayerWallReachPose(false,
+                    room.TransformPoint(new Vector3(.51f, 1.38f, .683f)), mount.forward,
+                    reach, SurfaceGesture.Brace, 0f, 0f));
+                if (grasp > 0f)
+                {
+                    // Lead with the fingers as the bolt arcs up. A hanging wrist
+                    // puts the socket beyond the two-bone reach at the top.
+                    Vector3 direction = grip - upperArm.position;
+                    var align = Quaternion.FromToRotation(hands.RightGrip.position - wrist.position, direction);
+                    wrist.rotation = Quaternion.Slerp(Quaternion.identity, align, grasp) * wrist.rotation;
+                    hands.Apply(grip, null, grasp);
+                }
+                saved.IncludeContactCorrections();
             }
 
             private void Lean(Transform mount, Vector3 lens, float weight)

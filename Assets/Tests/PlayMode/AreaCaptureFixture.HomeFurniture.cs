@@ -56,7 +56,7 @@ namespace BarPromenade.Tests.PlayMode
                 var prompt = home.InteractionPrompt;
                 yield return WaitHomeBalcony(() => prompt.PromptKey == home.LockedRoomDoor.PromptKey &&
                     prompt.IsClickable, "locked room prompt");
-                Assert.That(LocalizationService.ReadRussianCatalog()[prompt.PromptKey], Is.EqualTo("E — открыть дверь"));
+                Assert.That(LocalizationService.ReadRussianCatalog()[prompt.PromptKey], Is.EqualTo("E — потянуть ручку / Q — открыть окошко"));
                 Assert.That(prompt.GetDisplayedTextAt(Time.unscaledTime), Is.EqualTo(LocalizationService.Get(prompt.PromptKey)));
                 Assert.That(prompt.TryInvokePrompt(), Is.True);
                 Assert.That(target.IsPerforming, Is.True);

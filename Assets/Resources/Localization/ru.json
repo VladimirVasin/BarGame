@@ -1332,7 +1332,7 @@
     },
     {
       "key": "home.lockedRoomDoor.prompt",
-      "value": "E — открыть дверь"
+      "value": "E — потянуть ручку / Q — открыть окошко"
     },
     {
       "key": "home.lockedRoomDoor.missingKey",

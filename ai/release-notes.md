@@ -9,8 +9,8 @@ Earlier notes: [`release-notes-2026-09.md`](archive/release-notes-2026-09.md).
 ### 2027-01-01
 
 Ремастер музыки. Станции ближе по громкости. `SceneMusicImportTests`.
-Комната на замках и цепи. Окошко закрыто. E — потянуть ручку. `HomeLockedDoor`.
-Дома E — открыть, Q — глазок. Обе ладони на двери, левый глаз у линзы. Обзор мышью. Пыль, глухой звук. `HomePeephole_QLooksAndReturns_EOpens`.
+E — ручка, Q — окошко. Судороги в свете лампы. `HomeLockedDoor`, `HomeInspectionFlap`.
+Дома E — открыть, Q — глазок. Ладони на двери, глаз у линзы. Обзор мышью. Пыль, глухой звук. `HomePeephole_QLooksAndReturns_EOpens`.
 
 Во сне левая ладонь у бедра. Трусы в сердечко, резинка и гульфик с пуговкой. `HomeWakeFit`.
 

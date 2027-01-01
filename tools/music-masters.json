@@ -98,6 +98,22 @@
       "ogg": "1d2e72f20cb45d342018d254de0986287f76d338e1972cc520fe554ec5f13119"
     },
     {
+      "path": "Assets/Resources/Audio/HomeMusic/inspection_theme.wav",
+      "lufs": -15.0,
+      "lra": 1.3,
+      "truePeakDbtp": -5.4,
+      "source": "7ff929f1baa58fd6ed0894905b48a08d1b92be5a43146513801a120346d36dcb",
+      "game": "fdf7393a322e4dad9c5743e906c80950ca5c75ba800ea15eadea0dfe99ad15db",
+      "wav": "fdf7393a322e4dad9c5743e906c80950ca5c75ba800ea15eadea0dfe99ad15db",
+      "mp3": "6608c86aa1f6eb34f33ad1ccbbed995b15a24b563d2a80af609f5978ae9e5a1c",
+      "ogg": "0a43a7e7b25e93edda3e54effc27f73e635c6fc5319003adaba4a0e9fcb56a86",
+      "sourcePath": "ArtSource/Home/InspectionMusic/My beatiful girl.mp3",
+      "sourceLufs": -8.2,
+      "sourceLra": 1.1,
+      "sourceTruePeakDbtp": 0.1,
+      "notes": "48 kHz. Strong anti-phase image throughout, especially before bass enters at 40 s and after it leaves at 72 s. Side x0.56, gain -3.8 dB, no dynamics processing. Stereo correlation -0.405 to +0.150. Remove 2250 leading samples, equal-power blend of last and first 1176 samples, loop boundary at midpoint. 3919134 frames. MP3 and Ogg in source folder."
+    },
+    {
       "path": "Assets/Resources/Audio/LastRouteRadio/Station1/radio_theme.wav",
       "lufs": -14.5,
       "lra": 4.3,

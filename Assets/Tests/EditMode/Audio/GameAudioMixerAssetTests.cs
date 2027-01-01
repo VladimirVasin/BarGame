@@ -131,6 +131,7 @@ namespace BarPromenade.Tests.EditMode
         [TestCase(-13.4f, MusicMix.WarehouseOutputVolume, "Warehouse")]
         [TestCase(-13.8f, MusicMix.BarOutputVolume, "Bar")]
         [TestCase(-15.1f, MusicMix.HomeOutputVolume, "Home")]
+        [TestCase(-15.0f, MusicMix.HomeInspectionOutputVolume, "Home inspection")]
         [TestCase(-15.6f, MusicMix.SmokingOutputVolume, "Smoking")]
         [TestCase(-14.6f, MusicMix.StairwellOutputVolume, "Stairwell")]
         [TestCase(

@@ -5543,21 +5543,23 @@
   the choice. `HomeApartmentDayController` applies dressing, curtains, balcony
   and clock on selection and arrival. Sleep and dates leave them intact.
 - **Accepted exception — 2026-09-05, user, story §6/11/18.** From day one
-  the locked room offers one attempt. Only `home.lockedRoomDoor.missingKey`
-  answers «Не помню, где ключ от этой двери.» Flat keys never work. No other
-  room, search, item, quest, sound, clue or reveal. The west bookcase leaves
-  the pocket clear. Act III removal is separate.
-- **Accepted exception — 2027-01-01, user, story §6/11 and art §7.**
-  Make the same shut door conspicuous across all seven apartment presets.
-  The bars, oversized padlocks, chain and sealed inspection flap face the
-  apartment. E braces the left palm on the middle bar and takes the fixed
-  lever on the right. The flap has no separate action.
+  E tries the locked lever. Only `home.lockedRoomDoor.missingKey` answers.
+  Flat keys never work. No search, quest or clue. Act III removal is separate.
+- **Accepted exception — 2027-01-01, user, story §3/6/11/16/18 and art §7.**
+  Bars, padlocks, chain and hinged inspection flap face the flat in all presets.
+  E braces left on the bar, right on lever. From day one Q lifts only the flap.
+  Only here he sees a pregnant woman suspended in bloodied gauze in the bedroom.
+  One eye and mouth exposed. Identity and pregnancy unconfirmed. No entry or voice.
+  Q fades Home, loops unfiltered music at lift, restores on close. Abdomen first.
+  Torso twisted, wrist and knee up. Jerks reach feet. Hair lags. Web sways, room ends pinned.
+  Amber bedside lamp, cold curtain gap, shelf and quilt trim. Mouse looks, Q returns.
+  Reuse world rig, camera and Home finishes.
 - **Accepted architecture exception — 2026-09-05, explicit user request —
   seven appearances of the apartment:** 1 modest/kept, 2–7 ordinary
   neglect. Separate from acts/world0–5/intoxication. Final balcony seal
   has its own exception. No act/finale/cat-feeding change. F9 7→1 restores 1.
   Sleep/sobering/reentry never clean it. Light/circulation/contacts/fixed-camera
-  readability stay; no guests/clues/flies/blood/supernatural effects. Story§6/art§7.
+  readability stay; no guests/clues/flies. Blood only through flap. Story§6/art§7.
 - **Accepted — Data-first interactive Home refrigerator:**
   Validated counter split `1.08 x 0.76 m`, independent four-waypoint aisle approach/trigger.
   Worn hollow cabinet/three shelves/drawer/two bins/six cavity+two door slots;

@@ -33,6 +33,7 @@ namespace BarPromenade.Editor
             MainMenuMusicPlayer.ResourcePath,
             CityMusicPlayer.ResourcePath,
             HomeMusicPlayer.ResourcePath,
+            HomeInspectionMusicPlayer.ResourcePath,
             PrologueNightmareMusicPlayer.ResourcePath,
             AlpineVillageMusicPlayer.ResourcePath,
             ChurchMusicPlayer.ResourcePath,

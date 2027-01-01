@@ -717,6 +717,7 @@ namespace BarPromenade
             LockedRoomDoor = door.AddComponent<LockedDoorInteraction>();
             LockedRoomDoor.Configure("home.lockedRoomDoor.prompt", "home.lockedRoomDoor.missingKey",
                 transform.TransformPoint(HomeLockedRoomPlan.HandlePosition));
+            LockedRoomDoor.InstallInspection(this);
         }
 
         private void BuildBedInteraction()

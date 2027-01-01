@@ -1,4 +1,4 @@
-"""Apartment side of the sealed door, in Home metres. The wood stays opaque."""
+"""Apartment side of the sealed door, in Home metres. Only the inspection hatch has a sightline."""
 import math
 
 import bar_parts as bp
@@ -22,6 +22,19 @@ def oval(half_run, radius, wire):
             following = (side + 1) % 6
             faces.append((i + side, j + side, j + following, i + following))
     return vertices, faces
+
+
+def cut_leaf(size, centre):
+    # Flare the inside of the tunnel towards the centre of the room.
+    w, h, d = size
+    y = 1.663 - centre[1]
+    pieces = []
+    for side in (-1, 1):
+        height = h/2 - side*y - .079
+        pieces.append(kit.joint_box((0, y + side*(.079+height/2), 0), (w, height, d), .002))
+        edge = (w/2 + .19)/2
+        pieces.append(kit.joint_box((side*edge, y, 0), (w/2-.19, .158, d), .002))
+    return bp.to_source(kit.merge_all(pieces))
 
 
 def reinforce(add):
@@ -89,9 +102,12 @@ def reinforce(add):
         turned = bp.u_rotated(turned, (0, 0, math.degrees(math.atan(slope(t)))))
         steel.append(kit.translated(turned, centre))
 
-    # A shut inspection flap with a dark reveal, hinge knuckles and a sliding catch.
-    plate(iron, .68, 1.663, .780, .460, .226, .026, .007)
-    plate(steel, .68, 1.663, .758, .354, .122, .026, .006)
+    # Hinge and bolt have separate rigid transforms in Home.
+    lid, latch = [], []
+    plate(lid, .68, 1.663, .758, .363, .140, .022, .005)
+    for side in (-1, 1):
+        plate(iron, .68+side*.211, 1.663, .781, .038, .226, .024)
+        plate(iron, .68, 1.663+side*.091, .781, .388, .044, .024)
     for side in (-1, 1):
         x = .68 + side * .204
         plate(steel, x, 1.663, .756, .038, .212, .027)
@@ -101,10 +117,13 @@ def reinforce(add):
         x = .68 + side * .118
         plate(iron, x, 1.730, .739, .046, .076, .015)
         pin(polished, x, 1.729, .727, .028, .067, horizontal=True)
-    plate(iron, .68, 1.603, .736, .052, .081, .024)
-    pin(brass, .68, 1.589, .716, .020, .137, horizontal=True)
+    plate(lid, .68, 1.614, .736, .052, .061, .024)
+    pin(latch, .727, 1.606, .715, .020, .305, horizontal=True)
+    pin(latch, .746, 1.606, .691, .026, .055)
+    pin(latch, .746, 1.606, .660, .034, .092, horizontal=True)
+    plate(iron, .871, 1.606, .721, .023, .039, .052)
     for x in (.638, .704):
-        plate(steel, x, 1.589, .722, .018, .040, .053)
+        plate(lid, x, 1.606, .722, .018, .040, .053)
 
     # Original apartment lever, below the middle rail. The grip sits at
     # (.952, 1.123, .690) with room for the fingers behind the spindle.
@@ -124,6 +143,8 @@ def reinforce(add):
 
     # One static mesh per finish, with centred pivots for the Home importer.
     for name, batch, tint in (
+            ("Flap", lid, (.32, .35, .34, 1)),
+            ("Bolt", latch, (.62, .43, .24, 1)),
             ("Iron", iron, (.185, .187, .175, 1)),
             ("Bars", steel, (.395, .428, .414, 1)),
             ("Padlocks", brass, (.61, .428, .225, 1)),

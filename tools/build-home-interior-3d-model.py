@@ -293,7 +293,7 @@ class Build:
             fit="fixed",aliases=(),patterns=(),position=(0,0,0),rotation=(0,0,0),
             min_day=1,max_day=7,tint=None,geometry=None,collider=False,
             grid_columns=0,grid_rows=0,max_depth=0,
-            grid_top_heights=(),grid_bottom_heights=(),uv_mode="metres"):
+            grid_top_heights=(),grid_bottom_heights=(),uv_mode="metres",wall_weights=None):
         if any(p["name"]==name for p in self.parts):
             raise ValueError("Duplicate part "+name)
         geometry=geometry or box(size)
@@ -327,6 +327,12 @@ class Build:
                 else:
                     uv.data[loop].uv=((p.y+side_offset,p.z) if axis==0 else (p.x,p.z) if axis==1 else (p.x,p.y))
                     uv.data[loop].uv/=PITCH[sheet]
+        if wall_weights is not None:
+            # UV2 carries one attachment weight through FBX face splits and reordering.
+            if len(wall_weights)!=len(mesh.vertices):raise ValueError("Missing cloth weights: "+name)
+            pins=mesh.uv_layers.new(name="WallWeight")
+            for loop in mesh.loops:
+                pins.data[loop.index].uv=(wall_weights[loop.vertex_index],0)
         key=("Furniture",cell) if cell is not None else sheet
         if key not in self.materials:
             mat=bpy.data.materials.new("PREVIEW_Home_"+sheet)
@@ -978,9 +984,11 @@ def validate(b):
     states=[{p["name"] for p in b.parts if p["role"]=="decor" and p["min_day"]<=d<=p["max_day"]} for d in range(1,8)]
     if not all(new-old for old,new in zip(states,states[1:])) or not all(old-new for old,new in zip(states[1:],states[2:])):
         errors.append("each change after the first used dishes must retire and introduce dressing")
-    if triangles>75000:errors.append("triangle cap exceeded")
+    inspection=sum(p["triangles"] for p in b.parts if p["role"]=="inspection")
+    if not 0 < inspection <= 18000:errors.append(f"inspection triangle cap exceeded: {inspection}")
+    if triangles-inspection>75000:errors.append("triangle cap exceeded")
     if errors:raise SystemExit("Home validation FAILED:\n"+"\n".join(errors))
-    return {"part_count":len(b.parts),"triangle_count":triangles,"day_decor_counts":counts,
+    return {"part_count":len(b.parts),"triangle_count":triangles,"inspection_triangles":inspection,"day_decor_counts":counts,
             "positive_volume":True,"measured_bounds":True,"metre_uv":True,
             "main_route_clearance":True,"household_route_clearance":True,
             "relocated_furniture_supports":True,
@@ -1072,10 +1080,10 @@ def compose_source_preview(b,render=False):
     for part in b.parts:
         original=bpy.data.objects[part["name"]]
         original.hide_render=True;original.hide_set(True)
-        if part["role"]!="decor" and part["name"] not in poses:continue
+        if part["role"] not in ("decor", "inspection") and part["name"] not in poses:continue
         obj=original.copy();obj.data=original.data.copy();obj.name="VIEW_"+part["name"]
         obj.parent=None;collection.objects.link(obj);obj.hide_set(False)
-        obj.location=swap(part["position"] if part["role"]=="decor" else poses[part["name"]])
+        obj.location=swap(part["position"] if part["role"] in ("decor", "inspection") else poses[part["name"]])
         rotation=remodel.preview_rotations().get(part["name"],part["rotation"])
         if any(rotation):
             unity=([swap(v.co) for v in obj.data.vertices],[])

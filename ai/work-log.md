@@ -7,9 +7,9 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 Remaster themes, radio, choir, arch and film offline. Stage choir renders. Recalibrate trims. Master once. FFmpeg ebur128, `check-music-masters.py`, `SceneMusicImportTests`, `check-docs.py`.
 
-Locked room bars, chain, shutter, locks and two-hand attempt. `HomeLockedDoor`.
+E grip. Q flap, full-body jerks, web, loop, lamp, books. `HomeLockedDoor`, `HomeInspectionFlap`.
 
-Home Q. Brass lens, palms, left eye. Dusty fisheye, short pan, gradual muffle. `HomePeephole_QLooksAndReturns_EOpens`.
+Home Q. Brass, palms, left eye. Dusty fisheye, pan, muffle. `HomePeephole_QLooksAndReturns_EOpens`.
 
 Rest the watch arm thumb up. Bake hearts, ribbing and button fly on the skinned briefs. `HomeWakeFit`.
 

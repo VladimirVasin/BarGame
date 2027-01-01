@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 
 import bar_parts as bp
+import home_behind_flap
 import home_furniture_geometry as furniture
 import home_locked_door
 import interior_kit as kit
@@ -330,7 +331,8 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
     wall_run("Front Left",LOCKED_WALL_WEST,.155,LOCKED[1],joint,True)
     add("Home Locked Room Front Right",(.255,ROOM_HEIGHT,.18),(1.3325,ROOM_HEIGHT*.5,.91),"RoomWallpaper",collider=True)
     add("Home Locked Room Lintel",(1.05,ROOM_HEIGHT-2.20,.18),(.68,(ROOM_HEIGHT+2.20)*.5,.91),"RoomWallpaper",collider=True)
-    add("Home Locked Room Door",(1.05,2.20,.08),(.68,1.10,.855),"RoomWood",collider=True)
+    add("Home Locked Room Door",(1.05,2.20,.08),(.68,1.10,.855),
+        geometry=home_locked_door.cut_leaf((1.05,2.20,.08),(.68,1.10,.855)),collider=True)
     # Thin routed trim and skirt carry the room's scale without creating clutter.
     for name, center, size in (
         ("Home West Skirting",(-6.855,.095,0),(.05,.19,7.72)),
@@ -343,8 +345,10 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
     for side,x in (("Left",.105),("Right",1.255)):
         add("Home Locked Room Door Architrave "+side,(.08,2.29,.055),(x,1.145,.785),collider=True)
     add("Home Locked Room Door Architrave Head",(1.23,.08,.055),(.68,2.25,.785))
-    add("Home Locked Room Door Recessed Panel",(.85,1.86,.018),(.68,1.10,.801),tint=(.215,.145,.085,1),collider=True)
+    add("Home Locked Room Door Recessed Panel",(.85,1.86,.018),(.68,1.10,.801),
+        geometry=home_locked_door.cut_leaf((.85,1.86,.018),(.68,1.10,.801)),tint=(.215,.145,.085,1),collider=True)
     home_locked_door.reinforce(add)
+    home_behind_flap.build(b)
 
     # Kitchen hardware follows its cabinets and never overlaps the refrigerator gap.
     for i,x in enumerate((-6.23,-5.68)):

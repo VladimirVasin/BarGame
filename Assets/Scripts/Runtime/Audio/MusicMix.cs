@@ -50,6 +50,7 @@ namespace BarPromenade
         public const float CityOutputVolume = 0.977f;
         public const float BarOutputVolume = 0.550f;
         public const float HomeOutputVolume = 0.638f;
+        public const float HomeInspectionOutputVolume = 0.631f;
         public const float SmokingOutputVolume = 0.676f;
         public const float StairwellOutputVolume = 0.603f;
         public const float SupermarketOutputVolume = 0.653f;

@@ -74,6 +74,7 @@ namespace BarPromenade
             PlaybackState == SceneMusicPlaybackState.Paused;
         public bool IsFadeActive => fadeActive;
         public bool IsPlaybackSuppressed => playbackSuppressed;
+        internal bool FollowInteractionClock { get; set; }
 
         /// <summary>
         /// True while this theme is held silent because an earlier one is
@@ -165,7 +166,10 @@ namespace BarPromenade
             }
             RefreshClipLoadState();
             RefreshDeferredFadeIn();
-            AdvanceFade(Time.unscaledDeltaTime);
+            // A door cue follows the actor, including slow motion and pauses.
+            // Scene-exit tails must always finish independently of the actor.
+            AdvanceFade(FollowInteractionClock && !IsSceneExitFadeRequested
+                ? Time.deltaTime : Time.unscaledDeltaTime);
             if (AudioListener.pause || GameTimeScaleRuntime.IsPaused) return;
             bool speaking = NpcSpeechVoice.Instance != null && NpcSpeechVoice.Instance.HasForegroundSpeech;
             float gain = Mathf.MoveTowards(speechGain, speaking ? .75f : 1f,
@@ -328,8 +332,12 @@ namespace BarPromenade
         /// Resume requests cannot bypass it. Outgoing sources must be suppressed
         /// before incoming ones are released, to preserve the shared mix rule.
         /// </summary>
-        public void SetPlaybackSuppressed(bool suppressed)
+        public void SetPlaybackSuppressed(bool suppressed) =>
+            SetPlaybackSuppressed(suppressed, SuppressionFadeOutSeconds);
+
+        internal void SetPlaybackSuppressed(bool suppressed, float fadeOutSeconds)
         {
+            ValidateDuration(fadeOutSeconds);
             if (playbackSuppressed == suppressed || IsSceneExitFadeRequested)
             {
                 return;
@@ -339,7 +347,7 @@ namespace BarPromenade
             bool requested = playbackRequested;
             if (suppressed)
             {
-                FadeOutAndPause(SuppressionFadeOutSeconds);
+                FadeOutAndPause(fadeOutSeconds);
                 playbackRequested = requested;
                 return;
             }
