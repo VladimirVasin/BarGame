@@ -9,6 +9,7 @@ namespace BarPromenade
         private float sleepNightmare, sleepRecovery, sleepStartle, sleepSeatedIdle, sleepBodySeconds;
         private bool sleepBodyApplied, openingAftershock, sleepCurlApplied;
         private Quaternion sleepChestBase, sleepNeckBase, sleepHeadBase;
+        private Quaternion restingWrist;
         private Quaternion sleepLeftUpperBase, sleepLeftForearmBase, sleepLeftHandBase;
         private Quaternion sleepRightUpperBase, sleepRightForearmBase, sleepRightHandBase;
 
@@ -56,21 +57,31 @@ namespace BarPromenade
             if (weight <= 0f || !leftHandBone || !leftUpperArmBone || !leftForearmBone) return;
             Vector3 hip = pelvisBone.position;
             Vector3 elbow = hip + new Vector3(-.292f, .018f, -.18f);
-            Vector3 wrist = hip + new Vector3(-.257f, .013f, .102f);
+            Vector3 wrist = hip + new Vector3(-.275f, .003f, .102f);
             Aim(leftUpperArmBone, leftForearmBone, elbow, weight);
             Aim(leftForearmBone, leftHandBone, wrist, weight);
-            if (hangoverHand)
-            {
-                var palm = hangoverHand.GetAnatomicalFrame(true);
-                Quaternion open = palm.ResolveHandRotation(Vector3.up + .55f * Vector3.right, Vector3.forward);
-                leftHandBone.rotation = Quaternion.Slerp(leftHandBone.rotation, open, weight);
-            }
+            RestSleepingWrist(weight);
 
             static void Aim(Transform joint, Transform tip, Vector3 target, float amount)
             {
                 Quaternion swing = Quaternion.FromToRotation(tip.position - joint.position, target - joint.position);
                 joint.rotation = Quaternion.Slerp(Quaternion.identity, swing, amount) * joint.rotation;
             }
+        }
+
+        private void RestSleepingWrist(float weight)
+        {
+            if (!hangoverHand) return;
+            // Roll the radius and the watch with the hand. Rest on the little
+            // finger edge, thumb up, with a slight bend towards the thigh.
+            var palm = hangoverHand.GetAnatomicalFrame(true);
+            Vector3 axis = (leftHandBone.position - leftForearmBone.position).normalized;
+            Vector3 inward = Vector3.ProjectOnPlane(Vector3.right - .22f * Vector3.up, axis).normalized;
+            Vector3 neutral = leftForearmBone.rotation * (restingWrist * palm.PalmNormalInHand);
+            float roll = Vector3.SignedAngle(Vector3.ProjectOnPlane(neutral, axis), inward, axis);
+            leftForearmBone.rotation = Quaternion.AngleAxis(roll * weight, axis) * leftForearmBone.rotation;
+            Quaternion relaxed = palm.ResolveHandRotation(inward, axis + .07f * inward);
+            leftHandBone.rotation = Quaternion.Slerp(leftHandBone.rotation, relaxed, weight);
         }
 
         private void ApplySleepBodyPresentation()
@@ -86,12 +97,13 @@ namespace BarPromenade
             float inhale = loop ? WakeGesture(tClip, 0f, .32f, .43f, .79f) : 0f;
             if (loop && (slow || sleepBodyOwner == null))
                 faceDeformation?.ApplyBreathing(.14f + .8f * inhale, 0f);
+            const float restingCurl = .24f;
             float curl = ActiveClipName switch
             {
-                "BedEnter" => .09f * Mathf.SmoothStep(0f, 1f, (tClip - .80f) / .20f),
-                "BedSleepLoop" => .09f + .055f * WakeGesture(tClip, .18f, .46f, .51f, .83f)
+                "BedEnter" => restingCurl * Mathf.SmoothStep(0f, 1f, (tClip - .80f) / .20f),
+                "BedSleepLoop" => restingCurl + .055f * WakeGesture(tClip, .18f, .46f, .51f, .83f)
                     + .22f * sleepNightmare + .29f * sleepStartle,
-                "BedExit" => .09f * (1f - Mathf.SmoothStep(0, 1, tClip / .13f)) + .42f * rub,
+                "BedExit" => restingCurl * (1f - Mathf.SmoothStep(0, 1, tClip / .13f)) + .42f * rub,
                 _ => 0f
             };
             if (curl > 0f && hangoverHand && hangoverHand.isActiveAndEnabled && hangoverHand.FreeForSurface(true))
@@ -220,6 +232,8 @@ namespace BarPromenade
             // Solve both wrists from their targets after moving the chest.
             LimbTwoBoneIk.Solve(leftUpperArmBone, leftForearmBone, leftHandBone,
                 leftTarget, leftRotation, leftHint);
+            // The breathing pass can change the elbow pole after the clip sample.
+            if (loop && guard == 0f && leftForearmBone && leftHandBone) RestSleepingWrist(1f);
             LimbTwoBoneIk.Solve(rightUpperArmBone, rightForearmBone, rightHandBone,
                 rightTarget, rightRotation, rightHint);
         }

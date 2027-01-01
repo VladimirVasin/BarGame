@@ -1578,7 +1578,7 @@
   User, 0 (§6/art §10g): `AlpineVillageMusicPlayer`, inside/both shut→1 s resume,
   open/outside→4 s fade/pause; gate before Play/no restart. `MusicMix`/Music/
   12 kHz/1.00; optional streaming stereo `AlpineVillageMusic/alpine_village_theme`
-  WAV/OGG/MP3 (ships MP3). No story/weather/avalanche cue; causal sound kept.
+  WAV/OGG/MP3 (ships WAV). No story/weather/avalanche cue; causal sound kept.
 
 - **Accepted architecture exception — 2026-09-24, old ski avalanche:**
   Level 0: scar→timber/rock/beams→buried tow/cable→household-15 damage.
@@ -5542,18 +5542,16 @@
   Only Home F9 selects presets 1–7. New Game starts at 1. Checkpoints retain
   the choice. `HomeApartmentDayController` applies dressing, curtains, balcony
   and clock on selection and arrival. Sleep and dates leave them intact.
-- **Accepted architecture exception — 2026-09-05, explicit user request —
-  the existing locked room is interactable from day one:** the story bible's
-  §11 rule withholding its prompt until Act III is lifted only for one ordinary
-  attempt to open the same planned room. The door stays closed, including in
-  all seven apartment appearances, and only reports
-  `home.lockedRoomDoor.missingKey`: «Не помню, где ключ от этой двери.» The
-  ordinary apartment keys cannot open it. There is no second additional room,
-  key item, search, quest, interior reveal, sound from inside or crime clue;
-  the future Act III removal remains separate. The bookcase on the west wall
-  leaves the north-central room pocket clear. The accepted registry row in
-  story §6 replaces the earlier door-count acceptance check with a test that
-  the interaction reveals no fact about the room's contents.
+- **Accepted exception — 2026-09-05, user, story §6/11/18.** From day one
+  the locked room offers one attempt. Only `home.lockedRoomDoor.missingKey`
+  answers «Не помню, где ключ от этой двери.» Flat keys never work. No other
+  room, search, item, quest, sound, clue or reveal. The west bookcase leaves
+  the pocket clear. Act III removal is separate.
+- **Accepted exception — 2027-01-01, user, story §6/11 and art §7.**
+  Make the same shut door conspicuous across all seven apartment presets.
+  The bars, oversized padlocks, chain and sealed inspection flap face the
+  apartment. E braces the left palm on the middle bar and takes the fixed
+  lever on the right. The flap has no separate action.
 - **Accepted architecture exception — 2026-09-05, explicit user request —
   seven appearances of the apartment:** 1 modest/kept, 2–7 ordinary
   neglect. Separate from acts/world0–5/intoxication. Final balcony seal
@@ -6213,8 +6211,8 @@
   Optional slots fail silent. `SceneMusicPlayer` waits for clip data and owns
   looping Music-bus playback/unscaled gain. Ordinary themes: non-spatial/12 kHz.
   Bar exception: visible jukebox grille, linear 3D falloff, 120 Hz–5.6 kHz band/
-  light saturation. Eight measured masters span ~11 LUFS. Source trims target
-  -36.5 LUFS after Music/Master. New/replacement masters require measurement.
+  light saturation. Background trims target -36.5 LUFS after Music/Master.
+  [Master once](music-mastering-standard.md) and reuse approved masters.
   Home's Balcony shot fades/pauses at the same sample; indoor return resumes
   through the shared envelope.
 - **Accepted — Layered, physically owned bar soundscape:** Bar keeps one

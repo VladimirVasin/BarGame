@@ -11,7 +11,8 @@ namespace BarPromenade
         private Transform lid, radio, dial, power, needle;
         private Renderer dialGlass;
         private MaterialPropertyBlock glassTint;
-        private AudioClip waltz, boiling;
+        internal const string RadioClipPath = "Audio/ArchRadio";
+        private AudioClip boiling;
         private ParticleSystem plume;
         private ParticleSystem.Particle[] puffs;
         private AudioSource receiver, kettle;
@@ -68,7 +69,6 @@ namespace BarPromenade
             if (Application.isPlaying && broadcasting && !receiver)
             {
                 receiver = Sound(radio, true, .21f, 7);
-                waltz = receiver.clip;
             }
             if (startRadio && receiver && isActiveAndEnabled && !muted && !hushed) receiver.Play();
             gameObject.SetActive(visible);
@@ -145,46 +145,26 @@ namespace BarPromenade
             source.dopplerLevel = 0;
             source.volume = gain;
             GameAudioMixer.Route(source, GameAudioGroup.SfxWorld);
-            source.clip = CreateLoop(music);
+            source.clip = music ? Resources.Load<AudioClip>(RadioClipPath) : CreateBoilingLoop();
             return source;
         }
 
-        // A narrow-band original waltz, with a little receiver noise, and a separate bubbling hiss.
-        private static AudioClip CreateLoop(bool music)
+        private static AudioClip CreateBoilingLoop()
         {
             const int rate = 12000;
             const float tau = Mathf.PI * 2;
-            float[] notes = { 220, 330, 349, 294, 262, 233, 196, 294, 330, 262, 233, 196,
-                175, 262, 294, 349, 330, 294, 165, 247, 330, 294, 247, 208 };
-            var sound = new float[music ? notes.Length * rate / 2 : rate * 3];
+            var sound = new float[rate * 3];
             var random = new System.Random(703);
-            float noise = 0, whistlePhase = 0;
+            float noise = 0;
             for (int i = 0; i < sound.Length; i++)
             {
                 float time = i / (float)rate;
-                float t = time % .5f;
                 noise = .65f * noise + .35f * ((float)random.NextDouble() * 2 - 1);
-                if (music)
-                {
-                    float angle = tau * notes[i * 2 / rate] * t + .04f * Mathf.Sin(31 * t);
-                    float envelope = Mathf.Min(1, t * 40) * (1 - t * 2);
-                    float error = Mathf.Abs(Sweep(time) - .62f);
-                    float hiss = Mathf.SmoothStep(0, 1, (error - .012f) * 9);
-                    whistlePhase = Mathf.Repeat(whistlePhase + (240 + 2400 * error) / rate, 1);
-                    float station = envelope * (.26f * Mathf.Sin(angle) + .13f * Mathf.Sin(2 * angle)
-                        + .058f * Mathf.Sin(3 * angle));
-                    float search = .39f * noise + .075f * Mathf.Sin(tau * whistlePhase)
-                        + .04f * Mathf.Sin(tau * (whistlePhase + time * 48));
-                    sound[i] = Mathf.Lerp(station + .024f * noise, search, hiss);
-                }
-                else
-                {
-                    float bubble = (time + .02f * Mathf.Sin(tau * time * 3)) % .125f;
-                    sound[i] = noise * (.48f + .14f * Mathf.Sin(tau * time * 4)) +
-                        .22f * Mathf.Sin(tau * bubble * (325 + bubble * 1800)) * Mathf.Max(0, 1 - bubble * 22);
-                }
+                float bubble = (time + .02f * Mathf.Sin(tau * time * 3)) % .125f;
+                sound[i] = noise * (.48f + .14f * Mathf.Sin(tau * time * 4)) +
+                    .22f * Mathf.Sin(tau * bubble * (325 + bubble * 1800)) * Mathf.Max(0, 1 - bubble * 22);
             }
-            var clip = AudioClip.Create(music ? "Arch radio" : "Samovar", sound.Length, 1, rate, false);
+            var clip = AudioClip.Create("Samovar", sound.Length, 1, rate, false);
             clip.SetData(sound, 0);
             return clip;
         }
@@ -225,7 +205,6 @@ namespace BarPromenade
 
         private void OnDestroy()
         {
-            if (waltz) Destroy(waltz);
             if (boiling) Destroy(boiling);
         }
     }

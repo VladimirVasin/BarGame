@@ -10,6 +10,100 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class AreaCaptureFixture
     {
+        [UnityTest, Explicit("Sealed door fittings, keyboard prompt and refusal at dawn.")]
+        [PrebuildSetup(typeof(HomeInteriorCaptureAssetsSetup))]
+        public IEnumerator HomeLockedDoor()
+        {
+            float previousStep = Time.captureDeltaTime;
+            GameSessionState.BeginNewGame();
+            GameSessionState.PrepareHomeArrival(HomeArrivalKind.Normal);
+            GameSessionState.TryStartGameTimeAt(5 * 60 + 5);
+            try
+            {
+                Time.captureDeltaTime = 1f / 30f;
+                yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior, LoadSceneMode.Single);
+                var home = Object.FindAnyObjectByType<HomeInteriorRoot>();
+                yield return WaitHomeBalcony(() => home && home.IsInitialized &&
+                    !SceneTransitionService.IsTransitioning, "locked door");
+                Assert.That(AudioListener.volume, Is.Zero);
+                var view = home.CameraFollow.Camera;
+                var saved = new Pose(view.transform.position, view.transform.rotation);
+                float lens = view.fieldOfView;
+                try
+                {
+                    void Photo(string name, Vector3 eye, float height, float fov)
+                    {
+                        view.transform.position = home.Room.TransformPoint(eye);
+                        view.transform.LookAt(home.Room.TransformPoint(new Vector3(.68f, height, .70f)));
+                        view.fieldOfView = fov;
+                        CaptureCurrentCamera(view, SceneIds.HomeInterior, "sealed-" + name);
+                    }
+                    Photo("approach", new Vector3(.05f, 1.58f, -1.59f), 1.14f, 59f);
+                    Photo("shutter", new Vector3(1.42f, 1.72f, -.10f), 1.55f, 53f);
+                    Photo("bars", new Vector3(-.23f, .86f, -.24f), .82f, 56f);
+                }
+                finally
+                {
+                    view.transform.SetPositionAndRotation(saved.position, saved.rotation);
+                    view.fieldOfView = lens;
+                }
+
+                var target = home.LockedRoomDoor.GetComponent<PlayerDoorActionTarget>();
+                var plan = target.Plan;
+                home.Player.Motor.Teleport(plan.EntryRootPosition);
+                home.Player.GameObject.transform.rotation = plan.EntryRotation;
+                Physics.SyncTransforms();
+                var prompt = home.InteractionPrompt;
+                yield return WaitHomeBalcony(() => prompt.PromptKey == home.LockedRoomDoor.PromptKey &&
+                    prompt.IsClickable, "locked room prompt");
+                Assert.That(LocalizationService.ReadRussianCatalog()[prompt.PromptKey], Is.EqualTo("E — открыть дверь"));
+                Assert.That(prompt.GetDisplayedTextAt(Time.unscaledTime), Is.EqualTo(LocalizationService.Get(prompt.PromptKey)));
+                Assert.That(prompt.TryInvokePrompt(), Is.True);
+                Assert.That(target.IsPerforming, Is.True);
+                yield return WaitHomeBalcony(() => home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Looping,
+                    "brace on middle bar");
+                var probe = home.gameObject.AddComponent<WarehouseRefrigeratorPresentationProbe>();
+                var skins = home.Player.GameObject.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                    .Where(skin => !skin.forceMatrixRecalculationPerRender).ToArray();
+                try
+                {
+                    foreach (var skin in skins) skin.forceMatrixRecalculationPerRender = true;
+                    yield return AtWarehouseFridgePresentation(probe, () =>
+                    {
+                        var pose = new Pose(view.transform.position, view.transform.rotation);
+                        var action = home.Player.GameObject.GetComponent<PlayerDoorActionController>();
+                        Vector3 grip = home.Room.InverseTransformPoint(action.RightGrip.position);
+                        try
+                        {
+                            view.transform.position = home.Room.TransformPoint(new Vector3(1.63f, 1.53f, .03f));
+                            view.transform.LookAt(home.Room.TransformPoint(HomeLockedRoomPlan.HandlePosition));
+                            CaptureCurrentCamera(view, SceneIds.HomeInterior, "sealed-grip");
+                        }
+                        finally
+                        {
+                            view.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                        }
+                        Assert.That(Vector3.Distance(grip, HomeLockedRoomPlan.HandlePosition), Is.LessThan(.015f));
+                        Assert.That(action.Braced, Is.True);
+                    });
+                }
+                finally
+                {
+                    foreach (var skin in skins) skin.forceMatrixRecalculationPerRender = false;
+                    Object.Destroy(probe);
+                }
+                yield return WaitHomeBalcony(() => prompt.PromptKey == home.LockedRoomDoor.LockedKey,
+                    "missing key");
+                Assert.That(SceneTransitionService.IsTransitioning, Is.False);
+                Assert.That(home.Room.Find("Home Locked Room Collision").GetComponent<BoxCollider>().enabled, Is.True);
+            }
+            finally
+            {
+                Time.captureDeltaTime = previousStep;
+                GameSessionState.BeginNewGame();
+            }
+        }
+
         [UnityTest, Explicit("Kitchen wall contact, sink lighting and refrigerator access.")]
         [PrebuildSetup(typeof(HomeInteriorCaptureAssetsSetup))]
         public IEnumerator HomeSinkLight()

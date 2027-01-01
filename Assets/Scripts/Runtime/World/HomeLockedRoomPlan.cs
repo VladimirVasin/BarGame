@@ -9,7 +9,9 @@ namespace BarPromenade
         public static Rect Bounds => Rect.MinMaxRect(-2.80f, 0.82f, 1.46f, 3.88f);
         // Only the west wall thickens toward the stove; the sealed room and door stay put.
         public static Rect CollisionBounds => Rect.MinMaxRect(-3.28f, Bounds.yMin, Bounds.xMax, Bounds.yMax);
-        public static Vector3 DoorPosition => new Vector3(0.68f, 1.05f, 0.815f);
+        // The bracing palm rests on the front of the middle bar's steel shoe.
+        public static Vector3 DoorPosition => new Vector3(0.68f, 1.05f, 0.683f);
+        public static Vector3 HandlePosition => new Vector3(.952f, 1.123f, .690f);
         public static Vector3 DockPosition => new Vector3(0.68f, PlayerFactory.GroundedRootOffset, 0.30f);
         public static Vector3 TriggerPosition => new Vector3(0.68f, 1.0f, 0.28f);
         public static Vector3 TriggerSize => new Vector3(1.10f, 2f, 0.90f);

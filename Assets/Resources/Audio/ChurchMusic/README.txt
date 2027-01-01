@@ -1,7 +1,10 @@
 Introit.wav и Recessional.wav — вступление и конец службы.
 Response.wav — непрерывное пение от чтения до паузы перед финалом.
 Состав хора меняется, в перерывах проповеди вступают все голоса.
-tools/build-church-music.py создаёт музыку и ChurchChoirScore для анимации.
+tools/build-church-music.py выводит исходники в Captures/ChurchMusic.
+Повторный рендер сверяйте по ai/music-mastering-standard.md. Готовые мастера не обрабатывайте заново.
+Сверьте ChurchChoirScore.cs с анимацией и перенесите вместе с мастерами.
+ChurchSob.wav — отдельный эффект, публикуйте только при его изменении.
 ChurchServiceTime задаёт время вступлений. За шторой служба звучит глухо.
 Отдельный звук вдоха героя находится в Audio/ChurchSob.wav.
 

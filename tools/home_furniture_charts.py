@@ -5,6 +5,7 @@ ENAMEL, LINER, RUBBER, JOINERY, THRESHOLD, CAP, POST, SLAB = range(8,16)
 PLATE, BOTTLE, TOWEL, SHIRT, DUVET, PAPER, SPILL, SHEET = range(16,24)
 
 def finish_for(name):
+    if name == "Home Locked Room Door Hardware": return HARDWARE
     if name.startswith("Home Wardrobe "):
         if name.endswith((" Pull", " Rail")): return HARDWARE
         if name.endswith(" Linen"): return SHIRT

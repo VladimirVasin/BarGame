@@ -937,13 +937,12 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   `church_theme` only behind the entrance curtain. Crossing in fades up over 1 s,
   leaving or cancelling fades down over 1.5 s. The loft follows service time.
   `AlpineVillageMusicPlayer` adds `AlpineVillageMusic/alpine_village_theme`,
-  user's optional MP3: streaming/background/stereo.
+  optional WAV, streaming/background/stereo.
   Lodge/both doors shut: 1 s resume, no restart; open/outside: 4 s fade/pause.
   Suppressed before playback; normal scene exits.
-  User gain `1.00`; LUFS uncalibrated.
+  User gain `1.00`, master −15.2 LUFS.
   `MusicMix`: unscaled `4 s` out→silence→`1 s` in; no overlap, waits for clip data.
-  Eight measured masters span about `11 LUFS` before trims.
-  source trims/Music `-11.5 dB` target `-36.5 LUFS` after Master `-6 dB`.
+  Eight remasters use source trims/Music `-11.5 dB` target `-36.5 LUFS` after Master `-6 dB`.
   Ordinary themes: `12 kHz` low-pass; action transients kept.
   The bar is diegetic: `bar_theme` sits on the visible jukebox grille with
   full linear positioning across the room, a `120 Hz–5.6 kHz` cabinet band,
@@ -970,8 +969,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   the city theme playing unless the Ferryman's radio is switched on.
   The radio has exactly three station folders under
   `Resources/Audio/LastRouteRadio/Station1`, `Station2` and `Station3`.
-  All three contain user-supplied MP3s; each accepts one WAV, OGG or MP3 with
-  any name. A new session selects station 1. Tracks loop from the dashboard:
+  Each has a remastered WAV and a station trim. WAV/OGG/MP3, any name. A new session selects station 1. Tracks loop from the dashboard:
   mono, a `180–3500 Hz` old-speaker band, mild saturation, quiet hiss and subtle speed
   drift. Power, station selection and a separate playhead for each station
   survive area changes. An empty station stays selected without music or a
@@ -2081,9 +2079,9 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   lights/cameras/live sleep deformation.
   `ApartmentEntranceDoor`:solid aged timber/four recessed panels,frame,
   architraves/threshold/hardware for CombatTest/labyrinth;opening `1.32 m`.
-  The same locked room is `13.04 m²`, `X[-2.80,1.46], Z[0.82,3.88]`;
-  its west wall thickens to `X=-3.28`, meeting the stove without moving kitchen/inner bounds.
-  Its door reports the missing key without opening or consuming keys.
+  Locked room `13.04 m²`, `X[-2.80,1.46], Z[0.82,3.88]`;
+  west wall thickened to `X=-3.28` at stove. Kitchen and inner bounds unchanged.
+  Bars, padlocks, chain and a shut hatch face the flat. E grips the lever. Missing key, no opening or key use.
   Sleep is on the unfolded `2.55 x 1.15 m` west sofa, back west/head south.
   SW bookcase/radio face east. SE armchair, side table, CRT/VHS, radiator and curtains.
   A `3.37 m` full kitchen includes four burners/oven, hollow sink, storage,
@@ -2288,7 +2286,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Pelvis alignment keeps the longitudinal coordinate; the approach clears the
   south-west bookcase and the head rests south. The1.15m sofa/manifest share
   .415m travel; baked hands retain support and clear the mattress/back.
-  Sleepwear clears the sofa. Head/hips rise together. Three closed seat cushions
+  Heart-print briefs clear the sofa. Left palm faces thigh. Head/hips rise together.
+  Three closed seat cushions
   and the filled pillow deform under contact. Cloth wear grows across Home1–7. His hip
   target descends by the same sink depth so he lies in the dent rather than
   hovering over it, and the dent visibly refills over about a second and a

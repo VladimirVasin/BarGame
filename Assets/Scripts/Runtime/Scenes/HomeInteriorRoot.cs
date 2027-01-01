@@ -714,7 +714,8 @@ namespace BarPromenade
                 transform.TransformPoint(HomeLockedRoomPlan.DockPosition),
                 transform.TransformDirection(Vector3.forward)));
             LockedRoomDoor = door.AddComponent<LockedDoorInteraction>();
-            LockedRoomDoor.Configure("home.lockedRoomDoor.prompt", "home.lockedRoomDoor.missingKey");
+            LockedRoomDoor.Configure("home.lockedRoomDoor.prompt", "home.lockedRoomDoor.missingKey",
+                transform.TransformPoint(HomeLockedRoomPlan.HandlePosition));
         }
 
         private void BuildBedInteraction()

@@ -41,21 +41,21 @@ namespace BarPromenade
         public const float FadeInSeconds = 1f;
         public const float SilentVolumeThreshold = 0.0001f;
 
-        // Integrated levels of the eight measured masters span about 11 LUFS.
+        // Source levels measured on the decoded remasters (see GameAudioMixerAssetTests).
         // Trims target the same background level after Music and Master gain,
         // before scene acoustics, distance, speaker colour and tape speed.
         public const float CalibratedIntegratedTargetLufs = -36.5f;
         public const float ToneCutoffFrequency = 12000f;
         public const float DefaultOutputVolume = 0.40f;
-        public const float CityOutputVolume = 0.98f;
-        public const float BarOutputVolume = 0.36f;
-        public const float HomeOutputVolume = 0.47f;
-        public const float SmokingOutputVolume = 0.58f;
-        public const float StairwellOutputVolume = 0.38f;
-        public const float SupermarketOutputVolume = 0.52f;
+        public const float CityOutputVolume = 0.977f;
+        public const float BarOutputVolume = 0.550f;
+        public const float HomeOutputVolume = 0.638f;
+        public const float SmokingOutputVolume = 0.676f;
+        public const float StairwellOutputVolume = 0.603f;
+        public const float SupermarketOutputVolume = 0.653f;
 
-        public const float ChurchOutputVolume = 0.43f;
-        public const float WarehouseOutputVolume = 0.27f;
+        public const float ChurchOutputVolume = 0.617f;
+        public const float WarehouseOutputVolume = 0.525f;
 
         // Optional and currently empty. Measure the master when it arrives.
         public const float CemeteryOutputVolume = DefaultOutputVolume;

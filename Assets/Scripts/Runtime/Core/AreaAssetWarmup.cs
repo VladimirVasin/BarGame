@@ -135,6 +135,7 @@ namespace BarPromenade
             switch (sceneName)
             {
                 case SceneIds.City:
+                    AddAsset(CityArchShelterTea.RadioClipPath, typeof(AudioClip));
                     AddAsset(CityRolePortrait.City, typeof(GameObject));
                     AddAsset(CityRolePortrait.Wardrobe, typeof(GameObject));
                     Plans.Add(sceneName);

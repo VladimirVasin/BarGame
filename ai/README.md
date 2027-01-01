@@ -7,6 +7,7 @@
 | File | Type | Budget | Purpose |
 | --- | --- | --- | --- |
 | `development-tools.md` | state | 6000 | CLI, silent Play, captures and profiling |
+| `music-mastering-standard.md` | canon | 3600 | Remaster each track |
 | `performance-standard.md` | canon | 10000 | First use, frame cost and measurement |
 | `graphics-tasks.md` | note | 13000 | Graphics queue |
 | `windows-build-optimization-plan.md` | note | 16000 | Desktop build/cache/package workflow |
@@ -19,7 +20,7 @@
 | `world-location-update-plan.md` | note | 30000 | Location audit/update queue and acceptance |
 | `city-arch-shelter-plan.md` | note | 18000 | Seven days under the arch |
 | `city-multilevel-plan.md` | note | 16000 | Four-stage coastal terraces/navigation/map plan |
-| `village-life-plan.md` | state | 12000 | The accepted four-part village household update; all four parts are implemented |
+| `village-life-plan.md` | state | 12000 | Village households |
 | `village-narrative-plan.md` | note | 40000 | Place inspections/families, shared camera/text, acceptance |
 | `city-lighting-plan.md` | note | 8000 | Nine City lighting stages and acceptance |
 | `city-texture-plan.md` | note | 8000 | Nine City material stages and acceptance |
@@ -102,8 +103,7 @@ Retention follows byte budgets rather than a calendar window;
 - **`entry`** — `AI.md`, `AGENTS.md`, this file, `project-overview.md`,
   `prompt-templates.md`. Read every session, so small by definition.
 
-A document that only grows has the wrong type or the wrong budget. Fix that,
-rather than raising the number.
+Fix unbounded growth at the source. Keep budgets fixed.
 
 ## Workspace retention
 

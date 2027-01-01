@@ -191,7 +191,7 @@ MonoBehaviour:
     paletteMaterialName: MAT_Shirt
     renderer: {fileID: 135319552277260340}
     bone: {fileID: 9136681952480353530}
-    baseColor: {r: 0.34509805, g: 0.36862746, b: 0.3882353, a: 1}
+    baseColor: {r: 1, g: 1, b: 1, a: 1}
   - meshName: CLO_JacketBody
     role: clothing
     boneName: chest
@@ -1240,7 +1240,7 @@ MonoBehaviour:
   sourceGeneratorVersion: 2.0.0
   sourcePose: apose
   sourceTriangleCount: 12894
-  buildSignature: 12b709aaf84a10ef774257957696e282
+  buildSignature: 175ff4ed40d51c54af4d80bc2897332d
   faceAtlas:
     renderer: {fileID: 5003129424709676154}
     texture: {fileID: 2800000, guid: d6f6d740cb0367244abd513c4b15dbea, type: 3}
@@ -1361,6 +1361,7 @@ MonoBehaviour:
       soiled: 1
   applyPaletteOnEnable: 1
   leftForearmInk: {fileID: 2800000, guid: dbffb27babb334fa482b55fc61a9456b, type: 3}
+  briefsPrint: {fileID: 2800000, guid: a6f3b888acf7f49f0be75a056b135f33, type: 3}
   bareSkinAtlas: {fileID: 2800000, guid: 3f7c1e2a9b8d4c6e8a1f5b2d7c9e4a61, type: 3}
   bareSkinRenderers:
   - {fileID: 3641671100119548498}

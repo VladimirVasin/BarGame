@@ -57,6 +57,7 @@ namespace BarPromenade.Editor
         private const string CounterSeatAuthoringPath = "tools/player_counter_seat_actions.py";
         private const float ExpectedHeight = 1.75f;
         private const string InkPath = "Assets/Resources/Player/LeftForearmInk.png";
+        private const string BriefsPath = "Assets/Player3D/V2/Textures/PlayerBriefs.png";
         private const int MaximumTriangleCount = 12900;
         // Eight columns: the expressions on the left, their soiled twins four
         // columns to the right, so the atlas imports at 512x256.
@@ -268,6 +269,7 @@ namespace BarPromenade.Editor
                    File.Exists(AnimationPath) &&
                    File.Exists(AtlasPath) &&
                    File.Exists(ClothingAtlasPath) &&
+                   File.Exists(BriefsPath) &&
                    Player3DV2CharacterSurfaces.SourcesExist() &&
                    File.Exists(BareSkinAtlasPath) &&
                    File.Exists(PortraitPath) && CorruptionSourcesExist();
@@ -323,6 +325,7 @@ namespace BarPromenade.Editor
                 ImportSource(AnimationPath);
                 ImportSource(AtlasPath);
                 ImportSource(ClothingAtlasPath);
+                ImportSource(BriefsPath);
                 foreach (string path in Player3DV2CharacterSurfaces.SourcePaths) ImportSource(path);
                 ImportSource(Player3DV2CharacterSurfaces.SeatedModelPath);
                 ImportSource(BareSkinAtlasPath);
@@ -1163,7 +1166,7 @@ namespace BarPromenade.Editor
                         source.material,
                         renderer,
                         bone,
-                        source.name == "CLO_Briefs" ? new Color32(88, 94, 99, 255) : ParsePaletteColor(source.material));
+                        source.name == "CLO_Briefs" ? Color.white : ParsePaletteColor(source.material));
                     meshBindings.Add(meshBinding);
 
                     if (RequiredBodyParts.TryGetValue(
@@ -1549,6 +1552,7 @@ namespace BarPromenade.Editor
                 DependencyStamp("Assets/Scripts/Editor/Player3D/Player3DV2CharacterSurfaces.cs"),
                 DependencyStamp(BareSkinAtlasPath),
                 DependencyStamp(InkPath),
+                DependencyStamp(BriefsPath),
                 DependencyStamp(PortraitPath),
                 DependencyStamp(MaterialPath),
                 DependencyStamp(SetupScriptPath),

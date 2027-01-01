@@ -83,8 +83,11 @@ namespace BarPromenade.Editor
             Texture2D skin = AssetDatabase.LoadAssetAtPath<Texture2D>(BareSkinAtlasPath);
             Texture2D ink = AssetDatabase.LoadAssetAtPath<Texture2D>(InkPath);
             if (!ink) throw new InvalidOperationException("Missing left forearm pigment map.");
-            registry.ConfigureBareSkinAtlas(skin, manifest.bare_skin_atlas.regions
-                .Select(region => renderers[region.renderer]).ToArray(), ink);
+            Texture2D briefs = AssetDatabase.LoadAssetAtPath<Texture2D>(BriefsPath);
+            if (!briefs || briefs.width != 512 || briefs.height != 256 || briefs.mipmapCount < 2)
+                throw new InvalidOperationException("Expected the mipmapped briefs print.");
+            registry.ConfigureBodyTextures(skin, manifest.bare_skin_atlas.regions
+                .Select(region => renderers[region.renderer]).ToArray(), ink, briefs);
 
             var joints = new List<Transform>(PlayerHair.PointCount);
             foreach (PlayerHairChain chain in manifest.hair.chains)

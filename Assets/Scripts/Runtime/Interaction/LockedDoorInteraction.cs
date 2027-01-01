@@ -30,6 +30,7 @@ namespace BarPromenade
         private string lockedKey = string.Empty;
 
         public bool IsConfigured { get; private set; }
+        internal Vector3? HandlePosition { get; private set; }
         public string PromptKey => promptKey;
 
         /// <summary>The line the door answers with.</summary>
@@ -39,7 +40,8 @@ namespace BarPromenade
 
         public void Configure(
             string interactionPromptKey,
-            string lockedResponseKey)
+            string lockedResponseKey,
+            Vector3? handlePosition = null)
         {
             if (string.IsNullOrEmpty(interactionPromptKey))
             {
@@ -57,6 +59,7 @@ namespace BarPromenade
 
             promptKey = interactionPromptKey;
             lockedKey = lockedResponseKey;
+            HandlePosition = handlePosition;
             IsConfigured = true;
         }
 

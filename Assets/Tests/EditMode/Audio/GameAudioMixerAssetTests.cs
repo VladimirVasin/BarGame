@@ -126,15 +126,15 @@ namespace BarPromenade.Tests.EditMode
                         GameAudioGroup.SfxWorld)));
         }
 
-        [TestCase(-18.83f, MusicMix.CityOutputVolume, "City")]
-        [TestCase(-11.76f, MusicMix.ChurchOutputVolume, "Church")]
-        [TestCase(-7.68f, MusicMix.WarehouseOutputVolume, "Warehouse")]
-        [TestCase(-10.2f, MusicMix.BarOutputVolume, "Bar")]
-        [TestCase(-12.5f, MusicMix.HomeOutputVolume, "Home")]
-        [TestCase(-14.3f, MusicMix.SmokingOutputVolume, "Smoking")]
-        [TestCase(-10.7f, MusicMix.StairwellOutputVolume, "Stairwell")]
+        [TestCase(-18.8f, MusicMix.CityOutputVolume, "City")]
+        [TestCase(-14.8f, MusicMix.ChurchOutputVolume, "Church")]
+        [TestCase(-13.4f, MusicMix.WarehouseOutputVolume, "Warehouse")]
+        [TestCase(-13.8f, MusicMix.BarOutputVolume, "Bar")]
+        [TestCase(-15.1f, MusicMix.HomeOutputVolume, "Home")]
+        [TestCase(-15.6f, MusicMix.SmokingOutputVolume, "Smoking")]
+        [TestCase(-14.6f, MusicMix.StairwellOutputVolume, "Stairwell")]
         [TestCase(
-            -13.3f,
+            -15.3f,
             MusicMix.SupermarketOutputVolume,
             "Supermarket")]
         public void MusicCalibration_CurrentMastersShareBackgroundTarget(

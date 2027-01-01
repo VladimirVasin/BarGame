@@ -46,7 +46,14 @@ namespace BarPromenade
         protected override bool InitiallySuppressed =>
             !GameSessionState.CarDashboard.RadioOn;
         protected override float SuppressionFadeOutSeconds => 0f;
-        protected override float OutputVolume => RadioVolume * exitGain;
+        // Match stations after peak-normalized mono downmix and the 180–3500 Hz dashboard band.
+        private float StationTrim => stationIndex switch
+        {
+            0 => 1.54f,
+            1 => .67f,
+            _ => .91f
+        };
+        protected override float OutputVolume => RadioVolume * StationTrim * exitGain;
         protected override float AuthoredPlaybackPitch =>
             1f + Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * 0.45f) * 0.0022f +
                  Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * 6.1f) * 0.0007f;

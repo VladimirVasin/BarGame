@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import math
-import interior_kit as kit
+
 import bar_parts as bp
 import home_furniture_geometry as furniture
+import home_locked_door
+import interior_kit as kit
 
 ROOM_HEIGHT = 2.9
 CEILING_UNDERSIDE = ROOM_HEIGHT - .04
@@ -342,6 +344,7 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
         add("Home Locked Room Door Architrave "+side,(.08,2.29,.055),(x,1.145,.785),collider=True)
     add("Home Locked Room Door Architrave Head",(1.23,.08,.055),(.68,2.25,.785))
     add("Home Locked Room Door Recessed Panel",(.85,1.86,.018),(.68,1.10,.801),tint=(.215,.145,.085,1),collider=True)
+    home_locked_door.reinforce(add)
 
     # Kitchen hardware follows its cabinets and never overlaps the refrigerator gap.
     for i,x in enumerate((-6.23,-5.68)):

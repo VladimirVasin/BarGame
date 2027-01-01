@@ -74,6 +74,7 @@ required parity/coverage need explicit requests.
 
 ## Unity rules
 
+- [Remaster](ai/music-mastering-standard.md) new/replaced music individually. Reuse existing masters as-is.
 - When useful, suggest finding and adding free Unity Asset Store solutions.
 - Scripted cameras time expressive FOV/Dutch/horizon rolls to the action.
   Author and review lens, roll, framing and character contacts together.
@@ -152,8 +153,7 @@ deliverables. Log named checks only. Fix writers or shorten retention, never rai
 - `ai/systems-map.md` is an index. Keep each cell to one or two rendered lines
   and use only the four statuses defined in `ai/README.md`; a `Partial` row
   must name its gap. Put the detail in `ai/architecture-notes.md`.
-- **Every document has a type and a byte budget in `tools/docs-budget.json`, and
-  the type says how you write to it.** `python tools/check-docs.py` enforces both
+- **`tools/docs-budget.json` sets each document’s type and byte limit.** `python tools/check-docs.py` enforces both
   and is the primary check for a documentation change.
   - `ledger` (`ai/work-log.md`, `ai/release-notes.md`): **one entry per date, not
     per slice**; extend today's entry. Caps `3000 B` / `2000 B`: changed facts,
@@ -197,9 +197,8 @@ changes. Risk selects the focused check; it does not authorize broad regression.
 
 ## Minimal verification policy
 
-Normal work uses one primary check; shared frameworks may add one focused check.
-Stop when sufficient. Cap one Unity invocation, or two narrowly filtered ones
-for a shared framework.
+One primary check. Shared frameworks may add one focused check. Stop when sufficient.
+Cap Unity at one invocation, or two narrow ones for a shared framework.
 
 - Documentation/comments: run `python tools/check-docs.py` and review the diff;
   also run `git diff --check`. No Unity test or build. The checker enforces
@@ -216,6 +215,4 @@ for a shared framework.
   change—an affected scene test, a manual smoke or a player build. Do not stack
   them by default.
 
-Test counts do not justify a full run.
-
-Record unrelated failures; continue without broadening checks or repairs.
+Test counts do not justify full runs. Record unrelated failures without expanding scope.

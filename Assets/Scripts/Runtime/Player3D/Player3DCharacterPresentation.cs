@@ -3345,6 +3345,8 @@ namespace BarPromenade
                 Player3DAnatomicalPart.RightForearm);
             leftHandBone = GetPartBone(
                 Player3DAnatomicalPart.LeftHand);
+            if (leftForearmBone && leftHandBone)
+                restingWrist = Quaternion.Inverse(leftForearmBone.rotation) * leftHandBone.rotation;
             rightHandBone = GetPartBone(
                 Player3DAnatomicalPart.RightHand);
             leftShinBone = GetPartBone(

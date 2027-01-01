@@ -620,10 +620,16 @@ namespace BarPromenade
                 Color tint = binding.BaseColor;
                 properties.SetColor(BaseColorId, tint);
                 properties.SetColor(LegacyColorId, tint);
-                if (binding.MeshName == "GEO_Forearm.L" && leftForearmInk != null)
+                Texture2D pigment = binding.MeshName switch
                 {
-                    properties.SetTexture(BaseMapId, leftForearmInk);
-                    properties.SetTexture(LegacyMapId, leftForearmInk);
+                    "GEO_Forearm.L" => leftForearmInk,
+                    "CLO_Briefs" => briefsPrint,
+                    _ => null
+                };
+                if (pigment != null)
+                {
+                    properties.SetTexture(BaseMapId, pigment);
+                    properties.SetTexture(LegacyMapId, pigment);
                 }
                 else if (bareSkinAtlas != null && Array.IndexOf(bareSkinRenderers, target) >= 0)
                 {
@@ -645,12 +651,14 @@ namespace BarPromenade
         }
 
         [SerializeField] private Texture2D leftForearmInk;
+        [SerializeField] private Texture2D briefsPrint;
         [SerializeField] private Texture2D bareSkinAtlas;
         [SerializeField] private Renderer[] bareSkinRenderers = Array.Empty<Renderer>();
 
-        public void ConfigureBareSkinAtlas(Texture2D texture, Renderer[] renderers, Texture2D ink)
+        public void ConfigureBodyTextures(Texture2D texture, Renderer[] renderers, Texture2D ink, Texture2D briefs)
         {
             leftForearmInk = ink;
+            briefsPrint = briefs;
             bareSkinAtlas = texture;
             bareSkinRenderers = renderers ?? Array.Empty<Renderer>();
             ApplyPalette();

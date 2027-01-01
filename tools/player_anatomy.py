@@ -144,11 +144,27 @@ def closed_strip(vertices, n):
 
 def briefs(builder):
     """One continuous waist and seat, splitting into two short fitted legs."""
-    points, weights, faces = [], [], []
+    points, weights, faces, corners = [], [], [], []
 
-    def strip(lower, upper):
-        for i in range(len(lower)):
-            faces.append((lower[i-1], lower[i], upper[i], upper[i-1]))
+    # Mirror the print from the centre seam to the back. The remaining three
+    # panels wrap the inside of each leg, with a UV cut at the inseam.
+    columns = (8, 84, 146, 200, 262, 338, 393, 448, 504)
+
+    def strip(lower, upper, bottom, top, sign=1):
+        chart = columns if len(lower) == 8 else columns[:6] + columns[4::-1]
+        indices = range(len(lower))[::sign]
+        for k, j in enumerate(indices):
+            i = indices[k-1]
+            faces.append((lower[i], lower[j], upper[j], upper[i]))
+            start = i if sign == 1 else j
+            a, b = chart[start:start+2][::sign]
+            corners.extend(((a, bottom), (b, bottom), (b, top), (a, top)))
+
+    def cap(ring, y):
+        faces.append(tuple(ring))
+        for i in range(len(ring)):
+            angle = math.tau * i / len(ring)
+            corners.append((420 + 3*math.cos(angle), y + 3*math.sin(angle)))
 
     # The front and back centre of the seat meet along a short shared
     # inseam. The side panels start bending before the leg openings.
@@ -161,8 +177,8 @@ def briefs(builder):
                                     z + blend*(.14*abs(x) - .042*abs(y))))
             mix = blend * min(1., 2*abs(x))
             weights.append({"pelvis": 1.-mix, "thigh."+("L" if x > 0 else "R"): mix})
-    strip(range(10), range(10, 20))
-    faces.append(tuple(range(10, 20)))
+    strip(range(10), range(10, 20), 118, 8)
+    cap(range(10, 20), 18)
     for y in (.048, -.027):
         points.append(builder.v(0., y, .803))
         weights.append({"pelvis": 1.})
@@ -174,7 +190,9 @@ def briefs(builder):
         upper = [(sign*i) % 10 for i in range(6)] + [20, 21]
         bone = "thigh." + side
         thigh = parts["GEO_Thigh." + side]
-        for span, ease, mix in ((-.175, 1.14, .92), (0., 1.14, 1.), (.27, 1.12, 1.)):
+        top = 118
+        for span, ease, mix, bottom in ((-.175, 1.14, .92, 151), (0., 1.14, 1., 185),
+                                        (.27, 1.12, 1., 248)):
             lower = list(range(len(points), len(points)+8))
             ring = []
             for i in range(8):
@@ -185,12 +203,15 @@ def briefs(builder):
             for p in ring:
                 points.append(centre + (p-centre)*ease)
                 weights.append({bone: mix, "pelvis": 1.-mix})
-            strip(lower[::sign], upper[::sign])
-            upper = lower
-        faces.append(tuple(upper[::-sign]))
+            strip(lower, upper, bottom, top, sign)
+            upper, top = lower, bottom
+        cap(upper[::-sign], 242)
 
     obj = builder.add_part("CLO_Briefs", (points, faces), "Shirt", "clothing",
                            "pelvis", "Body", "clothing")
+    uv = obj.data.uv_layers.new(name="Briefs")
+    for loop, (x, y) in zip(uv.data, corners, strict=True):
+        loop.uv = (x/512, 1-y/256)
     for index, binding in enumerate(weights):
         joints._assign(obj, index, binding)
     obj["bp_wardrobe_slot"] = "briefs"

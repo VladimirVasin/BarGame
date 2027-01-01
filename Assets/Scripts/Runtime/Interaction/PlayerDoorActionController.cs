@@ -28,6 +28,7 @@ namespace BarPromenade
         private VillageWorkroomHandContacts hands;
         private DoorArmBalance freeArm;
         private PlayerDoorActionTarget travel, locked;
+        private Vector3? lockedGrip;
         internal bool ShotOwnsGrip { get; set; }
         internal bool Braced => freeArm.Braced;
         private ResourceRequest preparation;
@@ -164,9 +165,10 @@ namespace BarPromenade
             }
 
             if (accepted && owner is PlayerDoorActionTarget local && local.Shot == null &&
-                local.TryGetComponent<LockedDoorInteraction>(out _))
+                local.TryGetComponent<LockedDoorInteraction>(out var door))
             {
                 locked = local;
+                lockedGrip = door.HandlePosition;
                 hands ??= new VillageWorkroomHandContacts(transform, GetComponentInChildren<Player3DAssetRegistry>());
             }
             if (accepted && owner is PlayerDoorActionTarget target && target.Shot != null)
@@ -231,7 +233,11 @@ namespace BarPromenade
             float pressure = Mathf.SmoothStep(0f, 1f, weight / .87f);
             if (weight > 0f)
                 freeArm.Reach(hands, transform, weight, (travel ? travel : locked).Support(pressure));
-            if (!travel) return;
+            if (!travel)
+            {
+                if (lockedGrip.HasValue && weight > 0f) hands.Apply(lockedGrip, null, weight);
+                return;
+            }
             // Keep a small gap until the measured contact sample, including
             // the rare cold load that lasts beyond the approach.
             bool ready = loop && (preparation == null || preparation.isDone);
@@ -318,6 +324,7 @@ namespace BarPromenade
         {
             freeArm.Restore();
             travel = locked = null;
+            lockedGrip = null;
             ShotOwnsGrip = false;
             preparation = null;
             attempted = AtHandle = false;

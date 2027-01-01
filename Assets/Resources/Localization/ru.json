@@ -1324,7 +1324,7 @@
     },
     {
       "key": "home.lockedRoomDoor.prompt",
-      "value": "Открыть дверь"
+      "value": "E — открыть дверь"
     },
     {
       "key": "home.lockedRoomDoor.missingKey",

@@ -28,6 +28,8 @@ namespace BarPromenade.Tests.EditMode
             MainMenuMusicPlayer.ResourcePath,
             CityMusicPlayer.ResourcePath,
             HomeMusicPlayer.ResourcePath,
+            PrologueNightmareMusicPlayer.ResourcePath,
+            CombatWarehouseMusicPlayer.ResourcePath,
             AlpineVillageMusicPlayer.ResourcePath,
             ChurchMusicPlayer.ResourcePath,
             ChurchMusicPlayer.ResourceFolder + "/Introit",
@@ -70,6 +72,18 @@ namespace BarPromenade.Tests.EditMode
                         "A radio station plays from one dashboard speaker: " + path);
                 }
             }
+
+            // The hand on the dial follows two six-second sweeps in the original mono loop.
+            var waltz = Resources.Load<AudioClip>(CityArchShelterTea.RadioClipPath);
+            Assert.That(waltz, Is.Not.Null);
+            Assert.That(waltz.channels, Is.EqualTo(1));
+            Assert.That(waltz.length, Is.EqualTo(12f).Within(.001f));
+
+            // The film selects the first clip by name. A second copy can silently disable karaoke.
+            var film = Resources.LoadAll<AudioClip>("NewYearMusic");
+            Assert.That(film, Has.Length.EqualTo(1));
+            Assert.That(NewYearKaraoke.Matches(film[0]), Is.True);
+            Assert.That(film[0].loadType, Is.EqualTo(AudioClipLoadType.Streaming));
 
             // The three stations resolve on the fast path by name: a station
             // file named otherwise falls back to a folder scan every tuning.

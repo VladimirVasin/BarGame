@@ -95,9 +95,28 @@ namespace BarPromenade.Tests.PlayMode
 
                 yield return null;
                 Camera camera = home.CameraFollow.Camera;
+                var print = new MaterialPropertyBlock();
+                briefs.GetPropertyBlock(print);
+                Assert.That(print.GetTexture("_BaseMap")?.name, Is.EqualTo("PlayerBriefs"));
+                Assert.That(briefs.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0));
+                var hands = rig.GetComponent<NpcHandPose>();
+                var leftHand = Bone(Player3DAnatomicalPart.LeftHand);
+                var leftElbow = Bone(Player3DAnatomicalPart.LeftForearm);
+                CaptureCurrentCamera(camera, SceneIds.HomeInterior, "wake-rest");
+                for (int frame = 0; frame < 165; frame++)
+                {
+                    yield return null;
+                    Vector3 forearm = leftHand.position - leftElbow.position;
+                    Assert.That(Vector3.Angle(hands.AnatomicalFingerDirection(true), forearm), Is.LessThan(12f));
+                    Assert.That(Vector3.Dot(hands.AnatomicalPalmNormal(true), home.Room.right), Is.GreaterThan(.85f),
+                        "Rest the left palm toward the thigh through the shoulder turn.");
+                }
                 var pose = new Pose(camera.transform.position, camera.transform.rotation);
                 try
                 {
+                    camera.transform.position = rig.Anchors.Pelvis.position + new Vector3(.70f, .49f, .27f);
+                    camera.transform.LookAt(Vector3.Lerp(rig.Anchors.Pelvis.position, leftHand.position, .5f));
+                    CaptureCurrentCamera(camera, SceneIds.HomeInterior, "wake-wrist");
                     camera.transform.position = home.Room.TransformPoint(new Vector3(-4.67f, 1.37f, -1.34f));
                     camera.transform.LookAt(home.Room.TransformPoint(new Vector3(-6.36f, 1.06f, -1.72f)));
                     CaptureCurrentCamera(camera, SceneIds.HomeInterior, "wake-lamp");

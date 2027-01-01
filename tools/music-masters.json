@@ -1,0 +1,199 @@
+{
+  "algorithm": "SHA-256",
+  "tracks": [
+    {
+      "path": "Assets/Resources/Audio/AlpineVillageMusic/alpine_village_theme.wav",
+      "lufs": -15.2,
+      "lra": 8.3,
+      "truePeakDbtp": -1.7,
+      "source": "0ef49b353311dc5e06ed94e46b5419b12c2b9c0f58e4cab840c11f15d2caa480",
+      "game": "1426a76de34a33f5938621a3aa64272cf37e713d29950e9fe49a22ebc4379115",
+      "wav": "1426a76de34a33f5938621a3aa64272cf37e713d29950e9fe49a22ebc4379115",
+      "mp3": "8a025a3eda97a075eee05fdb722a9881dae13668eea9411f0a2ae23c1c388caf",
+      "ogg": "b43694cc774b2fcd946ff791be87863c49f9e4872078139edecf4135ef75ed92"
+    },
+    {
+      "path": "Assets/Resources/Audio/BarMusic/bar_theme.wav",
+      "lufs": -13.8,
+      "lra": 3.9,
+      "truePeakDbtp": -2.6,
+      "source": "1186bd88ddeedad18cab7530274ca41cc0cc4af9345817b5d929600bfb6fb4e3",
+      "game": "70f7726f2d2f935a9ddec5f2a7872f4a25ef4341051c9b9e19ceb90daf9fc063",
+      "wav": "70f7726f2d2f935a9ddec5f2a7872f4a25ef4341051c9b9e19ceb90daf9fc063",
+      "mp3": "3707173ada708e879a9e9c6b77bfa8e26dc35cff55bd2e467bd3930a930b1e96",
+      "ogg": "950fe508e20531222f766400144a8e960d2ae5f7763f32a4b193bfb427ae7a86"
+    },
+    {
+      "path": "Assets/Resources/Audio/ChurchMusic/Introit.wav",
+      "lufs": -15.6,
+      "lra": 1.5,
+      "truePeakDbtp": -2.1,
+      "source": "7f7c5a16f99bf3e583b552e912321d144cca322efba873f957bfd82f0b6ebd48",
+      "game": "eea9efeaf6e65687282033a38e9d64a38c2b1eea1ffc1f1f631968239adaa674",
+      "wav": "eea9efeaf6e65687282033a38e9d64a38c2b1eea1ffc1f1f631968239adaa674",
+      "mp3": "fc995394dbda6f9417b71a268153b2eec2f97d4f7707da9590c46878824a1ed7"
+    },
+    {
+      "path": "Assets/Resources/Audio/ChurchMusic/Recessional.wav",
+      "lufs": -15.1,
+      "lra": 1.2,
+      "truePeakDbtp": -2.1,
+      "source": "14be00275705c1db74439369fd6062b3597cf9d6f70fa5fb23803ae06d1b6d93",
+      "game": "ef97a6752ab9a57a3bb92e3d5f167dcce6e3c08193a4202df4e126de63a4ee66",
+      "wav": "ef97a6752ab9a57a3bb92e3d5f167dcce6e3c08193a4202df4e126de63a4ee66",
+      "mp3": "0501c57459e9dd2e4914222a1d5a6bb177ac10be78dfac80ed5c25fe430a4edd"
+    },
+    {
+      "path": "Assets/Resources/Audio/ChurchMusic/Response.wav",
+      "lufs": -17.9,
+      "lra": 4.2,
+      "truePeakDbtp": -2.2,
+      "source": "49a66dbeee657a3dfe73422dd99dd43fb9c27b85a688eb8fbe0d5a8a42bd48b9",
+      "game": "e0432dbec8daddc1086fb4c49cfd1506c495acb588003de0e225df0a1b054fc7",
+      "wav": "e0432dbec8daddc1086fb4c49cfd1506c495acb588003de0e225df0a1b054fc7",
+      "mp3": "dd57b97422e691d07ea39bebc1eb8a132310a06a1980ef360b7d9c3054fc5ec0"
+    },
+    {
+      "path": "Assets/Resources/Audio/ChurchMusic/church_theme.wav",
+      "lufs": -14.8,
+      "lra": 2.9,
+      "truePeakDbtp": -2.3,
+      "source": "454957643a8089373cfdf86b8a990eaa7c6c4ca5d3a7689df44907fcc0b38d86",
+      "game": "e70fa2b5c289fd230fded7640309434b1c824b7ad6a8eca9272f62d63ef76ae1",
+      "wav": "e70fa2b5c289fd230fded7640309434b1c824b7ad6a8eca9272f62d63ef76ae1",
+      "mp3": "7e3aae030a1d676b3027f232d7882799bca43791085f8a7f24b4296bc6152d85",
+      "ogg": "89db55315497dd16fc4cec82325173b828163ce9cbf511557262e1ddb3de024e"
+    },
+    {
+      "path": "Assets/Resources/Audio/CityMusic/city_theme.wav",
+      "lufs": -18.8,
+      "lra": 22.4,
+      "truePeakDbtp": -1.7,
+      "source": "514c35fff836ea44c53a517cb2ce9f8a67b02df2a2b2c5bebd8bfb5bdf2ab132",
+      "game": "90fba88c36c01ce8b606aca568242857f873d57f6e06af414d4d1ee37bef092d",
+      "wav": "fd2954fa40bb22c7be2b863d2f89663a43054cccd6c2ee2d883cf557a7d84788",
+      "mp3": "6a11fdd4a4258ec4f5c5eaeede8888eba1524a47d539d974de03f0b081074ba9",
+      "ogg": "8669a6cfbc245be5f058655c8703f7eb0c346cb70097b681c1221425bca615c1"
+    },
+    {
+      "path": "Assets/Resources/Audio/CombatWarehouseMusic/warehouse_theme.wav",
+      "lufs": -13.4,
+      "lra": 2.9,
+      "truePeakDbtp": -4.2,
+      "source": "3dd0b61d00953fca5b175a88878b0e005785d1344a0b3c8f09cbd9273a59ea21",
+      "game": "c3f5c3fbf5fdf640c9071433dff63df4255c5a97e499e3472503ad664efc39b8",
+      "wav": "c3f5c3fbf5fdf640c9071433dff63df4255c5a97e499e3472503ad664efc39b8",
+      "mp3": "2f3d27ea0a4513e729fec6f6397e30b150ff7b78ac6a139e81346c63a3b80bdb",
+      "ogg": "15c55c088f2c0c72c63d39b118bb5b75484b386c5308fd4f162962f1e2cd29f5"
+    },
+    {
+      "path": "Assets/Resources/Audio/HomeMusic/home_theme.wav",
+      "lufs": -15.1,
+      "lra": 11.3,
+      "truePeakDbtp": -2.2,
+      "source": "44e7a0a6a386820c49f96ddefc117886103622145957cdc0a198d6218d6da56b",
+      "game": "f17e92ebc0164ea5227e75a6fc60ac79e34920ace8c0ab16e86ea0fd0b61eee4",
+      "wav": "f17e92ebc0164ea5227e75a6fc60ac79e34920ace8c0ab16e86ea0fd0b61eee4",
+      "mp3": "50d779317aed8b321c63984ab15821d1664d1073f032ced79af2be91c21a5caf",
+      "ogg": "1d2e72f20cb45d342018d254de0986287f76d338e1972cc520fe554ec5f13119"
+    },
+    {
+      "path": "Assets/Resources/Audio/LastRouteRadio/Station1/radio_theme.wav",
+      "lufs": -14.5,
+      "lra": 4.3,
+      "truePeakDbtp": -1.6,
+      "source": "c47483a27efb22d2add20ef6531877ba2b0e6cfc028fd16172ea7723a854c561",
+      "game": "4a4916f73a793d6711a5fa1f3f7f5b5cdc275269d14ed0f20caded2500e08e53",
+      "wav": "4a4916f73a793d6711a5fa1f3f7f5b5cdc275269d14ed0f20caded2500e08e53",
+      "mp3": "2c3d23ac8975ec319689c61a988ef614185834c63fc0cebc8530dfa2f49d21a7",
+      "ogg": "f3c8caaad516c801b82ec8c992ef54c368bed031cf5e4ba60e391074b04f8925"
+    },
+    {
+      "path": "Assets/Resources/Audio/LastRouteRadio/Station2/radio_theme.wav",
+      "lufs": -13.6,
+      "lra": 1.4,
+      "truePeakDbtp": -6.8,
+      "source": "bd8d5c3a9fc02a6a59c678fc957332e112ba5fbde2617d9f2a53de2619c923f9",
+      "game": "cc47f311d038f23c093ba797d9dd6fbeec0b01f253b72b7774d95e038ec99181",
+      "wav": "67055136922b9fc22345cdf89c73b7997d7c31edb22d0baa4bf9ecd91d67afd0",
+      "mp3": "bc916be8fc38422cfce82209789de7d811d986f7bad0f1e5e553c8aaad2e1ff2",
+      "ogg": "6fa73afcd4d86ff0d691375b1ed489e7c6e11c341c0077de333be0f6f46c502e"
+    },
+    {
+      "path": "Assets/Resources/Audio/LastRouteRadio/Station3/radio_theme.wav",
+      "lufs": -14.2,
+      "lra": 3.0,
+      "truePeakDbtp": -4.5,
+      "source": "f20dde29359aa7eca604c5614e537ca70437e1991c1e5b13633ffc56169e0c74",
+      "game": "aeba9a76e11aab8f28c47679ac87a6ab935b733f8167da029354a103b97d4026",
+      "wav": "aeba9a76e11aab8f28c47679ac87a6ab935b733f8167da029354a103b97d4026",
+      "mp3": "f49b90bd42ef82237dd6d154c3ea7722eedbbbefd937a6a7fc884c5196f87ff0",
+      "ogg": "4dce57d5fe7340e28bb08bdb276864707927e8adb2bb65cd27a591781db70e5f"
+    },
+    {
+      "path": "Assets/Resources/Audio/PrologueNightmareMusic/prologue_theme.wav",
+      "lufs": -10.0,
+      "lra": 2.5,
+      "truePeakDbtp": -3.6,
+      "source": "ad5d9e12019de06cb2afa8ef3cc2d7c94b141fedcf9e213c8ddaceaa2c59f16e",
+      "game": "ec04cef74557b425bca4169ee40c2ad2cdcabbb82cb5cc5823f3785d522bbc07",
+      "wav": "ec04cef74557b425bca4169ee40c2ad2cdcabbb82cb5cc5823f3785d522bbc07",
+      "mp3": "09f4dc69ab3465d42c156d4920e9bed5cd0ecffb5aa040949ad8171d4c4acb4e",
+      "ogg": "6d97c87fdd60df636b1cdef1ca5b10646941c3c8e363874361cd69db853e6dff"
+    },
+    {
+      "path": "Assets/Resources/Audio/SmokingMusic/smoking_theme.wav",
+      "lufs": -15.6,
+      "lra": 6.8,
+      "truePeakDbtp": -1.7,
+      "source": "25934e8c8ea6021a8cb3e9994a8614bbb5d96a61a06022e27a6ab9e84ac45ffe",
+      "game": "beb532f95ca8ed1304d4f9b0aac26d11cb188faa2bc1f6a1e6cb0baafa433490",
+      "wav": "beb532f95ca8ed1304d4f9b0aac26d11cb188faa2bc1f6a1e6cb0baafa433490",
+      "mp3": "b8c34e7016dd08996f8370ed755412af409ee0d4d5f7818d30bc5540365a1a4a",
+      "ogg": "ad1ccb1ff899c506fca56e018b3669bd68f1e35790a8ce1739d70723b9767259"
+    },
+    {
+      "path": "Assets/Resources/Audio/StairwellMusic/stairwell_theme.wav",
+      "lufs": -14.6,
+      "lra": 5.3,
+      "truePeakDbtp": -3.2,
+      "source": "5a1398ada7e9b1493a8ee9ecc8ce45a6475ba9ce5b532bd078641165ad1e25bb",
+      "game": "d55030640f8795af82e0b495875fc747e0bec100b3bbc7142e651d06a641394a",
+      "wav": "d55030640f8795af82e0b495875fc747e0bec100b3bbc7142e651d06a641394a",
+      "mp3": "ac412cd4cf228aa00ad3e01ac16f0d1f8f39e89f6cf72492ab25e8762c2fb376",
+      "ogg": "38c2353d2b0295cd7e000683ee4954f0421df3451ab2531ab3f1c3e735a56d2f"
+    },
+    {
+      "path": "Assets/Resources/Audio/SupermarketMusic/supermarket_theme.wav",
+      "lufs": -15.3,
+      "lra": 1.5,
+      "truePeakDbtp": -1.8,
+      "source": "92bf111d66ba69102ea416286a4b0dd1ec336a67b44b4c177518ae3d1752de2b",
+      "game": "388bb6212ac13cca830eae8f78f573fd1a787cafb8710f4e2fe26612836bf028",
+      "wav": "388bb6212ac13cca830eae8f78f573fd1a787cafb8710f4e2fe26612836bf028",
+      "mp3": "afd46ff60bdc0d94b83b7e0c89e114082e9a64b4018635ea75b69b4e53b9c7b2",
+      "ogg": "ac334ff69cc7f8eda5c23edb434754b69e2008e177db6d8eaade7c310606ab14"
+    },
+    {
+      "path": "Assets/Resources/NewYearMusic/Стекловата - Новый год.wav",
+      "lufs": -14.8,
+      "lra": 6.7,
+      "truePeakDbtp": -1.6,
+      "source": "5a5e1115cd8f9ab4163768d71a88cbd3ae1edc529f6f5ab42bc31bf1962f441c",
+      "game": "e61992f5544a9e582a07aa19d8ef5a34b116b5d8ef837d378e2efd1ca542d440",
+      "wav": "e61992f5544a9e582a07aa19d8ef5a34b116b5d8ef837d378e2efd1ca542d440",
+      "mp3": "f3ac8540af514c2fb7b74ca16bb131a4a386bd450cc1714c30f72c9f4aeeb2a4"
+    },
+    {
+      "path": "Assets/Resources/Audio/ArchRadio.wav",
+      "lufs": -18.7,
+      "lra": 0.4,
+      "truePeakDbtp": -7.8,
+      "source": "49d1da5ecde0b1e98ec338d4f9113ec5cdc87ecd2f0cea216a0e07f6a88a432a",
+      "game": "cff41d5b2475fad2b37b9a4ac74125b96c09c726a6f60abc213a73cb6c25366d",
+      "wav": "cff41d5b2475fad2b37b9a4ac74125b96c09c726a6f60abc213a73cb6c25366d",
+      "mp3": "e47e4a3f015909542338c93bb2305b7862bd59d753e0ca09e44ad85778e4e1ff",
+      "ogg": "36cca8cb8a3dcac2087c383a13e55cd906da5c265b57f92fc6ce9ac8901de499"
+    }
+  ]
+}
