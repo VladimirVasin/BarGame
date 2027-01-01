@@ -260,7 +260,7 @@ namespace BarPromenade
             float reach = Window(progress, .533f, .698f, .88f, .96f);
             // The first strike can pass beside the tip. Return to the measured
             // flame centre before the real ignition and its single inventory commit.
-            float miss = AlcoholMotion.DexterityLoss * AlcoholMotion.Pulse(progress, .56f, .714f, .797f);
+            float miss = Mathf.Max(missedStrike, AlcoholMotion.DexterityLoss) * AlcoholMotion.Pulse(progress, .56f, .714f, .797f);
             target -= (transform.right * .042f + transform.up * .019f) * miss;
             SolveLeft(target, rotation, reach);
             float turn = Window(progress, .692f, .714f, .723f, .753f) +

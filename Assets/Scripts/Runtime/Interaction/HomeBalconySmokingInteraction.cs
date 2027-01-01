@@ -13,10 +13,12 @@ namespace BarPromenade
     [DisallowMultipleComponent]
     public sealed partial class HomeBalconySmokingInteraction :
         MonoBehaviour,
-        IInteractable
+        IInteractable, IAlternateInteraction
     {
         public const string SmokePromptKey =
-            "interaction.smoke";
+            "interaction.home_railing";
+        internal RidgeRailInteraction Rail { get; private set; }
+        IInteractable IAlternateInteraction.Alternate => Rail;
         public const string StopSmokingPromptKey =
             "interaction.stop_smoking";
         public const float ExitInputDebounceSeconds = 0.12f;
@@ -92,7 +94,7 @@ namespace BarPromenade
             {
                 if (!ownsInteraction)
                 {
-                    return SmokePromptKey;
+                    return GameInputDevice.UsingGamepad ? "interaction.smoke" : SmokePromptKey;
                 }
 
                 return exitQueued ||
@@ -146,6 +148,16 @@ namespace BarPromenade
             exitPromptAction = RequestExit;
             controller.PhaseChanged +=
                 HandleAnimatedPhaseChanged;
+            if (!Rail)
+            {
+                // Leave the south hand clear of the ashtray. This is the
+                // same measured stance and hand separation as the ridge.
+                Vector3 top = plan.AshtrayPosition + Vector3.forward * .52f;
+                Vector3 feet = new Vector3(top.x - .53f, 0f, top.z);
+                Rail = RidgeRailInteraction.Place(transform, home.transform.TransformPoint(feet),
+                    home.transform.right, home.transform.TransformPoint(top));
+            }
+            Rail.BindBalcony(home);
             IsInitialized = true;
         }
 
@@ -327,8 +339,14 @@ namespace BarPromenade
             }
         }
 
+        private void OnEnable()
+        {
+            if (Rail) Rail.enabled = true;
+        }
+
         private void OnDisable()
         {
+            if (Rail) Rail.enabled = false;
             CancelOwnedInteraction();
             ReleaseSmokingGrip();
             exhaleEffect?.StopAndClear();

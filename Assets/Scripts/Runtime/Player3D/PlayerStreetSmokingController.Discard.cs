@@ -10,6 +10,8 @@ namespace BarPromenade
         private readonly Butt[] butts = new Butt[MaximumButts];
         private readonly RaycastHit[] buttHits = new RaycastHit[8];
         private int nextButt;
+        private Transform discardTray;
+        private Pose trayContact;
         internal Transform LastButt { get; private set; }
         internal bool LastButtLanded { get; private set; }
 
@@ -20,12 +22,25 @@ namespace BarPromenade
             public Vector3 Velocity;
             public float Age;
             public bool Landed;
+            public Transform Tray;
+            public Pose Release;
+            public Vector3 Rest;
         }
 
         private void CaptureThrowStart()
         {
             throwWristStart = transform.InverseTransformPoint(wrist.position);
             throwWristRotation = Quaternion.Inverse(transform.rotation) * wrist.rotation;
+            var dining = visual.DiningView;
+            discardTray = dining && dining.Seated ? dining.Ashtray : null;
+            if (discardTray)
+            {
+                // Work from the actual burning end, including a partly smoked
+                // cigarette. Aim into the near half of the dish, over its lip.
+                var tilt = Quaternion.FromToRotation(cigarette.up, transform.forward - transform.up * .78f);
+                var end = discardTray.position - transform.forward * .032f + transform.up * .027f;
+                trayContact = new Pose(end - tilt * (ash.position - wrist.position), tilt * wrist.rotation);
+            }
             pack.SetActive(false);
             lighter.SetActive(false);
             visual.ReleaseContextualFacialExpression(this);
@@ -33,6 +48,11 @@ namespace BarPromenade
 
         private void PresentThrow(float progress, bool allowEvents)
         {
+            if (discardTray)
+            {
+                PresentTrayDiscard(progress, allowEvents);
+                return;
+            }
             Vector3 start = transform.TransformPoint(throwWristStart);
             Vector3 up = transform.up;
             Vector3 right = transform.right;
@@ -50,6 +70,30 @@ namespace BarPromenade
             hands.SetOwnedGrip(this, false, 1f - Ease(.44f, ThrowRelease, progress));
             if (!released && allowEvents && progress >= ThrowRelease)
                 ReleaseButt(right * 1.15f + forward * .85f + up * .36f);
+        }
+
+        private void PresentTrayDiscard(float t, bool advance)
+        {
+            float reach = Ease(0f, .48f, t);
+            float withdraw = Ease(.56f, .98f, t);
+            Vector3 start = transform.TransformPoint(throwWristStart);
+            Vector3 hand = Vector3.Lerp(Vector3.Lerp(start, trayContact.position, reach), CarryPosition, withdraw);
+            // Lift over the front edge in both directions.
+            hand += transform.up * (.21f * 4f * (reach * (1f - reach) + withdraw * (1f - withdraw)));
+            var rotation = Quaternion.Slerp(transform.rotation * throwWristRotation, trayContact.rotation, reach);
+            LimbTwoBoneIk.Solve(upper, forearm, wrist, hand, Quaternion.Slerp(rotation, wrist.rotation, withdraw),
+                upper.position + transform.right * .24f - transform.up * .28f, 1f - Ease(.78f, 1f, t), .995f, true);
+            hands.SetOwnedGrip(this, false, 1f - Ease(.47f, ThrowRelease, t));
+            if (released || !advance || t < ThrowRelease) return;
+            int slot = nextButt;
+            ReleaseButt(Vector3.zero);
+            ref Butt butt = ref butts[slot];
+            butt.Tray = discardTray;
+            butt.Release = new Pose(butt.Prop.position, butt.Prop.rotation);
+            // Four parallel tracks in the clear centre. The enamel dish is
+            // decorative, so a physics cast would find the table below it.
+            butt.Rest = discardTray.position + transform.right * ((slot - 1.5f) * .016f)
+                - transform.forward * .037f - transform.up * .005f;
         }
 
         internal void DropForFall()
@@ -98,6 +142,16 @@ namespace BarPromenade
                 }
                 if (butt.Landed) continue;
 
+                if (butt.Tray)
+                {
+                    float fall = Mathf.Clamp01(butt.Age / .14f);
+                    var flat = Quaternion.LookRotation(butt.Tray.up, butt.Tray.forward);
+                    butt.Prop.SetPositionAndRotation(Vector3.Lerp(butt.Release.position, butt.Rest, fall * fall),
+                        Quaternion.Slerp(butt.Release.rotation, flat, fall));
+                    if (fall >= 1f) Extinguish(ref butt);
+                    continue;
+                }
+
                 float step = Mathf.Min(.05f, deltaTime);
                 butt.Velocity += Physics.gravity * step;
                 Vector3 displacement = butt.Velocity * step;
@@ -122,11 +176,16 @@ namespace BarPromenade
                 if (axis.sqrMagnitude < .001f) axis = Vector3.ProjectOnPlane(transform.forward, hit.normal);
                 butt.Prop.SetPositionAndRotation(hit.point + hit.normal * GroundClearance,
                     Quaternion.LookRotation(hit.normal, axis));
-                butt.Ember.sharedMaterial = RuntimePrimitiveFactory.DefaultMaterial;
-                RuntimePrimitiveFactory.SetColor(butt.Ember, HomeBalconySmokingInteraction.ColdEmberColor);
-                butt.Landed = true;
-                if (butt.Prop == LastButt) LastButtLanded = true;
+                Extinguish(ref butt);
             }
+        }
+
+        private void Extinguish(ref Butt butt)
+        {
+            butt.Ember.sharedMaterial = RuntimePrimitiveFactory.DefaultMaterial;
+            RuntimePrimitiveFactory.SetColor(butt.Ember, HomeBalconySmokingInteraction.ColdEmberColor);
+            butt.Landed = true;
+            if (butt.Prop == LastButt) LastButtLanded = true;
         }
 
         private bool TryHitSurface(Vector3 origin, Vector3 direction, float distance, out RaycastHit closest)

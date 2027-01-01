@@ -28,7 +28,7 @@ import home_interior_remodel as remodel
 import home_furniture_geometry as furniture
 import home_furniture_charts as charts
 
-VERSION = "2.3.0"
+VERSION = "2.4.0"
 SOURCE = ROOT / "ArtSource/Home/Interior"
 MODEL = ROOT / "Assets/Home/Interior/Models/HomeInterior3D.fbx"
 SHOWER_CURTAIN_FRONT_Z = 2.384
@@ -636,6 +636,21 @@ def add_bindings(b):
         b.add(f"Home Refrigerator Shelf {i}",size,"Enamel",geometry=deck)
         size=(.82*.94,.050,.034)
         b.add(f"Home Refrigerator Shelf {i} Front Rail",size,"PaintedMetal",geometry=furniture.rail_cap(size))
+    # Broken, flattened rings of dried condensation. Both stay on the enamel
+    # after the physical product disappears, including across return visits.
+    for label,radius,phase in (("Bottle",.041,.17),("Can",.047,1.44)):
+        pieces=[]
+        for start,end in ((0,14),(16,20),(21,23)):
+            path=[]
+            for i in range(start,end+1):
+                a=math.tau*i/24+phase
+                r=radius+.0013*math.sin(a*5)
+                path.append((r*math.cos(a),0,r*math.sin(a)))
+            pieces.append(remodel.pipe(path,.0034 if start==0 else .0022,4))
+        verts,faces=kit.merge_all(pieces)
+        ring=([(x,y,z*.24) for x,y,z in verts],faces)
+        lo,hi=kit.bounds(ring)
+        b.add("Home Refrigerator "+label+" Ring",swap([h-l for h,l in zip(hi,lo)]),geometry=ring)
     for side in ("North","South","Outer"):
         size=(.10,1.05,.10)
         b.add("Home Balcony "+side+" Post",size,"PaintedMetal",geometry=furniture.rail_post(size))

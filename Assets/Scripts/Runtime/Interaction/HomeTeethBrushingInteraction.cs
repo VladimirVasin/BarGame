@@ -45,7 +45,8 @@ namespace BarPromenade
         public GameObject Toothbrush => toothbrush;
         public HomeBrushingSpitEffect SpitEffect => spit;
         public bool GaugeVisible => OwnsScene && timeline.Phase == HomeTeethBrushingPhase.Brushing;
-        public override string PromptKey => OwnsScene ? string.Empty : PrimaryOverride?.PromptKey ?? BrushPromptKey;
+        public override string PromptKey => OwnsScene ? string.Empty : PrimaryOverride?.PromptKey ??
+            (Home && Home.Quiet && !GameInputDevice.UsingGamepad ? "interaction.mirror_look" : BrushPromptKey);
         protected override string StopPromptKey => StopPromptKeyName;
         protected override Vector3 CameraLocalPosition => EntryEye;
         protected override Vector3 CameraLocalLookAt => EntryEye + Vector3.forward;

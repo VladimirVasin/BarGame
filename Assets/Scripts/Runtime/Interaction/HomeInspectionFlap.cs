@@ -10,7 +10,7 @@ namespace BarPromenade
     internal sealed class HomeInspectionFlap : MonoBehaviour, IInteractable
     {
         private const float EntrySeconds = 6.5f;
-        private const float ExitSeconds = 2.55f;
+        private const float ExitSeconds = 3.7f;
         private const float HingeStart = .37f;
         private const float HingeEnd = .54f;
         private readonly BarMinigameModalLock modal = new();
@@ -32,6 +32,8 @@ namespace BarPromenade
         private float fov, near, opening, slide;
         private bool leaving;
         private Vector2 pan, target;
+        internal int Visits { get; private set; }
+        internal float Aftershock { get; private set; }
         internal bool Viewing { get; private set; }
         internal Vector3 Grip => hinge.TransformPoint(BoltGrip - Hinge - Vector3.right * (.054f * slide));
         internal Transform Hand => hands.RightGrip;
@@ -288,6 +290,13 @@ namespace BarPromenade
         {
             if (leaving) return true;
             leaving = true;
+            if (Viewing)
+            {
+                Visits++;
+                Aftershock = (1f - .88f * HomeQuietMoments.Wear) / Mathf.Sqrt(Visits);
+                home.Quiet?.Remember(Aftershock);
+                home.Soundscape.BeginInspectionReturn(Aftershock);
+            }
             ReleaseMusic();
             Viewing = false;
             home.InteractionPrompt.ReleaseHeldPage(this);
@@ -297,6 +306,15 @@ namespace BarPromenade
 
         private static float Ease(float start, float end, float t) =>
             Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, end, t));
+
+        // Finish the bolt early, stay on his knuckles through the click, then
+        // let go. Remap the whole pose so the fingers never outrun the iron.
+        private static float ReturnPose(float u)
+        {
+            const float latched = .28f;
+            if (u < .61f) return Mathf.Lerp(1f, latched, u / .61f);
+            return latched * (1f - Ease(.74f, 1f, u));
+        }
 
         private void ReleaseMusic()
         {
@@ -332,7 +350,8 @@ namespace BarPromenade
             {
                 PlayerAnimatedInteractionPhase.Entering => actor.PhaseProgress,
                 PlayerAnimatedInteractionPhase.Looping => 1f,
-                PlayerAnimatedInteractionPhase.Exiting => 1f - actor.PhaseProgress,
+                PlayerAnimatedInteractionPhase.Exiting => ReturnPose(Mathf.Min(actor.PhaseProgress /
+                    (1f - .24f * Aftershock), 1f)),
                 _ => 0f
             };
             float next = Ease(.287f, .36f, t);
@@ -352,8 +371,10 @@ namespace BarPromenade
             if (opening > 0f) AnimateSuspension();
             sideLight.intensity = 2.42f * Ease(.74f, .956f, t);
             windowLight.intensity = 5.8f * Ease(.42f, .79f, t);
-            contact.ApplyFlap(room, mount, hands, Grip, Ease(.045f, .215f, t),
-                Ease(.56f, .90f, t), Ease(.115f, .28f, t) * (1f - Ease(.55f, .66f, t)));
+            float retreat = leaving ? actor.PhaseProgress : 0f;
+            float recoil = Aftershock * Ease(.49f, .66f, retreat) * (1f - Ease(.80f, 1f, retreat));
+            contact.ApplyFlap(room, mount, hands, Grip, Mathf.Max(Ease(.045f, .215f, t), recoil),
+                Ease(.56f, .90f, t), Ease(.115f, .28f, t) * (1f - Ease(.55f, .66f, t)), recoil);
             Frame(t);
         }
 
@@ -376,7 +397,8 @@ namespace BarPromenade
             view.transform.SetPositionAndRotation(Vector3.Lerp(previous.position, room.TransformPoint(eye), arc),
                 Quaternion.Slerp(previous.rotation, rotation, arc));
             view.nearClipPlane = Mathf.Lerp(near, .009f, arc);
-            view.fieldOfView = Mathf.Lerp(fov, 61f - 21f * Ease(.68f, .827f, t) + 15f * settle, arc);
+            float boltCloseUp = Ease(.04f, .255f, t) * (1f - Ease(.36f, .54f, t));
+            view.fieldOfView = Mathf.Lerp(fov, 61f - 13f * boltCloseUp - 21f * Ease(.68f, .827f, t) + 15f * settle, arc);
             float distance = Vector3.Distance(view.transform.position, Vector3.Lerp(Grip, mount.position, push));
             CinematicDepthOfField.SetOwnedFocusDistance(this, Mathf.Lerp(Mathf.Max(.32f, distance),
                 Vector3.Distance(view.transform.position, room.TransformPoint(Abdomen)), Ease(.699f, .827f, t)));

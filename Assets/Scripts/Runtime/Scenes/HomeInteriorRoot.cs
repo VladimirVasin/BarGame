@@ -155,6 +155,7 @@ namespace BarPromenade
             get;
             private set;
         }
+        internal HomeQuietMoments Quiet { get; private set; }
         public HomeExit Exit { get; private set; }
         public InventoryController Inventory { get; private set; }
         public JournalController Journal { get; private set; }
@@ -509,6 +510,8 @@ namespace BarPromenade
             }
             GameLogPhases.Report("home", "ui_controllers", phaseTimer);
 
+            Quiet = gameObject.AddComponent<HomeQuietMoments>();
+            Quiet.Initialize(this);
             IsInitialized = true;
             yield return new CompositionStep("ready", 1f);
             timer.Stop();

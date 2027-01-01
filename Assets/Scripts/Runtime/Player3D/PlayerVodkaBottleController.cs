@@ -5,7 +5,7 @@ namespace BarPromenade
     /// <summary>One equipped session bottle on the production rig, above ordinary gait.</summary>
     [DefaultExecutionOrder(350)]
     [DisallowMultipleComponent]
-    public sealed class PlayerVodkaBottleController : MonoBehaviour
+    public sealed partial class PlayerVodkaBottleController : MonoBehaviour
     {
         public enum BottlePhase
         { Hidden, Drawing, Opening, Carrying, MouthAccess, Raising, Sipping, Lowering, Closing, CheckingEmpty, Stowing, Throwing, Recoiling }
@@ -62,7 +62,7 @@ namespace BarPromenade
             }
         }
         private float StepSeconds => IsMedicine ? Time.unscaledDeltaTime : Time.deltaTime;
-        private float ClipElapsed => IsMedicine && Phase != BottlePhase.Carrying && Phase != BottlePhase.MouthAccess
+        private float ClipElapsed => (IsMedicine || TableDrink) && Phase != BottlePhase.Carrying && Phase != BottlePhase.MouthAccess
             ? PhaseProgress * PlayerVodkaActions.Duration(activeActionClip) : elapsed;
         private bool freshClick = true, repeatWhileHeld, gulpPending, committed, released, rightCaptured, leftCaptured;
         private Vector3 gripLocal, mouthLocal, capLocal;
@@ -473,11 +473,12 @@ namespace BarPromenade
                     else BeginSip();
                     break;
                 case BottlePhase.Sipping:
-                    if (!IsMedicine && !emptyBottle && !stowRequested && !pendingSeatHandoff && repeatWhileHeld && held && CanRead && GameSessionState.CanDrinkContainerSip(itemId, combat?.State) && !WarnIfEmptyStackFull())
+                    if (!TableDrink && !IsMedicine && !emptyBottle && !stowRequested && !pendingSeatHandoff && repeatWhileHeld && held && CanRead && GameSessionState.CanDrinkContainerSip(itemId, combat?.State) && !WarnIfEmptyStackFull())
                         BeginSip();
                     else StartPhase(BottlePhase.Lowering, PlayerVodkaActions.LowerClip);
                     break;
                 case BottlePhase.Lowering:
+                    EndTableDrink();
                     if (!IsMedicine && GameSessionState.DrinkingCourse.RapidSips > .45f) visual.QueueCough();
                     if (emptyBottle && IsMedicine)
                         StartPhase(BottlePhase.Recoiling, PlayerVodkaActions.CarryClip);
@@ -658,6 +659,7 @@ namespace BarPromenade
                     float t = Phase == BottlePhase.Opening ? PhaseProgress : 1f - PhaseProgress;
                     return Smooth(0f, .32f, t) * (1f - Smooth(.90f, 1f, t));
                 }
+                if (TableDrink) return 1f;
                 return IsDrinking ? SupportWeight * Smooth(.12f, .75f, SipWeight) : 0f;
             }
         }
@@ -725,9 +727,9 @@ namespace BarPromenade
         {
             BottlePhase.Drawing => PlayerVodkaActions.DrawSeconds,
             BottlePhase.Opening => PlayerVodkaActions.OpenSeconds,
-            BottlePhase.Raising => PlayerVodkaActions.RaiseSeconds,
+            BottlePhase.Raising => TableDrink ? 3.45f : PlayerVodkaActions.RaiseSeconds,
             BottlePhase.Sipping => PlayerVodkaActions.SipSeconds,
-            BottlePhase.Lowering => PlayerVodkaActions.LowerSeconds,
+            BottlePhase.Lowering => TableDrink ? 1.65f : PlayerVodkaActions.LowerSeconds,
             BottlePhase.Closing => PlayerVodkaActions.CloseSeconds,
             BottlePhase.CheckingEmpty => PlayerVodkaActions.EmptyCheckSeconds,
             BottlePhase.Stowing => PlayerVodkaActions.StowSeconds,
@@ -736,9 +738,12 @@ namespace BarPromenade
         };
         private void StartPhase(BottlePhase phase, string clip)
         {
+            if (phase == BottlePhase.Raising && itemId == InventoryItemId.VodkaBottle &&
+                visual.DiningView && visual.DiningView.Seated && !(pair && pair.HasLeft))
+                BeginTableDrink();
             if (phase != BottlePhase.Raising && phase != BottlePhase.Sipping && phase != BottlePhase.Lowering)
             { mouthAccess?.Dispose(); mouthAccess = null; }
-            if (phase != BottlePhase.Opening && phase != BottlePhase.Closing && leftCaptured)
+            if (!TableDrink && phase != BottlePhase.Opening && phase != BottlePhase.Closing && leftCaptured)
             { hands.ReleaseGrip(this, true); leftCaptured = false; }
             if (phase != BottlePhase.Drawing && phase != BottlePhase.Stowing) jacket?.ClearWeaponAccess(this);
             visual.ReleaseCarryPose(this);
@@ -758,6 +763,7 @@ namespace BarPromenade
         }
         private void Carry()
         {
+            EndTableDrink();
             jacket?.ClearWeaponAccess(this);
             mouthAccess?.Dispose(); mouthAccess = null;
             if (leftCaptured) hands.ReleaseGrip(this, true);
@@ -854,7 +860,7 @@ namespace BarPromenade
             }
             float shown = Phase == BottlePhase.Sipping && committed ?
                 Mathf.Lerp(beforeSipMl, displayedMl, Smooth(PlayerVodkaActions.SipCommitProgress, .65f, progress)) : displayedMl;
-            float sip = SipWeight;
+            float sip = TableDrink ? 0f : SipWeight;
             float depletion = IsMedicine ? 1f : Smooth(Profile.FullMl, (Profile.FullMl + Profile.SipCount - 1) / Profile.SipCount, shown);
             if (sip > 0f) visual.ApplyEquipmentHeadPitch(this, PlayerVodkaActions.LastDrinkHeadPitchDegrees * depletion * sip * (IsMedicine ? .5f : 1f));
             else if (Phase == BottlePhase.Recoiling) visual.ApplyEquipmentHeadRotation(this, MedicineRecoilHeadAngles);
@@ -949,6 +955,7 @@ namespace BarPromenade
                 // that moving grip while the same bottle turns upside down.
                 position = grip - rotation * gripLocal;
             }
+            if (TableDrink) PresentTableDrink(progress, ref position, ref rotation);
             if (busRide != null) position = busRide.ConstrainHeldBottlePosition(position, rotation);
             Bottle.transform.SetPositionAndRotation(position, rotation);
             if (sip > 0f)
@@ -975,6 +982,7 @@ namespace BarPromenade
                 // exact visible neck contact without rotating the bottle flat.
                 grip = hand.position + hand.rotation * rightFrame.CylinderCentreInHand;
                 Bottle.transform.position = grip - rotation * gripLocal;
+                if (TableDrink) UpdateTableStream(progress);
             }
             hands.SetOwnedGrip(this, false, 1f - .35f * visual.HandWithdrawal);
             if (sip > 0f && SupportWeight > 0f && !leftCaptured && !visual.FightingFall)
@@ -1140,6 +1148,7 @@ namespace BarPromenade
         { pendingInteraction = null; pendingSeatHandoff = false; player.Interactor?.SetOwnedInteractKeyClaim(this, false); }
         private void Suspend(bool preserveMedicineUse = false)
         {
+            EndTableDrink();
             if (!preserveMedicineUse) CancelMedicineUse();
             visual?.ClearEquipmentHeadPitch(this);
             visual?.ReleaseOwnedClip(this); visual?.ReleaseCarryPose(this); visual?.ReleaseEquipmentPose(this);

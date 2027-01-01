@@ -206,6 +206,7 @@ namespace BarPromenade
             private float Step(float dt, Capsule[] contacts, float grip)
             {
                 float damping = Mathf.Exp(-6.8f * dt);
+                float hemDamping = Mathf.Exp(-4.7f * dt);
                 for (int i = 0; i < position.Length; i++)
                 {
                     previous[i] = position[i];
@@ -213,7 +214,12 @@ namespace BarPromenade
                     // The hanging rest shape includes gravity. A softer normal
                     // spring lets the lower fabric swing after the hand stops.
                     Vector3 force = new Vector3(delta.x * 128f, delta.y * 85f, delta.z * 41f);
-                    position[i] += (velocity[i] * damping + force * dt) * dt;
+                    // Let the lower folds finish their normal swing after
+                    // the rings settle, without altering travel along the rail.
+                    Vector3 carry = velocity[i] * damping;
+                    float down = Mathf.Clamp01((Top - rest[i].y) / (Top - Bottom));
+                    carry.z = velocity[i].z * Mathf.LerpUnclamped(damping, hemDamping, down * down);
+                    position[i] += (carry + force * dt) * dt;
                 }
                 for (int pass = 0; pass < 2; pass++)
                 {

@@ -74,6 +74,8 @@ namespace BarPromenade
                 GetRequiredFurniture(
                     plan,
                     HomeFurnitureKind.Bookcase);
+            HomeFurnitureFootprint heater =
+                GetRequiredFurniture(plan, HomeFurnitureKind.Radiator);
 
             Vector3 refrigerator =
                 HomeRefrigeratorPlan.Create(plan).SoundAnchor;
@@ -86,9 +88,9 @@ namespace BarPromenade
                     bed.Bounds.center.y);
             Vector3 radiator =
                 new Vector3(
-                    plan.RoomBounds.xMax - 0.18f,
-                    0.72f,
-                    plan.BathroomBounds.center.y);
+                    heater.Bounds.center.x,
+                    heater.Height * .5f,
+                    heater.Bounds.center.y);
             Vector3 radio =
                 new Vector3(
                     bookcase.Bounds.center.x,

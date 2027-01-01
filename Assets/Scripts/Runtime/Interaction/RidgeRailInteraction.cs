@@ -19,6 +19,8 @@ namespace BarPromenade
         private RidgeRailPose pose;
         private CityRailRestSpot rest;
         private bool active, framing;
+        private HomeFixedCameraController apartment;
+        private BoxCollider leaveTrigger;
         private Pose street;
         private float originalLens, yaw, pitch;
 
@@ -26,7 +28,7 @@ namespace BarPromenade
         public Vector3 InteractionPosition => rest.Feet;
         internal CityRailRestSpot Rest => rest;
 
-        internal static void Place(Transform parent, Vector3 foot, Vector3 facing, Vector3 top)
+        internal static RidgeRailInteraction Place(Transform parent, Vector3 foot, Vector3 facing, Vector3 top)
         {
             var host = new GameObject("Ridge rail viewpoint");
             host.transform.SetParent(parent, false);
@@ -34,7 +36,19 @@ namespace BarPromenade
             var advert = host.AddComponent<BoxCollider>();
             advert.isTrigger = true;
             advert.size = new Vector3(.82f, .22f, .14f);
-            host.AddComponent<RidgeRailInteraction>().rest = CityRailRestSpot.AtLevelRail(foot, facing, top);
+            var rail = host.AddComponent<RidgeRailInteraction>();
+            rail.rest = CityRailRestSpot.AtLevelRail(foot, facing, top);
+            return rail;
+        }
+
+        internal void BindBalcony(HomeInteriorRoot home)
+        {
+            Bind(home.Player, home.CameraFollow.Camera);
+            apartment = home.FixedCamera;
+            // Q borrows the smoking trigger. E belongs to the rail only
+            // during the hold, never while approaching the balcony.
+            leaveTrigger = GetComponent<BoxCollider>();
+            leaveTrigger.enabled = false;
         }
 
         internal void Bind(PlayerRuntime hero, Camera view)
@@ -56,7 +70,8 @@ namespace BarPromenade
                 CounterMenuInput.IsBlockedByOtherUi()) return false;
             if (active) return controller.Phase == PlayerAnimatedInteractionPhase.Looping;
             if (controller.IsActive || !player.Motor.InputEnabled || !player.Motor.IsGrounded ||
-                follow.PresentationSuspended || follow.FixedPoseActive || follow.TargetLockActive ||
+                follow.PresentationSuspended || (apartment ? apartment.ActiveShotKind != HomeCameraShotKind.Balcony
+                    : follow.FixedPoseActive) || follow.TargetLockActive ||
                 follow.FreeAimActive) return false;
             Vector3 from = interactor.transform.position;
             Vector3 delta = from - (rest.Feet + Vector3.up * PlayerFactory.GroundedRootOffset);
@@ -95,6 +110,7 @@ namespace BarPromenade
                 return;
             }
             active = true;
+            if (leaveTrigger) leaveTrigger.enabled = true;
             interactor.SetInteractionFilter(this, candidate => ReferenceEquals(candidate, this));
             controller.PhaseChanged += OnPhase;
         }
@@ -117,7 +133,7 @@ namespace BarPromenade
         {
             if (phase == PlayerAnimatedInteractionPhase.Looping)
                 RetroAudio.PlayAt(RetroSfxId.RailTouch, rest.Feet + Vector3.up + rest.Facing * .42f);
-            if (phase == PlayerAnimatedInteractionPhase.Exiting && framing && follow)
+            if (phase == PlayerAnimatedInteractionPhase.Exiting && framing && follow && !apartment)
                 street = follow.ResolveReleasePose();
             if (phase == PlayerAnimatedInteractionPhase.Idle) Release();
         }
@@ -144,7 +160,7 @@ namespace BarPromenade
                 street = new Pose(lens.transform.position, lens.transform.rotation);
                 originalLens = lens.fieldOfView;
                 yaw = 0f;
-                pitch = 23f;
+                pitch = apartment ? 10f : 23f;
                 framing = true;
             }
             bool loop = phase == PlayerAnimatedInteractionPhase.Looping;
@@ -170,7 +186,7 @@ namespace BarPromenade
             Quaternion bearing = Quaternion.LookRotation(rest.Facing) * Quaternion.Euler(0f, yaw, 0f);
             // Keep the shoulder on the same side of frame even when looking left.
             Vector3 eye = pivot + rest.Facing * Mathf.Lerp(.28f, .64f, down) +
-                bearing * new Vector3(.40f, Mathf.Lerp(.10f, .26f, down), -.54f * (1f - down));
+                bearing * new Vector3(apartment ? -.40f : .40f, Mathf.Lerp(.10f, .26f, down), -.54f * (1f - down));
             Quaternion shot = bearing * Quaternion.Euler(pitch, 0f,
                 -1.6f * Mathf.Sin(weight * Mathf.PI) - yaw * .012f);
             Quaternion rotation = Quaternion.Slerp(street.rotation, shot, weight);
@@ -194,10 +210,15 @@ namespace BarPromenade
         {
             if (!active) return;
             active = false;
+            if (leaveTrigger) leaveTrigger.enabled = false;
             if (controller) controller.PhaseChanged -= OnPhase;
             if (player.Interactor) player.Interactor.SetInteractionFilter(this, null);
             pose.Release(this);
-            if (framing && follow) follow.ReleaseFixedPoseToOrbit();
+            if (framing && follow)
+            {
+                if (apartment) apartment.RestoreGameplayCamera();
+                else follow.ReleaseFixedPoseToOrbit();
+            }
             framing = false;
         }
     }

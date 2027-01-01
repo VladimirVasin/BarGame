@@ -6,11 +6,14 @@ Earlier notes: [`release-notes-2026-09.md`](archive/release-notes-2026-09.md).
 
 ## Unreleased
 
+### 2027-01-02
+
+Дома F позволяет полежать без сна, сесть у двери после осмотра окошка или задержаться у зеркала. ЛКМ у зеркала — коснуться лица, ПКМ — умыться. За столом герой наливает водку в рюмку. L переключает местный свет. `HomeRoutine_HandsRestAndReturnControl`, `HomeInspectionFlap_QRevealsAndReseals_EStillLocked`.
+
 ### 2027-01-01
 
 Ремастер музыки. Станции ближе по громкости. `SceneMusicImportTests`.
-E — ручка, Q — окошко. Судороги в свете лампы. `HomeLockedDoor`, `HomeInspectionFlap`.
-Дома E — открыть, Q — глазок. Ладони на двери, глаз у линзы. Обзор мышью. Пыль, глухой звук. `HomePeephole_QLooksAndReturns_EOpens`.
+Дома Q — окошко, глазок, диван, стекло, перила. За столом можно курить. В подъезд — в штанах и футболке либо куртке. `HomeRoutine_HandsRestAndReturnControl`, `HomeLockedDoor`, `HomeInspectionFlap`, `HomePeephole_QLooksAndReturns_EOpens`.
 
 Во сне левая ладонь у бедра. Трусы в сердечко, резинка и гульфик с пуговкой. `HomeWakeFit`.
 

@@ -1526,7 +1526,7 @@ namespace BarPromenade
             waterEffect?.EmitSplashes(landings);
             if (landings > 0)
                 Home.Soundscape?.PlayShowerDripLandings(landings,
-                    Home.transform.TransformPoint(HomeShowerFraming.BasinLanding));
+                    Home.transform.TransformPoint(HomeShowerFraming.BasinLanding), lastDrop: drips.IsDry);
             waterEffect?.SetDripping(
                 timeline.IsDripping &&
                 (this.drips.PendingLandings > 0 || !this.drips.IsDry));

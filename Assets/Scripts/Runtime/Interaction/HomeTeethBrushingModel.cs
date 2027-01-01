@@ -54,6 +54,9 @@ namespace BarPromenade
         public const float SpitStartSeconds = 0.55f;
         public const float SpitEndSeconds = 0.85f;
         public const float CameraReturnSeconds = 2.2f;
+        // After a completed brush, stay at eye height for one silent beat
+        // inside the existing return. A manual exit starts moving at once.
+        private float MirrorHold => Cleaned && !WasCancelled ? .34f : 0f;
         public const float CloseFaucetSeconds = ArmLowerSeconds + OpenFaucetSeconds;
         public const float EntrySeconds = CameraToEyesSeconds + OpenFaucetSeconds + ArmRaiseSeconds;
         private float phaseElapsed;
@@ -68,7 +71,8 @@ namespace BarPromenade
         public bool Cleaned { get; private set; }
         public float EmissionSeconds { get; private set; }
         public float CameraBlend => Phase == HomeTeethBrushingPhase.CameraToEyes ? Smooth((phaseElapsed - 0.35f) / (CameraToEyesSeconds - 0.35f)) :
-            Phase == HomeTeethBrushingPhase.CameraReturn ? returnStartBlend * (1f - Smooth(phaseElapsed / CameraReturnSeconds)) :
+            Phase == HomeTeethBrushingPhase.CameraReturn ?
+                returnStartBlend * (1f - Smooth((phaseElapsed - MirrorHold) / (CameraReturnSeconds - MirrorHold))) :
             Phase >= HomeTeethBrushingPhase.OpenFaucet && Phase <= HomeTeethBrushingPhase.CloseFaucet ? 1f : 0f;
         public float ArmWeight => Phase == HomeTeethBrushingPhase.RaiseBrush ? Smooth(phaseElapsed / ArmRaiseSeconds) :
             Phase == HomeTeethBrushingPhase.Brushing ? 1f : Phase == HomeTeethBrushingPhase.ShowTeeth ? 1f - Smooth(phaseElapsed / ArmLowerSeconds) :

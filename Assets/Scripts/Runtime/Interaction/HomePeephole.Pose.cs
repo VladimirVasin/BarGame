@@ -73,11 +73,14 @@ namespace BarPromenade
             Vector3 side = mount.right * (1.08f - .33f * push);
             Vector3 position = LensPoint + side + mount.forward * (1.02f - .70f * push)
                 + Vector3.up * (.18f - .12f * push);
-            Vector3 aim = LensPoint + mount.forward * .11f - Vector3.up * (.18f - .12f * push);
+            // Match the other door's close-up on the loaded palm, then lift
+            // off the timber to the eyepiece as the shoulder leans in.
+            float palm = Ease(.08f, .44f, u) * (1f - Ease(.50f, .84f, u));
+            Vector3 aim = LensPoint + mount.forward * .11f - Vector3.up * (.18f - .12f * push + .10f * palm);
             Quaternion angle = Quaternion.LookRotation(aim - position) * Quaternion.Euler(0, 0, -2f * push);
             view.transform.SetPositionAndRotation(Vector3.Lerp(previousPose.position, position, arc),
                 Quaternion.Slerp(previousPose.rotation, angle, arc));
-            view.fieldOfView = Mathf.Lerp(previousLens, 56f - 12f * push, arc);
+            view.fieldOfView = Mathf.Lerp(previousLens, 56f - 8f * palm - 12f * push, arc);
         }
 
         internal sealed class ContactPose
@@ -126,12 +129,14 @@ namespace BarPromenade
             }
 
             internal void ApplyFlap(Transform room, Transform mount, VillageWorkroomHandContacts hands,
-                Vector3 grip, float reach, float lean, float grasp)
+                Vector3 grip, float reach, float lean, float grasp, float recoil)
             {
                 Restore();
                 if (reach <= 0f) return;
                 saved.Capture();
                 Lean(mount, mount.position, lean);
+                spine.rotation = Quaternion.Euler(-10f * recoil, 0f, -4f * recoil) * spine.rotation;
+                head.rotation = Quaternion.Euler(15f * recoil, -11f * recoil, 0f) * head.rotation;
                 Braced = layer.BraceDoor(new PlayerWallReachPose(false,
                     room.TransformPoint(new Vector3(.51f, 1.38f, .683f)), mount.forward,
                     reach, SurfaceGesture.Brace, 0f, 0f));

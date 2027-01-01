@@ -4,7 +4,19 @@ namespace BarPromenade
 {
     public sealed class HomeExit : MonoBehaviour, IInteractable, IAlternateInteraction
     {
-        public string PromptKey => GameInputDevice.UsingGamepad ? "interaction.exit_apartment" : "interaction.apartment_door";
+        public string PromptKey
+        {
+            get
+            {
+                var outfit = GameSessionState.Outfit;
+                if (outfit.IsDressed)
+                    return GameInputDevice.UsingGamepad ? "interaction.exit_apartment" : "interaction.apartment_door";
+                if (GameInputDevice.UsingGamepad) return "interaction.apartment_dress";
+                if (outfit.HasTop) return "interaction.apartment_need_trousers";
+                return outfit.Trousers != null ? "interaction.apartment_need_top" : "interaction.apartment_need_clothes";
+            }
+        }
+
         public Vector3 InteractionPosition => transform.position;
         internal HomePeephole Peephole { get; private set; }
         IInteractable IAlternateInteraction.Alternate => Peephole;

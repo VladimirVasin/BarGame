@@ -1546,7 +1546,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   `1.75 m`:31 body bones/55 actions. Sculpted face, stubble to beard.
   Olive M-65/four pocket flaps/right repair; oxblood 1460s/welt/ankle flex.
   `PlayerWardrobe`:Home UI/session/checkpoint. Shirt/jacket/jeans+belt/boots.
-  Story/Debug Home in briefs. E wakes Debug. The session outfit keeps bare feet, slippers or owned street shoes across doors and checkpoints. Pistol belt, both shoulder straps and compact holster over shirt or on skin after first equip. Stowing keeps pistol inside. Jacket hides gear. Mirrors follow. Left wrist ink. Swept hair/12 bones.
+  Story/Debug Home in briefs. E wakes Debug. Leaving for the landing requires trousers and a shirt or jacket. Q still works in briefs. Bare feet, slippers or owned street shoes persist across doors and checkpoints. Pistol belt, both shoulder straps and compact holster over shirt or on skin after first equip. Stowing keeps pistol inside. Jacket hides gear. Mirrors follow. Left wrist ink. Swept hair/12 bones.
   Rigged elbow folds, pocket bulge, rain hunch. No live or baked cloth.
   Editor authoring/scarf-sling policy stay;garment folds/joint volume.
   Hair:bounded motion/contacts/pause-reset/mirrors;arms copy jacket;hair→scarf.
@@ -2088,10 +2088,9 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   worktop/utensils; upper storage lowers at original scale, flue shortens.
   Cooking is visual only. Table top `0.83 m` is flush to
   the locked-room front, wholly inside its width; table/chair share `X=-1.925`.
-  Chair seat `0.48 m`; `HomeDiningSeatPlan` shares side-entry/rear approach;
-  an owned filter retains seat E/prompt through cleanup.
-  Five living sheets preserve bathroom/balcony maps. `HomeWallPainting` adds
-  anonymous wall art with silent standing close-up/E-Esc exit, no text/reward;
+  `HomeDiningSeatPlan` side entry, 0.48 m seat, free orbit. Pack→ashtray, vodka→shot.
+  Q sofa edge, window or rail. F lie awake, mirror (LMB touch, RMB wash),
+  floor after flap. E leaves. L toggles local lights. Night sweep through curtains. `HomeWallPainting` silent close-up, E/Esc exit;
 - `HomeApartmentDayController` applies the session preset on entry and F9 selection.
   New Game starts at 1. Checkpoints retain dressing, alarm mode and balcony. Final7 keeps original micro
   albedos and adds unique whole-wall/object damage: damp/peeling plaster,
@@ -2107,12 +2106,11 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   counter, with an independently authored player-width approach; its enamel cabinet contains a
   hollow liner, three stained shelves, a lower drawer, frost, grime and two
   door bins. Six cavity slots and two door slots form the storage contract;
-  the initial occupied slots hold a vodka bottle, one chicken egg and an open
-  can of stew, instantiated from the same passive six-item product pack used by
-  shop and inventory presentation. Each occupant owns stable catalog metadata,
-  registered renderers and a tight non-blocking selection trigger. A successful `Take`
-  now transfers the item into the run inventory, removes the physical model
-  and persists the stable collected slot across scene round trips;
+  the bottle, egg and open stew use shop models with tight selection triggers.
+  Taking an item transfers it to inventory and keeps that slot empty across
+  visits. Rings remain under the bottle and can.
+  The compressor cycles. The shelf tint follows the door. Window light tracks
+  elevation and curtains. The cistern keeps filling after he steps away;
 - one shared modal refrigerator presentation: Home's unscaled first-person
   Bezier approach keeps the hero visible until the handle turns and the sealed
   door opens to `102°`, without a camera-local hand. Warehouse first guides

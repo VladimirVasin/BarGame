@@ -58,6 +58,16 @@ namespace BarPromenade
         public DayNightVisualSample CurrentSample { get; private set; }
         // The opening between the two panels shrinks at each authored curtain change.
         private int curtainDay = 1;
+        // The five pairs of drapes are authored in build-home-household-3d-model.py.
+        // The gap also determines how much of the air outside reaches the room.
+        internal float CurtainTransmission => curtainDay switch
+        {
+            3 => .91f,
+            4 or 5 => .81f,
+            6 => .66f,
+            7 => .58f,
+            _ => 1f
+        };
         internal void SetCurtainDay(int day)
         {
             if (curtainDay == day) return;
@@ -180,6 +190,19 @@ namespace BarPromenade
         {
             WindowDayFactor = 1f - CurrentSample.NightFactor;
 
+            // Keep the sash fixed. Low light reaches almost to the entry rug,
+            // while high daylight stays around the chair under the window.
+            float elevation = GameTimeDayNightRules.SunElevationDegreesAt(GameSessionState.GameTimeOfDayMinutes)
+                / GameTimeDayNightRules.PeakSunElevationDegrees;
+            var window = interiorAtmosphere.WindowLight;
+            var target = HomeInteriorAtmosphere.WindowLightTarget +
+                new Vector3(Mathf.Lerp(-1.45f, 1.78f, elevation), 0f, Mathf.Lerp(1.02f, .28f, elevation))
+                * WindowDayFactor;
+            window.transform.localRotation = windowBase = Quaternion.LookRotation(
+                target - HomeInteriorAtmosphere.WindowLightPosition, Vector3.up);
+            float gap = Mathf.InverseLerp(.58f, 1f, CurtainTransmission);
+            window.spotAngle = Mathf.Lerp(49f, 73f, gap);
+            window.innerSpotAngle = Mathf.Lerp(23f, 49f, gap);
             ApplyWindowLight();
 
             // By day the bulbs are pale leftovers; after dark they are
@@ -214,6 +237,9 @@ namespace BarPromenade
             Light entryLight = interiorAtmosphere.EntryDoorLight;
             if (entryLight != null)
             {
+                // Leave a cooler band of bathroom spill beyond the amber pool.
+                entryLight.spotAngle = Mathf.Lerp(81f, 94f, WindowDayFactor);
+                entryLight.innerSpotAngle = Mathf.Lerp(48f, 60f, WindowDayFactor);
                 entryLight.intensity = CityPowerGrid.Room * Mathf.Lerp(
                     NightEntryLightIntensity,
                     DayEntryLightIntensity,
@@ -259,6 +285,31 @@ namespace BarPromenade
             }
         }
 
+        // A narrow pool crosses behind the curtains only at night. The window
+        // retains its weather, daylight and blackout contributions throughout.
+        private Quaternion windowBase;
+        private float passing;
+        private void LateUpdate()
+        {
+            if (!interiorAtmosphere || !interiorAtmosphere.WindowLight || !hasAppliedSample ||
+                GameTimeScaleRuntime.IsPaused || SceneTransitionService.IsTransitioning) return;
+            float time = (float)(GameSessionState.GameTimeOfDayMinutes * GameTimeState.RealSecondsPerGameMinute % 53);
+            float sweep = time < 20 ? time - 11.6f : time - 43.2f;
+            float amount = sweep > 0 && sweep < 3.75f ?
+                Mathf.Sin(sweep * (Mathf.PI / 3.75f)) * CurrentSample.NightFactor : 0f;
+            if (amount <= 0 && passing <= 0) return;
+            passing = amount;
+            var light = interiorAtmosphere.WindowLight;
+            var aim = HomeInteriorAtmosphere.WindowLightTarget +
+                new Vector3(-1.6f, 1.43f, Mathf.Lerp(-3.2f, 2.8f, sweep / 3.75f));
+            light.transform.localRotation = Quaternion.Slerp(windowBase, Quaternion.LookRotation(
+                aim - HomeInteriorAtmosphere.WindowLightPosition), amount);
+            float gap = Mathf.InverseLerp(.58f, 1f, CurtainTransmission);
+            light.spotAngle = Mathf.Lerp(Mathf.Lerp(49f, 73f, gap), 24f, amount);
+            light.innerSpotAngle = Mathf.Lerp(Mathf.Lerp(23f, 49f, gap), 11f, amount);
+            ApplyWindowLight();
+        }
+
         private void ApplyWindowLight()
         {
             // Zero at both endpoints, peaking mid-transition: dawn and
@@ -276,18 +327,11 @@ namespace BarPromenade
                 windowColor,
                 DuskWindowLightColor,
                 duskWeight * DuskWindowBlend);
-            float transmission = curtainDay switch
-            {
-                3 => .91f,
-                4 or 5 => .81f,
-                6 => .66f,
-                7 => .58f,
-                _ => 1f
-            };
+            float transmission = CurtainTransmission;
             windowColor = Color.Lerp(windowColor, HomeInteriorAtmosphere.NightWindowLightColor,
                 (1f - transmission) * WindowDayFactor);
             windowLight.color = Color.Lerp(windowColor, CityLightningFlashLight.FlashColor, Mathf.Clamp01(flash * 2f));
-            windowLight.intensity = transmission * (36f * flash + CityPowerGrid.Room * Mathf.Lerp(
+            windowLight.intensity = transmission * (36f * flash + 13f * passing * CityPowerGrid.Room + CityPowerGrid.Room * Mathf.Lerp(
                 HomeInteriorAtmosphere.NightWindowLightIntensity,
                 DayWindowLightIntensity,
                 WindowDayFactor));

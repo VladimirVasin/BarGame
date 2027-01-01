@@ -53,6 +53,7 @@ namespace BarPromenade
         public bool InteractKeyClaimed => legacyInteractKeyClaimed || interactKeyOwners.Count > 0;
 
         public IInteractable ActiveInteractable => activeInteractable;
+        internal Func<IInteractable, IInteractable> RestAction { get; set; }
         public InteractionPromptView PromptView => promptView;
         public static int InteractionLayerMask =>
             CityPedestrianCollision.NonPedestrianMask &
@@ -194,6 +195,9 @@ namespace BarPromenade
                 else if (activeInteractable is IContextualInteractionOverride { PrimaryOverride: not null })
                     TryInteract(activeInteractable);
             }
+            else if (activeInteractable != null && RestAction != null && GameInput.HomeRestPressed &&
+                !GameInputDevice.UsingGamepad && GameCursor.ApplicationFocused)
+                TryInteract(RestAction(activeInteractable));
         }
 
         private bool TryInteractActive() =>
@@ -230,7 +234,8 @@ namespace BarPromenade
         {
             if (!InputEnabled || InteractKeyClaimed || SceneTransitionService.IsTransitioning) return;
             var closest = FindClosestInteractable();
-            if ((target == closest || closest is IAlternateInteraction choice && target == choice.Alternate) &&
+            if ((target == closest || closest is IAlternateInteraction choice && target == choice.Alternate ||
+                target == RestAction?.Invoke(closest)) &&
                 target.CanInteract(this))
                 target.Interact(this);
         }

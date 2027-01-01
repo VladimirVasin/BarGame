@@ -29,6 +29,8 @@ namespace BarPromenade
             if (!focused) MovementAwaitingNeutral = true;
         }
 
+        internal static bool HomeRestPressed => CanRead(GameInputContext.Contextual) && Pressed(Keyboard.current?.fKey);
+        internal static bool HomeLightPressed => CanRead(GameInputContext.Contextual) && Pressed(Keyboard.current?.lKey);
         internal static bool AlternateInteractPressed => CanRead(GameInputContext.Contextual) &&
             Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame;
         internal static bool RehearseDrawPressed => CanRead(GameInputContext.Contextual) &&

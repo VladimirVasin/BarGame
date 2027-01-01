@@ -188,10 +188,11 @@ namespace BarPromenade
             RefreshBedsideLamp(0f);
         }
 
+        internal bool BedsideOff { get; set; }
         internal void RefreshBedsideLamp(float daylight)
         {
             if (!BedsideLight) return;
-            float power = CityPowerGrid.Room;
+            float power = BedsideOff ? 0f : CityPowerGrid.Room;
             BedsideLight.intensity = power * Mathf.Lerp(.52f, .30f, daylight);
             if (Mathf.Approximately(power, shadePower)) return;
             shadePower = power;

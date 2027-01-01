@@ -37,6 +37,7 @@ namespace BarPromenade
         private Color interiorLightColor = Color.white;
         private float doorOpenAngle;
         private MaterialPropertyBlock lightProperties;
+        private HomeApartmentDressing dressing;
         private bool initialized;
 
         public Transform DoorPivot => doorPivot;
@@ -145,6 +146,8 @@ namespace BarPromenade
                 new Dictionary<string, Transform>(newSlotRoots));
             items = Array.AsReadOnly(itemCopy);
             lightProperties = new MaterialPropertyBlock();
+            dressing = GetComponentInParent<HomeApartmentDressing>(true);
+            if (dressing) dressing.BindRefrigeratorPanels(interiorRoot, interiorLightStrip);
             initialized = true;
             ResetPresentation();
         }
@@ -204,6 +207,7 @@ namespace BarPromenade
             }
 
             InteriorLightAmount = Mathf.Clamp01(amount);
+            if (dressing) dressing.RefreshRefrigeratorLight(InteriorLightAmount);
             bool visible = InteriorLightAmount > 0.001f;
             interiorLightStrip.enabled = visible;
             interiorHalo.SetVisible(visible);

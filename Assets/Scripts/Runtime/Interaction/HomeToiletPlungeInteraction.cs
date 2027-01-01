@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 namespace BarPromenade
@@ -29,6 +30,11 @@ namespace BarPromenade
         private bool seatClearAtRiseEnd;
         private bool seatClearAtFlushEnd;
         private float seatedTime = -1f;
+        private HomeSoundscape plumbing;
+        private AudioSource cistern;
+        private AudioLowPassFilter cisternFilter;
+        private Coroutine refill;
+        private bool refillReleased;
 
         public HomeToiletPlungeTimeline Timeline => timeline;
         public HomeToiletSeatedTimeline Sequence => sequence;
@@ -54,7 +60,25 @@ namespace BarPromenade
         protected override bool StopPromptVisible => sequence.Phase > HomeToiletSeatedPhase.Idle &&
             sequence.Phase < HomeToiletSeatedPhase.Rising && !sequence.WasCancelled;
 
-        public void Initialize(HomeInteriorRoot home) => Initialize(BathroomInteractionHost.FromHome(home));
+        public void Initialize(HomeInteriorRoot home)
+        {
+            Initialize(BathroomInteractionHost.FromHome(home));
+            // Only the apartment has this plumbing. Other washrooms share
+            // the choreography but do not own these two recordings.
+            plumbing = home.Soundscape;
+            var fixture = new GameObject("Home Cistern Inlet");
+            fixture.transform.SetParent(transform, false);
+            fixture.transform.position = Host.Toilet.FlushAudioPosition;
+            cistern = fixture.AddComponent<AudioSource>();
+            cistern.playOnAwake = false;
+            cistern.spatialBlend = 1f;
+            cistern.dopplerLevel = 0f;
+            cistern.rolloffMode = AudioRolloffMode.Linear;
+            cistern.minDistance = .8f;
+            cistern.maxDistance = 6.2f;
+            cisternFilter = fixture.AddComponent<AudioLowPassFilter>();
+            GameAudioMixer.Route(cistern, GameAudioGroup.SfxWorld);
+        }
 
         public void Initialize(BathroomInteractionHost home)
         {
@@ -266,6 +290,11 @@ namespace BarPromenade
                     // pressed endpoint. A long frame cannot flush before the touch.
                     vortex.Begin();
                     bowelEffect.BeginFlush();
+                    if (plumbing && plumbing.ShowerWaterClip && plumbing.RadiatorTickClip)
+                    {
+                        StopRefill();
+                        refill = StartCoroutine(RefillCistern());
+                    }
                     sequence.MarkFlushPresented();
                 }
                 if (sequence.AtEnd) seatClearAtFlushEnd = actor.SeatClear;
@@ -292,7 +321,64 @@ namespace BarPromenade
                 MoveTo(HomeToiletSeatedPhase.Exiting);
             return true;
         }
-        protected override void OnSceneCommit() { }
+        protected override void OnSceneCommit() => refillReleased = refill != null;
+
+        private IEnumerator RefillCistern()
+        {
+            cistern.clip = plumbing.ShowerWaterClip;
+            cistern.loop = true;
+            cistern.pitch = .82f;
+            cistern.volume = 0f;
+            cisternFilter.cutoffFrequency = 2100f;
+            cistern.Play();
+            float elapsed = 0f, tail = 0f;
+            bool paused = false;
+            while (tail < 3.2f)
+            {
+                yield return null;
+                if (!plumbing || !plumbing.isActiveAndEnabled)
+                {
+                    cistern.Stop();
+                    refill = null;
+                    yield break;
+                }
+                if (GameTimeScaleRuntime.IsPaused || AudioListener.pause)
+                {
+                    if (!paused) cistern.Pause();
+                    paused = true;
+                    continue;
+                }
+                if (paused) { cistern.UnPause(); paused = false; }
+                elapsed += Time.deltaTime;
+                if (refillReleased) tail += Time.deltaTime;
+                float flow = Mathf.SmoothStep(0f, 1f, (elapsed - .38f) / .72f)
+                    * (1f - Mathf.SmoothStep(0f, 1f, tail / 3.2f));
+                cistern.volume = .13f * flow;
+                cisternFilter.cutoffFrequency = Mathf.Lerp(2100f, 840f, elapsed / 11f);
+            }
+            cistern.Stop();
+            cistern.loop = false;
+            cistern.clip = plumbing.RadiatorTickClip;
+            cisternFilter.cutoffFrequency = 3100f;
+            cistern.pitch = .93f;
+            cistern.volume = .068f;
+            cistern.Play();
+            refill = null;
+        }
+
+        private void StopRefill()
+        {
+            if (refill != null) StopCoroutine(refill);
+            if (cistern) cistern.Stop();
+            refill = null;
+            refillReleased = false;
+        }
+
+        protected override void OnDisable()
+        {
+            StopRefill();
+            base.OnDisable();
+        }
 
         protected override bool TryEvaluateCameraPath(float amount, Vector3 start, Quaternion startRotation,
             Vector3 target, Quaternion targetRotation, out Vector3 position, out Quaternion rotation)
@@ -344,6 +430,7 @@ namespace BarPromenade
 
         protected override void OnSceneRestore()
         {
+            if (!refillReleased) StopRefill();
             actor?.End();
             appearance?.End();
             bowelEffect?.End();

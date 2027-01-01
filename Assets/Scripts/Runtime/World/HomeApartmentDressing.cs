@@ -12,6 +12,8 @@ namespace BarPromenade
         private readonly List<(HomeAuthoredPart part, GameObject root)> decoration =
             new List<(HomeAuthoredPart, GameObject)>();
         private readonly Dictionary<Renderer, SurfaceState> surfaces = new Dictionary<Renderer, SurfaceState>();
+        private readonly Dictionary<Renderer, float> refrigeratorPanels = new();
+        private float refrigeratorLight;
         private MaterialPropertyBlock surfaceProperties;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -130,7 +132,28 @@ namespace BarPromenade
             if (surfaces.TryGetValue(renderer, out SurfaceState source)) ApplySurfaceDay(renderer, source);
         }
 
-        private void ApplySurfaceDay(Renderer renderer, SurfaceState source)
+        // Only fixed cavity surfaces receive the strip's cool bounce. Slot
+        // contents retain their independent hover and inspection presentation.
+        internal void BindRefrigeratorPanels(Transform cavity, Renderer strip)
+        {
+            Vector3 source = strip.bounds.center;
+            foreach (Transform child in cavity)
+            {
+                if (!child.TryGetComponent<Renderer>(out var panel) || !surfaces.ContainsKey(panel)) continue;
+                float distance = Vector3.Distance(panel.bounds.center, source);
+                refrigeratorPanels[panel] = 1f / (1f + 2.4f * distance * distance);
+            }
+        }
+
+        internal void RefreshRefrigeratorLight(float amount)
+        {
+            if (refrigeratorLight == amount) return;
+            refrigeratorLight = amount;
+            foreach (var entry in refrigeratorPanels)
+                if (entry.Key) ApplySurfaceDay(entry.Key, surfaces[entry.Key], tintOnly: true);
+        }
+
+        private void ApplySurfaceDay(Renderer renderer, SurfaceState source, bool tintOnly = false)
         {
             HomeSurfaceKind kind = source.Kind;
             Color original = source.Tint;
@@ -154,12 +177,19 @@ namespace BarPromenade
                 default: lastDay = new Color(0.90f, 0.87f, 0.81f); break;
             }
             Color tint = original * Color.Lerp(Color.white, lastDay, amount);
+            if (refrigeratorLight > 0f && refrigeratorPanels.TryGetValue(renderer, out float spill))
+                tint *= Color.Lerp(Color.white, new Color(1.08f, 1.56f, 1.67f), refrigeratorLight * spill);
             tint.a = original.a;
             surfaceProperties ??= new MaterialPropertyBlock();
             surfaceProperties.Clear();
             renderer.GetPropertyBlock(surfaceProperties);
             surfaceProperties.SetColor(BaseColorId, tint);
             surfaceProperties.SetColor(ColorId, tint);
+            if (tintOnly)
+            {
+                renderer.SetPropertyBlock(surfaceProperties);
+                return;
+            }
             surfaceProperties.SetTexture(BaseMapId, source.Texture);
             surfaceProperties.SetFloat(SmoothnessId, source.Smoothness);
             // Newly visible household props have their own authored finish. Permanent

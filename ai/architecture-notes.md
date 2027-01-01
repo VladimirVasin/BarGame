@@ -5531,13 +5531,11 @@
   `HomeInteriorModelAssetSetup` builds
   `Resources/Home/HomeInteriorModels.asset`; `HomeAuthoredVisualFactory`
   resolves named imported parts into the existing runtime hierarchy.
-  Metre dimensions stay authored; only declared thin hardware permits fitting.
-  Imported geometry owns
-  visible shape, not colliders, Lights, cameras or gameplay components.
-  Existing plans keep collision, contacts, routes and contextual-action
-  ownership; the unfolded sofa keeps the live sleep-surface contract.
-  Household batches by room/finish/day range. Fridge magnets ride the leaf,
-  covers follow bed actions. Curtains filter the window. Rack and bin clear paths.
+  Metres, fit thin hardware only. Runtime owns contacts, collision, lights,
+  shots, routes and bed deformation. Household batches by room/finish/day.
+  Magnets ride the leaf, covers follow sleep. Curtains filter light and air.
+- **2027-01-01, Home rest.** Q sits, braces at glass or leans on rail. E leaves.
+  Free orbit. Table ashtray and shot. User 2027-01-02 accepts L switches (art §7). Lamps on by default.
 - **Accepted 2027-01-01, user — manual apartment appearance.**
   Only Home F9 selects presets 1–7. New Game starts at 1. Checkpoints retain
   the choice. `HomeApartmentDayController` applies dressing, curtains, balcony

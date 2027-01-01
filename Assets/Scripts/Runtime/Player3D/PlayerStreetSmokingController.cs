@@ -33,7 +33,11 @@ namespace BarPromenade
         internal int DiscardCount { get; private set; }
         internal bool IsLit => lit;
         internal float BurnRemaining => Mathf.Max(0f, BurnSeconds - burnSeconds);
+        private bool diningOnly;
+        private float missedStrike;
         internal bool CanQueue => isActiveAndEnabled && !queued && Phase == SmokingPhase.Idle &&
+            (!diningOnly || visual.Quiet && visual.Quiet.ByDoor ||
+                visual.DiningView && visual.DiningView.Seated && visual.DiningView.Ashtray) &&
             !OnVehicle && !SceneTransitionService.IsTransitioning &&
             (!interaction.IsActive || interaction.CanUseStationarySeat) && !Incapacitated && (!WeaponSelected || handsEquipment) &&
             GameSessionState.CigarettesInCurrentPack > 0 && GameSessionState.HasInventoryItem(InventoryItemId.Lighter);
@@ -56,9 +60,10 @@ namespace BarPromenade
 
         internal static void Install(PlayerRuntime runtime, PlayerAnimatedInteractionController interaction)
         {
-            if (runtime.GameObject.scene.name is not (SceneIds.City or SceneIds.CityRidge or SceneIds.MountainRoad or SceneIds.AlpineVillage) ||
+            if (runtime.GameObject.scene.name is not (SceneIds.City or SceneIds.CityRidge or SceneIds.MountainRoad or SceneIds.AlpineVillage or SceneIds.HomeInterior) ||
                 runtime.Visual is not Player3DCharacterPresentation presentation) return;
             var owner = runtime.GameObject.AddComponent<PlayerStreetSmokingController>();
+            owner.diningOnly = runtime.GameObject.scene.name == SceneIds.HomeInterior;
             owner.player = runtime;
             owner.visual = presentation;
             owner.interaction = interaction;
@@ -90,7 +95,7 @@ namespace BarPromenade
         {
             if (queued) Finish();
             if (Phase == SmokingPhase.Idle) return false;
-            if (Phase != SmokingPhase.Throwing && target is IHandEquipmentSeat { AllowsHandEquipment: true } &&
+            if (!diningOnly && Phase != SmokingPhase.Throwing && target is IHandEquipmentSeat { AllowsHandEquipment: true } &&
                 target is not CityBusRideController) return false;
             if (!lit && Phase == SmokingPhase.Lighting)
             {
@@ -194,7 +199,7 @@ namespace BarPromenade
             SmokingPhase.Lighting => 3.7f,
             SmokingPhase.Drawing => 4f,
             SmokingPhase.Exhaling => .85f,
-            SmokingPhase.Throwing => .52f,
+            SmokingPhase.Throwing => discardTray ? 1.08f : .52f,
             _ => 1f
         };
 
@@ -212,6 +217,8 @@ namespace BarPromenade
         private void StartPhase(SmokingPhase phase)
         {
             Phase = phase;
+            if (phase == SmokingPhase.Lighting)
+                missedStrike = visual.Quiet ? visual.Quiet.TakeMiss() : 0f;
             elapsed = 0f;
         }
 
@@ -261,6 +268,7 @@ namespace BarPromenade
 
         private void Finish()
         {
+            discardTray = null;
             queued = false;
             lit = repeatDraw = exhaled = released = false;
             freshClick = true;

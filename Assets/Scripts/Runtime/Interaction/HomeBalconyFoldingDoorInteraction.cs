@@ -6,7 +6,7 @@ namespace BarPromenade
     /// <summary>Four solid imported leaves, folded on the room side of the threshold.</summary>
     [DefaultExecutionOrder(300)]
     [DisallowMultipleComponent]
-    public sealed class HomeBalconyFoldingDoorInteraction : MonoBehaviour, IInteractable
+    public sealed partial class HomeBalconyFoldingDoorInteraction : MonoBehaviour, IInteractable, IAlternateInteraction
     {
         public const int PanelCount = 4;
         public const float FoldAngle = 80f;
@@ -51,7 +51,9 @@ namespace BarPromenade
         public string LastBlockReason { get; private set; } = string.Empty;
         public Vector3 GroundedInsideDock => Dock(false);
         public Vector3 GroundedOutsideDock => Dock(true);
-        public string PromptKey => IsOutside ? "interaction.balcony.return" : "interaction.balcony.exit";
+        public string PromptKey => LookingOutside ? "interaction.balcony.step_back" :
+            IsOutside ? "interaction.balcony.return" :
+            WindowAvailable && !GameInputDevice.UsingGamepad ? "interaction.balcony.window" : "interaction.balcony.exit";
         public bool ClosingAfterPassage => guided && (stride == DoorStride.Close || stride == DoorStride.Leave ||
             stride == DoorStride.Cross && progress >= .5f);
         internal bool HasDoorShot => owns;
@@ -109,6 +111,7 @@ namespace BarPromenade
             var registry = runtime.GameObject.GetComponentInChildren<Player3DAssetRegistry>();
             if (body == null || registry == null) throw new InvalidOperationException("Missing folding-door hero contacts.");
             rig = new DoorPassageRig(runtime, Path, FootOffset);
+            window = new WindowLook(this, registry);
             // Floor support starts beyond the sill plus the actual capsule and
             // its skin. Reuse that clearance at the balcony's north guard.
             Vector3 scale = body.transform.lossyScale;
@@ -124,7 +127,8 @@ namespace BarPromenade
 
         public bool CanInteract(PlayerInteractor interactor) => isActiveAndEnabled && !IsSealed && !owns && IsClosed && !retryClose &&
             Panels != null && controller != null && controller.isActiveAndEnabled &&
-            controller.Phase == PlayerAnimatedInteractionPhase.Idle && interactor != null && interactor == player.Interactor &&
+            controller.Phase == (LookingOutside ? PlayerAnimatedInteractionPhase.Looping : PlayerAnimatedInteractionPhase.Idle) &&
+            interactor != null && interactor == player.Interactor &&
             interactor.InputEnabled && InApproachLane() && !GameTimeScaleRuntime.IsPaused && !SceneTransitionService.IsTransitioning &&
             !CounterMenuInput.IsBlockedByOtherUi();
 
@@ -134,11 +138,16 @@ namespace BarPromenade
             return Mathf.Abs(point.x) < 1.78f && point.z > -.21f && point.z < width + .24f;
         }
 
-        public void Interact(PlayerInteractor interactor) { if (CanInteract(interactor)) Begin(); }
+        public void Interact(PlayerInteractor interactor)
+        {
+            if (!CanInteract(interactor)) return;
+            if (LookingOutside) controller.RequestExit();
+            else Begin();
+        }
 
         public bool Begin()
         {
-            if (!CanInteract(player.Interactor)) { LastBlockReason = "Interaction is not eligible."; return false; }
+            if (LookingOutside || !CanInteract(player.Interactor)) { LastBlockReason = "Interaction is not eligible."; return false; }
             owns = true;
             player.Interactor.SetInteractionFilter(this, _ => false);
             fromOutside = IsOutside;
@@ -238,7 +247,7 @@ namespace BarPromenade
 
         public bool TrySetOpenFraction(float fraction)
         {
-            if (Panels == null || IsSealed || GameTimeScaleRuntime.IsPaused || !Finite(fraction)) return false;
+            if (Panels == null || IsSealed || LookingOutside || GameTimeScaleRuntime.IsPaused || !Finite(fraction)) return false;
             fraction = Mathf.Clamp01(fraction);
             if (SweepBlocked(OpenFraction, fraction, Vector3.zero)) return false;
             ApplyPose(fraction);
@@ -247,7 +256,7 @@ namespace BarPromenade
 
         internal bool TrySeal()
         {
-            if (Panels == null || owns) return false;
+            if (Panels == null || owns || LookingOutside) return false;
             if (SweepBlocked(OpenFraction, 0f, Vector3.zero)) return false;
             ApplyPose(0f); IsSealed = true;
             return true;
@@ -324,7 +333,11 @@ namespace BarPromenade
             progress = motionTime = 0f;
         }
 
-        private void LateUpdate() => RefreshHandContact();
+        private void LateUpdate()
+        {
+            if (LookingOutside) window.Present();
+            else RefreshHandContact();
+        }
 
         public void RefreshHandContact()
         {
@@ -491,6 +504,12 @@ namespace BarPromenade
 
         public bool Cancel()
         {
+            if (LookingOutside)
+            {
+                if (controller) controller.CancelActiveInteraction();
+                window.Release();
+                return true;
+            }
             if (!owns) return false;
 
             if (guided && controller && controller.OwnsStationaryAction(this)) controller.EndStationaryAction(Finish);
@@ -501,6 +520,7 @@ namespace BarPromenade
 
         private void OnPhase(PlayerAnimatedInteractionPhase phase)
         {
+            if (LookingOutside && phase == PlayerAnimatedInteractionPhase.Idle) window.Release();
             if (owns && phase == PlayerAnimatedInteractionPhase.Idle)
             {
                 // Retake modal input before the next gameplay sample. Keep the

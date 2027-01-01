@@ -3,15 +3,17 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2027-01-02
+
+Home F uses the held-item handoff for lying awake, the mirror and sitting at the sealed door. Flap shock and wear affect posture, ignition and compressor return. Table vodka reuses one swallow. L switches local circuits, night sweep reuses the window light. Cost unmeasured. `HomeRoutine_HandsRestAndReturnControl`, `HomeInspectionFlap_QRevealsAndReseals_EStillLocked`, `check-docs.py`.
+
 ## 2027-01-01
 
-Remaster themes, radio, choir, arch and film offline. Stage choir renders. Recalibrate trims. Master once. FFmpeg ebur128, `check-music-masters.py`, `SceneMusicImportTests`, `check-docs.py`.
+Remaster themes, radio, choir, arch and film. Stage choir. Trim once. FFmpeg ebur128, `check-music-masters.py`, `SceneMusicImportTests`, `check-docs.py`.
 
-E grip. Q flap, full-body jerks, web, loop, lamp, books. `HomeLockedDoor`, `HomeInspectionFlap`.
+Home Q. Grip, flap, web, jerks, loop, lamp, brass fisheye. Require trousers and top only for exit. `HomeLockedDoor`, `HomeInspectionFlap`, `HomePeephole_QLooksAndReturns_EOpens`. Watch arm and briefs. `HomeWakeFit`.
 
-Home Q. Brass, palms, left eye. Dusty fisheye, pan, muffle. `HomePeephole_QLooksAndReturns_EOpens`.
-
-Rest the watch arm thumb up. Bake hearts, ribbing and button fly on the skinned briefs. `HomeWakeFit`.
+Q rest, glass and rail. Seat orbit, ashtray, wardrobe pulls, shelf rings, light, compressor and cistern. `HomeRoutine_HandsRestAndReturnControl`.
 
 Fit grille and blocker to sloped third-floor rail. `StairwellWalkup`. Carry dated hall to grip. Fix frame, recess plaster. Keep return finishes, numbers, fixture and grade. Fade flat lamps only after latch. Blend ambient, sun and grade by camera depth. Bind props and wear under the inactive preload root. Home F9 preset survives sleep and checkpoint. Keep hero montage and stairwell route. `MidnightAndReentry_KeepManualApartmentPreset`, `ApartmentPreset_IsIndependentOfCalendarAndSleepAndRestoresWithCheckpoint`. `SleepMvp_AutomaticCutAndCleanup` preserved the preset but failed left cuff clearance on BedExit. Reuse existing iron, light and post passes. Cost unmeasured. `build-stairwell-interior-3d-model.py`, `ApartmentPassage_OpensOntoLiveLanding`. Join the ground landing to the live facade in city coordinates. Release the composition pause before moving the leaf. Park the city after entry and reuse it on exit. Hold landing through setup. Blend daylight and grade at sill. Keep landing lights on entry. Use the interactive composition budget, stage Ridge dressing and mountain chunks and prime route plans during approach. Cold grip wait persists. Peak capture stall did not recur. Render the landing through the pause. Keep feet planted during glance and breaths. Resolve grip before handoff. Hold his profile through one breath. Time the paired HomeBed breath to the clavicle rise and drop. Keep the mouth source live through the composition pause and release it on handoff. Return into the latch press. Scale foot lift to slower strides. DoorUse loads the left palm before the hinge moves. Follow the leaf in the passage, local swing, lodge and balcony. Restore owned bones on release. Ease the insert against resistance and cue quiet creaks on motion. Intermittent return latch stall unresolved. Carry the outgoing bed through suspension and mix it with the destination, rain and local cues. Keep listener and loops through pause and landing remap. Check the shared VHS bus after LateUpdate. Keep it open only for the live passage during loading. Reserve theme, fade at sill. Fade nearby street lights, shadow strength and cached bounce around the mapped camera handoff. Spawn on the grounded step to avoid a rise in frame. `Travel_GripsEachHandleOnceBeforeRecovery`, `HomeBalconyPassage`, `BarPrompts_KeepDoorReachableAndCounterLocal`, `Catalog_AllDoorSidesHaveMovingHardwareAndMeasuredLeaves`, `StreetPassage_ColdExitEntryAndResidentExit`.
 

@@ -64,11 +64,14 @@ namespace BarPromenade
                 HomeOccluderKind.FurnitureBlocker,
                 0.23f,
                 chair);
-            return CityBenchSitWorldBuilder.Build(
+            var seat = CityBenchSitWorldBuilder.Build(
                 room,
                 new[] { plan },
                 player,
                 camera)[0];
+            seat.gameObject.AddComponent<HomeDiningSeatView>().Initialize(
+                room, seat, (Player3DCharacterPresentation)player.Visual, camera.GetComponent<PlayerCameraFollow>());
+            return seat;
         }
 
         public static void ValidateOrThrow(

@@ -6,9 +6,22 @@ namespace BarPromenade
     [DisallowMultipleComponent]
     public sealed class HomeBedInteraction :
         MonoBehaviour,
-        IInteractable
+        IInteractable, IAlternateInteraction
     {
-        public const string SleepPromptKey = "interaction.sleep";
+        public const string SleepPromptKey = "interaction.home_sofa";
+        internal const string EdgeSeatId = "home-sofa-edge";
+        internal CityBenchSitInteraction EdgeSeat { get; private set; }
+        private BoxCollider standTrigger;
+        private bool edgeCleared;
+        internal bool Resting { get; private set; }
+
+        internal bool LieAwake()
+        {
+            if (!BeginPositionedSleep()) return false;
+            Resting = true;
+            return true;
+        }
+        IInteractable IAlternateInteraction.Alternate => EdgeSeat;
         public const string WakePromptKey = "interaction.wake";
         public const string StandPromptKey = "interaction.stand_up";
         public const string SurfaceClutterName =
@@ -61,8 +74,8 @@ namespace BarPromenade
             controller != null &&
             controller.Phase ==
             PlayerAnimatedInteractionPhase.Looping
-                ? WakePromptKey
-                : SleepPromptKey;
+                ? Resting ? StandPromptKey : WakePromptKey
+                : !EdgeSeat || GameInputDevice.UsingGamepad ? "interaction.sleep" : SleepPromptKey;
         public Vector3 InteractionPosition =>
             plan.InteractionPosition;
         public PlayerAnimatedInteractionController Controller =>
@@ -138,6 +151,40 @@ namespace BarPromenade
             controller.PhaseChanged += HandlePhaseChanged;
             controller.InteractionCompleted +=
                 HandleInteractionCompleted;
+            InstallEdgeSeat(player);
+        }
+
+        private void InstallEdgeSeat(PlayerRuntime player)
+        {
+            var home = GetComponentInParent<HomeInteriorRoot>(true);
+            if (!home || !heroPresentation) return;
+            // Advertise only the bed on approach. Once seated, the chair
+            // controller's own filter and E prompt take over at the same dock.
+            if (!EdgeSeat)
+            {
+                var edge = new GameObject("Home Sofa Edge");
+                edge.transform.SetParent(transform, false);
+                standTrigger = edge.AddComponent<BoxCollider>();
+                standTrigger.isTrigger = true;
+                standTrigger.enabled = false;
+                EdgeSeat = edge.AddComponent<CityBenchSitInteraction>();
+                EdgeSeat.SeatedChanged += OnEdgeSeated;
+            }
+            standTrigger.size = plan.TriggerSize;
+            var surface = plan.SeatHipPosition;
+            surface.y = HomeInteriorWorldBuilder.BedMattressSurfaceHeight;
+            var edgeSeat = new CityBenchSeat(EdgeSeatId, surface, plan.TriggerSize.z,
+                HomeBedInteractionPlan.DoorSideSeatInset * 2f, 0f, plan.EntryFacingDirection,
+                sitPromptKey: "interaction.sit_sofa", frontApproachOnly: true);
+            EdgeSeat.Initialize(player, controller, new CityBenchSitPlan(edgeSeat));
+            if (!EdgeSeat.TryGetComponent<HomeDiningSeatView>(out _))
+                EdgeSeat.gameObject.AddComponent<HomeDiningSeatView>().Initialize(
+                    home.Room, EdgeSeat, heroPresentation, home.CameraFollow, sofa: true);
+        }
+
+        private void OnEdgeSeated(CityBenchSitInteraction seat, bool seated)
+        {
+            if (standTrigger) standTrigger.enabled = seated;
         }
 
         public bool CanInteract(PlayerInteractor interactor)
@@ -415,11 +462,18 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            if (EdgeSeat) EdgeSeat.enabled = false;
             CancelOwnedInteraction();
+        }
+
+        private void OnEnable()
+        {
+            if (EdgeSeat) EdgeSeat.enabled = true;
         }
 
         private void OnDestroy()
         {
+            if (EdgeSeat) EdgeSeat.SeatedChanged -= OnEdgeSeated;
             CancelOwnedInteraction();
             if (controller != null)
             {
@@ -432,6 +486,16 @@ namespace BarPromenade
         private void HandlePhaseChanged(
             PlayerAnimatedInteractionPhase phase)
         {
+            if (phase == PlayerAnimatedInteractionPhase.Entering && EdgeSeat && EdgeSeat.OwnsActiveInteraction)
+            {
+                edgeCleared = surfaceClutter && surfaceClutter.activeSelf;
+                if (edgeCleared) surfaceClutter.SetActive(false);
+            }
+            else if (phase == PlayerAnimatedInteractionPhase.Idle && edgeCleared)
+            {
+                edgeCleared = false;
+                if (surfaceClutter) surfaceClutter.SetActive(true);
+            }
             if (!ownsActiveInteraction)
             {
                 return;
@@ -449,6 +513,7 @@ namespace BarPromenade
                 PlayerAnimatedInteractionPhase.Idle)
             {
                 ReleaseWakeFace();
+                Resting = false;
                 ownsActiveInteraction = false;
             }
         }
@@ -460,7 +525,7 @@ namespace BarPromenade
                 return;
             }
 
-            GameSessionState.ResetFatigueAfterSleep();
+            if (!Resting) GameSessionState.ResetFatigueAfterSleep();
         }
 
         private void CancelOwnedInteraction()
@@ -472,6 +537,7 @@ namespace BarPromenade
             }
 
             controller?.CancelActiveInteraction();
+            Resting = false;
             ownsActiveInteraction = false;
             RestoreSurfaceClutter();
         }

@@ -92,6 +92,10 @@ namespace BarPromenade
         private int cueSequence;
         private float secondsUntilNextCue;
         private float refrigeratorDoorOpenAmount;
+        private float compressorClock, compressorRunSeconds;
+        private float compressorLevel = 1f;
+        private HomeInteriorRoot home;
+        private float airOpening = -1f;
         private float showerWaterAmount;
         private HomeSoundscapeAnchors anchors;
 
@@ -152,8 +156,21 @@ namespace BarPromenade
                     "Refrigerator door openness must be finite.");
             }
 
+            // Warm air entering the cabinet starts a fresh cooling cycle.
+            if (refrigeratorDoorOpenAmount < .12f && amount >= .12f) compressorClock = 0f;
             refrigeratorDoorOpenAmount = Mathf.Clamp01(amount);
             ApplyRefrigeratorDoorAudio();
+        }
+
+        private float inspectionQuiet;
+        internal void BeginInspectionReturn(float shock = 0f)
+        {
+            // Let the motor settle back in under the closing shutter before
+            // a domestic one-shot can compete with the returning room tone.
+            compressorClock = 0f;
+            inspectionQuiet = 3.9f * shock;
+            if (shock > .1f) compressorLevel = 0f;
+            secondsUntilNextCue = Mathf.Max(secondsUntilNextCue, 6f);
         }
 
         /// <summary>
@@ -197,13 +214,14 @@ namespace BarPromenade
         }
 
         /// <summary>Only actual falling-drop landings trigger the existing pipe/water detail.</summary>
-        public void PlayShowerDripLandings(int count, Vector3 worldPosition)
+        public void PlayShowerDripLandings(int count, Vector3 worldPosition, bool lastDrop = false)
         {
             if (count <= 0 || !IsInitialized || !isActiveAndEnabled || AudioListener.pause)
                 return;
             showerDripSource.transform.position = worldPosition;
             showerDripSource.clip = bathroomDetailClip;
-            showerDripSource.PlayOneShot(bathroomDetailClip, Mathf.Min(1.5f, Mathf.Sqrt(count)));
+            float accent = lastDrop ? 1.36f : 1f;
+            showerDripSource.PlayOneShot(bathroomDetailClip, Mathf.Min(1.5f, accent * Mathf.Sqrt(count)));
             ShowerDripLandingCount += count;
         }
 
@@ -217,6 +235,11 @@ namespace BarPromenade
             int seed,
             HomeSoundscapeAnchors worldAnchors)
         {
+            home = GetComponentInParent<HomeInteriorRoot>(true);
+            airOpening = -1f;
+            compressorClock = 0f;
+            compressorRunSeconds = 23f + (seed & 7);
+            compressorLevel = 1f;
             refrigeratorDoorOpenAmount = 0f;
             showerWaterAmount = 0f;
             EnsureRuntimeObjects();
@@ -316,6 +339,19 @@ namespace BarPromenade
                 return;
             }
 
+            // Neither recording is restarted. Their identical sample clocks
+            // survive the quiet stretch and the door can move during a fade.
+            compressorClock = Mathf.Repeat(compressorClock + unscaledDeltaTime, compressorRunSeconds + 13f);
+            if (inspectionQuiet > 0f)
+            {
+                inspectionQuiet -= unscaledDeltaTime;
+                if (inspectionQuiet <= 0f) RetroAudio.PlayAt(RetroSfxId.JukeboxSwitch, refrigeratorSource.transform.position, .17f);
+            }
+            bool running = inspectionQuiet <= 0f && compressorClock < compressorRunSeconds;
+            compressorLevel = Mathf.MoveTowards(compressorLevel, running ? 1f : 0f,
+                unscaledDeltaTime / (running ? 1.2f : 1.7f));
+            ApplyRefrigeratorDoorAudio();
+
             secondsUntilNextCue -= unscaledDeltaTime;
             if (secondsUntilNextCue <= 0f)
             {
@@ -325,9 +361,22 @@ namespace BarPromenade
 
         private void Update()
         {
+            if (GameTimeScaleRuntime.IsPaused || AudioListener.pause) return;
             AdvanceSoundscape(Time.unscaledDeltaTime);
-            ApplyRefrigeratorDoorAudio();
-            if (bathroomLightCrackleSource) bathroomLightCrackleSource.mute = CityPowerGrid.Room <= 0;
+            RefreshBalconyAir();
+            if (bathroomLightCrackleSource) bathroomLightCrackleSource.mute = CityPowerGrid.Room <= 0 ||
+                home && home.Atmosphere && home.Atmosphere.BathroomFlicker.SwitchedOff;
+        }
+
+        private void RefreshBalconyAir()
+        {
+            if (!home || !home.IsInitialized) return;
+            float outside = home.ExteriorAtmosphere.IsBalconyVisibilityActive ? 1f : home.BalconyDoor.OpenFraction;
+            float aperture = Mathf.Lerp(home.DayNight.CurtainTransmission, 1.35f, outside);
+            if (Mathf.Approximately(aperture, airOpening)) return;
+            airOpening = aperture;
+            balconySource.volume = BalconyVolume * Mathf.Sqrt(aperture);
+            balconyFilter.cutoffFrequency = 3450f * aperture * aperture;
         }
 
         private void OnEnable()
@@ -571,17 +620,18 @@ namespace BarPromenade
 
         private void ApplyRefrigeratorDoorAudio()
         {
+            float drive = CityPowerGrid.Room * Mathf.SmoothStep(0f, 1f, compressorLevel);
             if (refrigeratorSource != null)
             {
                 refrigeratorSource.volume =
-                    ClosedRefrigeratorVolume * CityPowerGrid.Room *
+                    ClosedRefrigeratorVolume * drive *
                     ClosedRefrigeratorMixWeight;
             }
 
             if (openRefrigeratorSource != null)
             {
                 openRefrigeratorSource.volume =
-                    OpenRefrigeratorVolume * CityPowerGrid.Room *
+                    OpenRefrigeratorVolume * drive *
                     OpenRefrigeratorMixWeight;
             }
         }

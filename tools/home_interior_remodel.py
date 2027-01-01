@@ -473,14 +473,16 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
         p=add(name,size,pos,"Plain",day=day,geometry=irregular_patch(size,sum(map(ord,name))%41),tint=(.16,.13,.095,1),group=group)
         if overlay:p["surface_overlay"]=True
         return p
-    add("Home Table Ashtray",(.26,.045,.26),(-3.03,.856,.34),"Enamel",geometry=dish((.26,.045,.26),True),group="home.furniture.table")
+    # The table group below is translated by (+.70,+.10). Leave the near
+    # edge free for his forearm and put the dish within his right-hand reach.
+    ash_x, ash_z = -1.665-.70, -.31-.10
+    add("Home Table Ashtray",(.26,.045,.26),(ash_x,.856,ash_z),"Enamel",geometry=dish((.26,.045,.26),True),group="home.furniture.table")
     for i in range(2):
         add(f"Home Day1 Stacked Plate {i}",(.25,.025,.25),(-2.30,.843+i*.026,.34),"Enamel",geometry=furniture.household_plate((.25,.025,.25)),last=2,group="home.furniture.table")
     rag("Home Day1 Folded Towel",(-5.435,1.0525,3.64),1,(.29,.045,.28),"home.furniture.kitchen.left",last=2)
-    # Each new group occupies a different patch of the tabletop. Keep the
-    # ashtray at the rear left and the breakfast plates at the rear right free.
+    # Stagger the clusters behind his hands, clear of the breakfast plates.
     bottle_positions=(
-        (-2.73,-.16), (-2.89,-.22), (-2.20,.03), (-2.62,-.24), (-2.30,-.08),
+        (-2.73,-.16), (-2.89,-.18), (-2.20,.03), (-2.57,-.16), (-2.30,-.08),
         (-2.91,-.04), (-3.20,.01), (-2.14,-.14), (-2.81,-.02), (-2.03,.29),
         (-3.18,-.22), (-2.01,-.06), (-2.42,-.17), (-2.59,.03), (-2.88,.48),
         (-3.06,-.31), (-1.99,.55), (-2.76,.44), (-2.05,.22), (-2.58,.48),
@@ -502,7 +504,7 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
             plate_count+=1
         for i in range(day+1):
             angle=day*1.3+i*2.399
-            add(f"Day{day} Ashtray End {i}",(.013,.013,.064),(-3.03+math.cos(angle)*.07,.887+min(day-2,2)*.006,.34+math.sin(angle)*.07),"Plain",day=day,last=min(7,day+2),geometry=cylinder((.013,.013,.064)),rotation=(0,math.degrees(angle),0),group="home.furniture.table",tint=(.42,.35,.24,1))
+            add(f"Day{day} Ashtray End {i}",(.013,.013,.064),(ash_x+math.cos(angle)*.07,.887+min(day-2,2)*.006,ash_z+math.sin(angle)*.07),"Plain",day=day,last=min(7,day+2),geometry=cylinder((.013,.013,.064)),rotation=(0,math.degrees(angle),0),group="home.furniture.table",tint=(.42,.35,.24,1))
         if day>=3:
             rag(f"Day{day} Sofa Foot Linen",(-4.57,.602 if day<5 or day==7 else .702,.12),day,(.40,.075,.46),"home.bed.surface-clutter",rotation=day*13,last=day)
         if day>=4:

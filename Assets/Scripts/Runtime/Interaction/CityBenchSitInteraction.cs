@@ -301,7 +301,8 @@ namespace BarPromenade
             // around the nearer plank end; head-on approaches keep the
             // straight walk. A game plank has only the one lane in, off
             // its own end, and routes onto that.
-            int approachWaypointCount = plan.BuildApproachWaypoints(
+            // The floor at the bedroom door has no plank to walk around.
+            int approachWaypointCount = plan.Id == HomeQuietMoments.FloorId ? 0 : plan.BuildApproachWaypoints(
                 playerRoot.position,
                 approachWaypointBuffer);
             bool accepted = controller.BeginPositioned(
@@ -330,7 +331,7 @@ namespace BarPromenade
         private SeatSupport ResolveSupport()
         {
             if (plan.Kind is CityBenchSeatKind.ChessTable or CityBenchSeatKind.DraughtsTable) return SeatSupport.Board;
-            if (plan.Id == MothersHouseSofaSeatPlanner.SeatId) return SeatSupport.Sofa;
+            if (plan.Id == MothersHouseSofaSeatPlanner.SeatId || plan.Id == HomeBedInteraction.EdgeSeatId) return SeatSupport.Sofa;
             if (plan.SitPromptKey == "interaction.sit_pew") return SeatSupport.Pew;
             if (plan.Kind == CityBenchSeatKind.DiningChair ||
                 plan.SitPromptKey is "interaction.lodge_chair" or "interaction.lodge_lounge_chair") return SeatSupport.Chair;

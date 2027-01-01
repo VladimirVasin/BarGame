@@ -5,15 +5,21 @@ namespace BarPromenade
     [DefaultExecutionOrder(260)]
     public sealed class HomeWardrobeInteraction : MonoBehaviour, IInteractable
     {
-        private const float Duration = .45f;
+        private const float Duration = 1.32f;
+        private static float AdjustmentSeconds => Mathf.Lerp(.68f, 1.32f, HomeQuietMoments.Wear);
         private readonly BarMinigameModalLock modal = new BarMinigameModalLock();
         private HomeInteriorRoot home;
         private PlayerWardrobe clothes;
         private Player3DCharacterPresentation visual;
         private Transform left, right;
-        private Vector3 stand;
-        private float amount, yaw;
-        private bool positioned, closing, confirm, dragging;
+        private Vector3 stand, handles;
+        private Quaternion towardDoors;
+        private Pose approachView;
+        private float approachLens, amount, yaw, progress, reveal, adjust;
+        private bool positioned, closing, confirm, dragging, fitting, atHandles;
+        private VillageWorkroomHandContacts hands;
+        private NpcHeroUpperBodyPose.Binding pose;
+        private Transform rightHand, rightUpper;
         private int selected;
         private HeroOutfit preview;
         private GUIStyle title, label, normal, highlighted;
@@ -24,7 +30,7 @@ namespace BarPromenade
 
         public string PromptKey => "interaction.open_wardrobe";
         public Vector3 InteractionPosition => transform.TransformPoint(0, .95f, .37f);
-        public bool IsOpen => modal.IsLocked && positioned && amount >= 1f && !closing;
+        public bool IsOpen => modal.IsLocked && fitting && !closing;
         public bool IsActive => modal.IsLocked;
 
         internal static HomeWardrobeInteraction Build(Transform room, Vector3 center, HomeFurnitureFootprint furniture)
@@ -67,6 +73,8 @@ namespace BarPromenade
             clothes = visual.Registry.GetComponent<PlayerWardrobe>();
             home.Player.GameObject.GetComponent<PlayerWatchController>()?.PrepareFitting();
             stand = transform.TransformPoint(0, 0, 1.53f);
+            handles = transform.TransformPoint(0, 0, .966f);
+            towardDoors = transform.rotation * Quaternion.Euler(0, 180, 0);
         }
 
         public bool CanInteract(PlayerInteractor interactor)
@@ -84,8 +92,16 @@ namespace BarPromenade
             if (!CanInteract(interactor) || !modal.TryCaptureAndDisable(interactor, home.CameraFollow, home.IntoxicationHud))
                 return;
             home.InteractionPrompt.SetPrompt(string.Empty);
-            positioned = closing = confirm = dragging = false;
-            yaw = amount = 0;
+            positioned = closing = confirm = dragging = fitting = atHandles = false;
+            yaw = amount = progress = reveal = adjust = 0;
+            if (hands == null)
+            {
+                var rig = visual.Registry;
+                hands = new VillageWorkroomHandContacts(home.Player.GameObject.transform, rig);
+                pose = new NpcHeroUpperBodyPose.Binding(rig.ModelRoot);
+                rightHand = CityPedestrianHandProps.FindSocket(rig.ModelRoot, "hand.R");
+                rightUpper = CityPedestrianHandProps.FindSocket(rig.ModelRoot, "upper_arm.R");
+            }
             selected = 0;
             heading = Text("title");
             clearLabel = Text("clear");
@@ -116,6 +132,7 @@ namespace BarPromenade
         {
             if (!IsActive || closing) return;
             confirm = apply && IsOpen;
+            if (confirm && !preview.Equals(GameSessionState.Outfit)) adjust = AdjustmentSeconds;
             closing = true;
             dragging = false;
             if (!confirm) SetOriginal();
@@ -136,24 +153,51 @@ namespace BarPromenade
                 return;
             }
             if (GameInput.WasPressed(GameInputAction.Cancel)) Close(false);
+            if (GameTimeScaleRuntime.IsPaused) return;
             float dt = Time.deltaTime;
+            var motor = home.Player.Motor;
+            stand.y = handles.y = motor.transform.position.y;
             if (closing)
             {
-                Animate(Mathf.MoveTowards(amount, 0, dt / Duration));
-                if (amount <= 0) Release(confirm);
+                if (!positioned) { Release(false); return; }
+                if (adjust > 0f) { adjust = Mathf.Max(0f, adjust - dt); return; }
+                if (!atHandles)
+                {
+                    reveal = Mathf.MoveTowards(reveal, 0f, dt / .76f);
+                    atHandles = motor.MoveTowardsInteractionPose(handles, towardDoors, dt);
+                    if (motor.InteractionPoseMoveStalled) Release(false);
+                    return;
+                }
+                progress = Mathf.MoveTowards(progress, 0f, dt / Duration);
+                Animate(Mathf.InverseLerp(.31f, .92f, progress));
+                if (progress <= 0) Release(confirm);
                 return;
             }
             if (!positioned)
             {
-                var motor = home.Player.Motor;
-                stand.y = motor.transform.position.y;
-                positioned = motor.MoveTowardsInteractionPose(stand, transform.rotation, dt);
+                positioned = atHandles = motor.MoveTowardsInteractionPose(handles, towardDoors, dt);
                 if (motor.InteractionPoseMoveStalled) Release(false);
+                if (positioned)
+                {
+                    var camera = home.CameraFollow.Camera;
+                    approachView = new Pose(camera.transform.position, camera.transform.rotation);
+                    approachLens = camera.fieldOfView;
+                }
                 return;
             }
-            if (!IsOpen)
+            if (progress < 1f)
             {
-                Animate(Mathf.MoveTowards(amount, 1, dt / Duration));
+                progress = Mathf.MoveTowards(progress, 1f, dt / Duration);
+                Animate(Mathf.InverseLerp(.31f, .92f, progress));
+                return;
+            }
+            if (!fitting)
+            {
+                atHandles = false;
+                reveal = Mathf.MoveTowards(reveal, 1f, dt / .76f);
+                fitting = motor.MoveTowardsInteractionPose(stand, transform.rotation, dt, walkBackward: true)
+                    && reveal >= 1f;
+                if (motor.InteractionPoseMoveStalled) Release(false);
                 return;
             }
             int vertical = GameInput.ReadMenuVerticalSelectionDelta(GameInputContext.Menu);
@@ -189,10 +233,51 @@ namespace BarPromenade
         private void LateUpdate()
         {
             if (!IsActive || !positioned) return;
-            // Keep the player to the right of the panel, in the clear aisle beside the table.
-            Vector3 eye = stand + transform.TransformVector(.06f, 1.18f, 2.47f);
-            Vector3 focus = stand + transform.TransformVector(.64f, .87f, 0);
-            home.CameraFollow.SetFixedPose(eye, Quaternion.LookRotation(focus - eye, transform.up), 46f);
+            pose.Restore();
+            float grip = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.025f, .30f, progress)) *
+                (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.60f, .87f, progress)));
+            if (grip > 0f)
+            {
+                pose.Capture();
+                // Facing the cupboard, his right hand is on the left leaf.
+                var r = left.TransformPoint(.60f, 1.115f, .076f);
+                var l = right.TransformPoint(-.60f, 1.065f, .076f);
+                hands.Spine.rotation = Quaternion.AngleAxis(-12f * grip * (1f - amount), transform.right) *
+                    hands.Spine.rotation;
+                Lead(rightHand, rightUpper, hands.RightGrip, r, grip);
+                Lead(hands.LeftHand, hands.LeftUpperArm, hands.LeftGrip, l, grip);
+                hands.Apply(r, l, grip);
+                pose.IncludeContactCorrections();
+            }
+            else if (adjust > 0f)
+            {
+                pose.Capture();
+                var actor = home.Player.GameObject.transform;
+                float u = 1f - adjust / AdjustmentSeconds;
+                float pull = Mathf.Sin(Mathf.PI * u);
+                bool collar = HomeQuietMoments.Wear < .7f && preview.Jacket != GameSessionState.Outfit.Jacket && preview.Jacket != null;
+                Vector3 hem = actor.position + Vector3.up * ((collar ? 1.38f : .99f) - u * .105f)
+                    + actor.forward * .19f;
+                Vector3 side = actor.right * (collar ? .105f : .16f);
+                hands.Apply(hem + side, hem - side, pull);
+                pose.IncludeContactCorrections();
+            }
+            // Shoulder to the pulls, then back down the clear aisle for fitting.
+            float enter = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, .40f, progress));
+            float wide = Mathf.SmoothStep(0, 1, .42f * amount + .58f * reveal);
+            Vector3 eye = Vector3.Lerp(transform.TransformPoint(.94f, 1.46f, 1.78f),
+                stand + transform.TransformVector(.06f, 1.18f, 2.47f), wide);
+            Vector3 focus = Vector3.Lerp(transform.TransformPoint(0f, 1.12f, .45f),
+                stand + transform.TransformVector(.64f, .87f, 0), wide);
+            home.CameraFollow.SetFixedPose(Vector3.Lerp(approachView.position, eye, enter),
+                Quaternion.Slerp(approachView.rotation, Quaternion.LookRotation(focus - eye, transform.up), enter),
+                Mathf.Lerp(approachLens, Mathf.Lerp(54f, 46f, wide), enter));
+        }
+
+        private static void Lead(Transform hand, Transform upper, Transform socket, Vector3 at, float weight)
+        {
+            var align = Quaternion.FromToRotation(socket.position - hand.position, at - upper.position);
+            hand.rotation = Quaternion.Slerp(Quaternion.identity, align, weight) * hand.rotation;
         }
 
         private void OnDisable() => Release(false);
@@ -200,6 +285,7 @@ namespace BarPromenade
         private void Release(bool apply)
         {
             if (!IsActive) return;
+            pose?.Restore();
             if (apply) GameSessionState.Outfit = preview;
             else if (!closing || confirm) SetOriginal();
             if (home && home.Player.Motor) home.Player.Motor.CancelInteractionPoseMove();

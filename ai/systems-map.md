@@ -175,7 +175,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Home camera | Shoulder orbit. Sofa to shoulder and through bath door. Tank controls. | `HomeCameraPlan`, `HomeFixedCameraController`, `HomeBathroomPassage` | Current |
 | Home player visibility | Grouped occluder dither and fixed-shot rules keep the hero visible without changing collision. | `HomeOcclusion{Registry,Resolver}`, `HomePlayerOcclusionController` | Current |
 | Modular 3D hero presentation | Face, seven forms, cold/fatigue, rain hunch, stair pace/feet, plants, pockets, idle gaze/gestures, mirror/FP/portrait. | `Player3D*`, `StrideSupport`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
-| Hero wardrobe | Fitting, briefs, jeans+belt, slippers across scenes, shower lease, session/checkpoint. | `PlayerWardrobe`, `HomeWardrobeInteraction` | Current |
+| Hero wardrobe | Fitting, briefs, jeans+belt, slippers, exit check, shower lease, session/checkpoint. | `PlayerWardrobe`, `HomeWardrobeInteraction`, `HomeExit` | Current |
 | Hero hair | Nine guides reuse rotations across growth stages. Live wind/falls, pause and mirror. | `PlayerHair`, `SecondaryMotionBakeRuntime` | Current |
 | Hero jacket cloth | Open collar, sprung hem through falls, folds and hand access. Surface solver in Editor. | `PlayerJacketCloth*`, `PlayerClothPhysicsPolicy` | Current |
 | Wearable scarf | Hero/mouth/mirror;5s area height;Combat:rig,0physics. Owned ray buffers/pose-mask leases. | `PlayerScarf*`, `PlayerClothPhysicsPolicy`, `GameSessionState` | Current |
@@ -213,7 +213,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Hero drunk muttering | A seeded stage-dependent clock drives short authored mutters, slurring and an owned speech bubble. | `HeroMutterModel`, `HeroMutterLines` | Current |
 | Hero nausea bouts | Motion and sips pace bouts. Walking gauge, relief and soiling. | `HeroNauseaClock`, `HeroNauseaGaugeModel`, `AlcoholMotion` | Current |
 | Bar interior and exterior | Fitted counter, taps, booths. Worn WC, shared door, exclusive access and broken mirror. | `BarInteriorLayout*`, `BarWashroom*`, `InteriorHingedDoorInteraction` | Current |
-| Home | 12×8×2.9m. Kitchen, lounge, balcony, Q views. | `HomeInteriorModelLibrary`, `HomeDiningSeatPlan`, `HomeViewingCorner`, `HomePeephole`, `HomeInspectionFlap` | Current |
+| Home | Q views, F rest, table, L lights. | `HomeQuietMoments`, `HomeDiningSeatView`, `HomePracticalLighting` | Current |
 | Apartment appearance | Home F9 presets 1–7. Independent of sleep and date. | `HomeApartmentDressing`, `HomeApartmentDay{Rules,Controller}` | Current |
 | Ordinary stairwell | Shoulder view. Locked grille. | `StairwellLayoutPlanner`, `PlayerCameraFollow.Stairwell` | Current |
 | After sleep | Puzzle pickups, crowbar wakes crowd. Safe room 3/retry. | `StairwellLabyrinth*`, `StairwellPickup*`, `StairwellEncounter*` | Current |

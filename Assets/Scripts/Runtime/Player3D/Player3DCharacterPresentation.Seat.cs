@@ -5,6 +5,8 @@ namespace BarPromenade
     public sealed partial class Player3DCharacterPresentation
     {
         internal bool SeatedIdle { get; set; }
+        internal HomeQuietMoments Quiet { get; set; }
+        internal HomeDiningSeatView DiningView { get; set; }
         internal bool SeatHandFree(bool right) => hangoverHand && hangoverHand.isActiveAndEnabled &&
             SurfaceHandFree(right);
 
@@ -19,6 +21,13 @@ namespace BarPromenade
             bool loop = phase == PlayerAnimatedInteractionPhase.Looping;
             SeatedIdle = loop;
             bool rising = phase == PlayerAnimatedInteractionPhase.Exiting;
+            if (Quiet && Quiet.Floor.OwnsActiveInteraction)
+            {
+                Quiet.PoseFloor(phase, t, leftFootBone, rightFootBone);
+                return;
+            }
+            bool dining = motion.Support == SeatSupport.Chair && DiningView && DiningView.Active;
+            float table = !dining ? 0f : loop ? 1f : rising ? 1f - Step(t, 0f, .21f) : Step(t, .76f, 1f);
             float carry = loop ? 1 : rising ? 1 - Step(t, 0, .16f) : 0;
             float bend = 0, yaw = 0, roll = 0, glance = 0;
             float pressure = 0;
@@ -49,10 +58,14 @@ namespace BarPromenade
             float ebb = (1 - GameSessionState.DrinkingCourse.Fresh) * motion.Intensity;
             float fatigue = motion.Support == SeatSupport.Board ? 0 :
                 (ebb * 3 + AlcoholMotion.Excess * 4) * motion.Weight * carry;
+            if (Quiet) bend += HomeQuietMoments.Wear * (7f * carry + 6f * pressure);
             bend += fatigue - motion.Bump * carry * 4;
             float gesture = motion.Gesture * carry;
             float settleBack = motion.Support == SeatSupport.Sofa ? -5 : motion.Backed ? -1.2f : 0;
             bend += lean.y + carry * motion.Weight * (settleBack + .65f * motion.Breath);
+            // After sliding across the chair, settle forward over the left
+            // palm. Leave the far hand low and free for a bottle or a smoke.
+            bend += 11f * table * (1f - motion.Slip);
             if (motion.GestureIndex == 4) bend += gesture * (sideStool ? 3 : 8);
             if (motion.GestureIndex == 0) bend -= gesture * 2;
             roll -= lean.x;
@@ -117,6 +130,19 @@ namespace BarPromenade
                 float contact = Mathf.Max(reach, Mathf.Max(rest, count * .76f));
                 Vector3 point = Vector3.Lerp(pelvisBone.position, knee.position, .72f) + Vector3.up * .112f;
                 Vector3 normal = Vector3.down, fingers = forward;
+                if (table > 0 && positive)
+                {
+                    // Replace the chess loop's reach over the board. A free
+                    // hand can still come up from the knee for a gesture.
+                    contact = Mathf.Max(contact, table);
+                }
+                else if (table > 0)
+                {
+                    point = HomeDiningSeatPlan.SeatTopCenter + forward * .607f - right * .181f;
+                    point.y = HomeInteriorWorldBuilder.TableDressingSurfaceHeight;
+                    fingers = forward + right * .31f;
+                    contact = table * (1f - Step(motion.Slip, .02f, .42f));
+                }
                 if (sideStool)
                 {
                     // A 38 cm gap from the stool axis to the worktop edge.
@@ -130,13 +156,15 @@ namespace BarPromenade
                 }
                 if (positive && motion.GestureIndex == 2 && gesture > .001f)
                 {
-                    point = registry.Anchors.Mouth.position + right * .047f + forward * .038f +
+                    Vector3 mouth = registry.Anchors.Mouth.position + right * .047f + forward * .038f +
                         Vector3.up * (.018f * motion.Breath);
-                    normal = -forward;
-                    fingers = Vector3.up - right * .5f;
-                    contact = gesture;
+                    float blend = dining ? gesture : 1f;
+                    point = Vector3.Lerp(point, mouth, blend);
+                    normal = Vector3.Slerp(normal, -forward, blend);
+                    fingers = Vector3.Slerp(fingers, Vector3.up - right * .5f, blend);
+                    if (!dining) contact = gesture;
                 }
-                else if (motion.GestureIndex == 6 && gesture > .001f)
+                else if (!dining && motion.GestureIndex == 6 && gesture > .001f)
                 {
                     point = pelvisBone.position + forward * .17f + outwards * .145f +
                         Vector3.up * (.18f + .025f * motion.Breath);
@@ -144,7 +172,8 @@ namespace BarPromenade
                     fingers = Vector3.down;
                     contact = gesture;
                 }
-                if (motion.GestureIndex is 2 or 6 or 1)
+                if (dining && !positive) hangoverHand.SurfaceCurl(true, 0f);
+                else if (motion.GestureIndex is 2 or 6 or 1)
                     hangoverHand.SurfaceCurl(!positive, gesture * (.28f + .13f * motion.Breath));
                 if (contact > .0001f)
                 {

@@ -42,7 +42,8 @@ namespace BarPromenade
 
         public bool IsConfigured { get; private set; }
         internal Vector3? HandlePosition { get; private set; }
-        public string PromptKey => promptKey;
+        public string PromptKey => Inspection && Inspection.Visits > 0 && !GameInputDevice.UsingGamepad
+            ? "home.lockedRoomDoor.rest" : promptKey;
 
         /// <summary>The line the door answers with.</summary>
         public string LockedKey => lockedKey;

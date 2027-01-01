@@ -21,6 +21,8 @@ namespace BarPromenade
             var home = handle.GetComponentInParent<HomeInteriorRoot>();
             var stairs = handle.GetComponentInParent<StairwellInteriorRoot>();
             if (home ? home.Player.Interactor != interactor : !stairs || stairs.Player.Interactor != interactor) return;
+            // The peephole shares HomeExit.CanInteract. Gate only the outward crossing, before the grip.
+            if (home && !GameSessionState.Outfit.IsDressed) return;
             var action = interactor.GetComponent<PlayerDoorActionController>();
             bool grip = false;
             if (!handle.TryBegin(interactor, () => grip = true)) return;

@@ -20,6 +20,7 @@ namespace BarPromenade
 
         public bool IsInitialized { get; private set; }
         public float CurrentFactor { get; private set; } = 1f;
+        internal bool SwitchedOff { get; set; }
         public Light BathroomLight => bathroomLight;
         public Light SpillLight => spillLight;
         public HomeBathroomLightFixture Fixture => fixture;
@@ -129,7 +130,7 @@ namespace BarPromenade
                 MaximumFactor);
             bool changed = appliedFactor != CurrentFactor;
             CurrentFactor = appliedFactor;
-            float supplied = CityPowerGrid.Room * CurrentFactor;
+            float supplied = SwitchedOff ? 0f : CityPowerGrid.Room * CurrentFactor;
             if (bathroomLight != null)
             {
                 bathroomLight.intensity =

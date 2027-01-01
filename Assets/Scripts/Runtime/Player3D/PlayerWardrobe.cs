@@ -21,6 +21,8 @@ namespace BarPromenade
 
         public const string Sneakers = "hero_sneakers", Martens = "hero_boots";
         public static HeroOutfit Workwear => new HeroOutfit("hero_jacket", "hero_shirt", "hero_trousers", Sneakers);
+        internal bool HasTop => Shirt != null || Jacket != null;
+        internal bool IsDressed => Trousers != null && HasTop;
 
         internal string[] Selection()
         {

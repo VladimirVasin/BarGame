@@ -469,6 +469,16 @@ namespace BarPromenade
                         cavity.z * 0.24f),
                     new Color(0.29f, 0.34f, 0.24f));
             }
+            foreach (var slot in plan.Slots)
+            {
+                bool can = slot.Occupant == HomeRefrigeratorItemKind.OpenStewCan;
+                if (!can && slot.Occupant != HomeRefrigeratorItemKind.VodkaBottle) continue;
+                var ring = CreateBox(can ? "Home Refrigerator Can Ring" : "Home Refrigerator Bottle Ring",
+                    parent, slot.LocalPosition - Vector3.up * .0014f,
+                    can ? new Vector3(.10f, .002f, .10f) : new Vector3(.088f, .002f, .088f),
+                    can ? new Color(.36f, .24f, .14f) : new Color(.32f, .40f, .35f));
+                ring.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
         }
 
         private static List<float> GetShelfHeights(

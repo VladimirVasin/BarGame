@@ -89,6 +89,13 @@
     {"key":"wardrobe.rotate","value":"Поворот — тяните мышью"},
     {"key":"interaction.balcony.exit","value":"E — выйти на балкон"},
     {"key":"interaction.balcony.return","value":"E — вернуться в квартиру"},
+    {"key":"interaction.mirror_look","value":"E — почистить зубы / F — зеркало"},
+    {"key":"interaction.mirror_pause","value":"ЛКМ — коснуться лица / ПКМ — умыться / E — отойти"},
+    {"key":"home.lockedRoomDoor.rest","value":"E — ручка / Q — окошко / F — сесть у двери"},
+    {"key":"interaction.home_sofa","value":"E — спать / Q — присесть / F — полежать"},
+    {"key":"interaction.home_railing","value":"E — закурить / Q — облокотиться на перила"},
+    {"key":"interaction.balcony.window","value":"E — выйти на балкон / Q — посмотреть в окно"},
+    {"key":"interaction.balcony.step_back","value":"E — отойти"},
     {"key":"interaction.home_mailbox.check","value":"E — проверить ящик"},
     {"key":"interaction.home_mailbox.reminder","value":"В почтовом ящике остался конверт."},
     {"key":"inventory.item.home_bills.name","value":"Счета"},
@@ -1098,6 +1105,10 @@
       "key": "interaction.apartment_door",
       "value": "E — открыть дверь / Q — дверной глазок"
     },
+    {"key":"interaction.apartment_dress","value":"Сначала оденьтесь у шкафа"},
+    {"key":"interaction.apartment_need_clothes","value":"Оденьтесь у шкафа / Q — глазок"},
+    {"key":"interaction.apartment_need_trousers","value":"Наденьте штаны / Q — глазок"},
+    {"key":"interaction.apartment_need_top","value":"Наденьте футболку или куртку / Q — глазок"},
     {
       "key": "interaction.peephole_exit",
       "value": "Мышь — осмотреться / Q — отойти"
@@ -1292,7 +1303,7 @@
     },
     {
       "key": "interaction.mirror_rehearse",
-      "value": "E — порепетировать   Q — почистить зубы"
+      "value": "E — репетиция / Q — зубы / F — зеркало"
     },
     {
       "key": "interaction.mirror_finish",

@@ -37,6 +37,239 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest, PrebuildSetup(typeof(HomeInteriorCaptureAssetsSetup))]
+        public IEnumerator HomeRoutine_HandsRestAndReturnControl()
+        {
+            var input = new InputTestFixture();
+            input.Setup();
+            var keys = InputSystem.AddDevice<Keyboard>();
+            InputSystem.AddDevice<Mouse>();
+            bool focused = GameCursor.ApplicationFocused;
+            float delta = Time.captureDeltaTime;
+            try
+            {
+                Time.captureDeltaTime = 1f / 20f;
+                GameSessionState.BeginNewGame();
+                GameSessionState.TryStartGameTimeAt(5 * 60 + 5);
+                GameSessionState.PrepareHomeArrival(HomeArrivalKind.Normal);
+                GameSessionState.EnterHome();
+                yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior);
+                var home = Object.FindAnyObjectByType<HomeInteriorRoot>();
+                GameCursor.SetApplicationFocused(true);
+                var hero = home.Player;
+                var actor = home.AnimatedInteraction;
+                var camera = home.CameraFollow.Camera;
+                var probe = home.gameObject.AddComponent<PeepholePoseProbe>();
+                var rig = ((Player3DCharacterPresentation)hero.Visual).Registry.Anchors;
+                float clearance = float.PositiveInfinity, pullError = float.PositiveInfinity;
+                float elbowBelowMouth = 0f;
+
+                IEnumerator At(Vector3 point, Quaternion rotation)
+                {
+                    hero.Motor.Teleport(point);
+                    hero.GameObject.transform.rotation = rotation;
+                    Physics.SyncTransforms();
+                    home.CameraFollow.RotateYaw(Mathf.DeltaAngle(camera.transform.eulerAngles.y, rotation.eulerAngles.y));
+                    home.CameraFollow.Snap();
+                    for (int i = 0; i < 8; ++i) yield return null;
+                }
+                IEnumerator Press(UnityEngine.InputSystem.Controls.KeyControl key)
+                {
+                    input.Press(key, queueEventOnly: true);
+                    yield return null;
+                    input.Release(key, queueEventOnly: true);
+                    yield return null;
+                }
+                IEnumerator Until(Func<bool> done, string label)
+                {
+                    for (int i = 0; i < 440 && !done(); ++i) yield return null;
+                    Assert.That(done(), Is.True, label + " / " + actor.Phase + " / " + home.InteractionPrompt.PromptKey);
+                    yield return null;
+                }
+                IEnumerator Frame(string name)
+                {
+                    bool capture = Environment.GetEnvironmentVariable("BP_FLAP_FRAMES") == "1";
+                    if (capture) Assert.That(AudioListener.volume, Is.Zero);
+                    probe.Sample = () =>
+                    {
+                        probe.Sample = null;
+                        if (name == "hands")
+                        {
+                            var wardrobe = home.Wardrobe.transform;
+                            pullError = Mathf.Max(Vector3.Distance(rig.RightGrip.position,
+                                wardrobe.Find("Left Hinge").TransformPoint(.60f, 1.115f, .076f)),
+                                Vector3.Distance(rig.LeftGrip.position,
+                                wardrobe.Find("Right Hinge").TransformPoint(-.60f, 1.065f, .076f)));
+                        }
+                        if (name == "touch")
+                        {
+                            var registry = ((Player3DCharacterPresentation)hero.Visual).Registry;
+                            if (registry.TryGetPart(Player3DAnatomicalPart.RightForearm, out var forearm))
+                                elbowBelowMouth = rig.Mouth.position.y - forearm.Bone.position.y;
+                        }
+                        if (name is "table" or "smoking")
+                            clearance = Mathf.Min(clearance, Vector3.Distance(camera.transform.position,
+                                rig.Pelvis.position + Vector3.up * .55f));
+                        if (capture) AreaCaptureFixture.CaptureCurrentCamera(camera, "Tooling/HomeFlap", name, 1280, 720);
+                    };
+                    yield return null;
+                    Assert.That(probe.Sample, Is.Null);
+                }
+                IEnumerator Stand()
+                {
+                    yield return Press(keys.eKey);
+                    yield return Until(() => !actor.IsActive && hero.Motor.InputEnabled, "Return from rest");
+                    Assert.That(hero.Interactor.InputEnabled && !home.CameraFollow.PresentationSuspended, Is.True);
+                }
+
+                var sound = home.Soundscape;
+                sound.BeginInspectionReturn();
+                sound.AdvanceSoundscape(32f);
+                Assert.That(sound.ClosedRefrigeratorSource.volume, Is.Zero);
+                sound.BeginInspectionReturn();
+                sound.AdvanceSoundscape(1.3f);
+                Assert.That(sound.ClosedRefrigeratorSource.volume, Is.Positive);
+                Assert.That(sound.GetCuePosition(HomeSoundscapeCueKind.RadiatorTick).z, Is.LessThan(-2f));
+                float lastAngle = 180f;
+                foreach (int day in new[] { 1, 4, 7, 1 })
+                {
+                    if (home.ApartmentDays.AppliedDayNumber != day)
+                    {
+                        Assert.That(home.DebugWindow.Open() && home.DebugWindow.TrySetHomeAppearance(day)
+                            && home.DebugWindow.Close(), Is.True);
+                    }
+                    yield return At(home.Layout.PlayerSpawn, Quaternion.identity);
+                    yield return Frame("hall-" + day);
+                    float angle = home.Atmosphere.WindowLight.spotAngle;
+                    if (day != 1) Assert.That(angle, Is.LessThan(lastAngle));
+                    lastAngle = angle;
+                    Assert.That(home.BalconyDoor.IsSealed, Is.EqualTo(day == 7));
+                }
+                var cabinet = home.Wardrobe;
+                yield return At(cabinet.transform.TransformPoint(0, PlayerFactory.GroundedRootOffset, 1.4f),
+                    Quaternion.Euler(0, 180f, 0));
+                cabinet.Interact(hero.Interactor);
+                yield return Until(() => cabinet.transform.Find("Left Hinge").localRotation.y < -.06f, "Pull");
+                yield return Frame("hands");
+                yield return Until(() => cabinet.IsOpen, "Wardrobe");
+                yield return Frame("fitting");
+                cabinet.Close(false);
+                yield return Until(() => !cabinet.IsActive && hero.Motor.InputEnabled, "Wardrobe close");
+                var fridge = home.RefrigeratorInteraction;
+                yield return At(home.RefrigeratorPlan.ApproachPosition, Quaternion.identity);
+                Assert.That(fridge.BeginInteraction(), Is.True);
+                yield return Until(() => fridge.Timeline.IsInspecting, "Shelf light");
+                yield return Frame("shelves");
+                Assert.That(fridge.RequestClose(), Is.True);
+                yield return Until(() => !fridge.OwnsInteraction, "Seal");
+
+                yield return At(home.Bed.Plan.EntryRootPosition, home.Bed.Plan.EntryRotation);
+                yield return Press(keys.qKey);
+                yield return Until(() => home.Bed.EdgeSeat.IsSeated, "Sofa edge");
+                Assert.That(home.Bed.OwnsActiveInteraction || home.Sleep.IsActive, Is.False);
+                yield return Frame("edge");
+                yield return Stand();
+                yield return At(home.Bed.Plan.EntryRootPosition, home.Bed.Plan.EntryRotation);
+                GameSessionState.UpdateFatigue(67);
+                yield return Press(keys.fKey);
+                yield return Until(() => home.Bed.Resting && actor.Phase == PlayerAnimatedInteractionPhase.Looping, "Lie awake");
+                Assert.That(home.Sleep.IsActive, Is.False);
+                yield return Frame("awake");
+                yield return Stand();
+                Assert.That(home.Bed.Resting, Is.False);
+                Assert.That(GameSessionState.FatigueLevel, Is.GreaterThanOrEqualTo(67));
+
+                var chair = home.DiningSeat;
+                yield return At(chair.Plan.EntryRootPosition, chair.Plan.EntryRotation);
+                chair.Interact(hero.Interactor);
+                yield return Until(() => chair.IsSeated, "Chair");
+                Assert.That(home.CameraFollow.FixedPoseActive, Is.False);
+                yield return Frame("table");
+                yield return Press(keys.lKey);
+                Assert.That(home.Atmosphere.MainLight.enabled, Is.False);
+                yield return Frame("dark");
+                yield return Press(keys.lKey);
+                Assert.That(home.Atmosphere.MainLight.enabled, Is.True);
+                var smoke = hero.GameObject.GetComponent<PlayerStreetSmokingController>();
+                Assert.That(GameSessionState.TryCollectWorldItem("home-rest-pack", InventoryItemId.CigarettePack), Is.True);
+                Assert.That(home.Inventory.Open(), Is.True);
+                for (int i = 0; i < GameSessionState.InventoryItems.Count; ++i)
+                    if (GameSessionState.InventoryItems[i].ItemId == InventoryItemId.CigarettePack)
+                        home.Inventory.SelectItem(i);
+                Assert.That(home.Inventory.SelectedStack.ItemId, Is.EqualTo(InventoryItemId.CigarettePack));
+                Assert.That(home.Inventory.CanUseSelected && home.Inventory.UseSelected(), Is.True);
+                yield return Until(() => smoke.Phase == PlayerStreetSmokingController.SmokingPhase.Carrying, "Light");
+                yield return Frame("smoking");
+                smoke.RequestContextualDiscard();
+                yield return Until(() => smoke.LastButtLanded &&
+                    smoke.Phase == PlayerStreetSmokingController.SmokingPhase.Idle, "Ashtray");
+                Assert.That(Vector3.Distance(smoke.LastButt.position, home.Room.Find("Home Table Ashtray").position),
+                    Is.LessThan(.11f));
+                var drink = hero.GameObject.GetComponent<PlayerVodkaBottleController>();
+                Assert.That(GameSessionState.TryCollectWorldItem("home-rest-drink", InventoryItemId.VodkaBottle), Is.True);
+                Assert.That(GameSessionState.TrySetInventoryItemEquipped(InventoryItemId.VodkaBottle, true), Is.True);
+                yield return Until(() => drink.Phase == PlayerVodkaBottleController.BottlePhase.Carrying, "Take bottle");
+                Assert.That(drink.TrySip(), Is.True);
+                yield return Until(() => drink.TableDrink && drink.PhaseProgress > .34f, "Pour");
+                yield return Frame("pour");
+                yield return Until(() => drink.CompletedSips > 0, "Swallow");
+                yield return Frame("glass");
+                Assert.That(drink.MouthContactError, Is.LessThan(.02f));
+                yield return Until(() => drink.Phase == PlayerVodkaBottleController.BottlePhase.Carrying, "Replace glass");
+                Assert.That(drink.CompletedSips, Is.EqualTo(1));
+                Assert.That(drink.TableDrink, Is.False);
+                GameSessionState.TrySetInventoryItemEquipped(InventoryItemId.VodkaBottle, false);
+                yield return Until(() => !drink.OccupiesHand, "Put bottle away");
+                yield return Stand();
+
+                yield return At(home.BalconyDoor.GroundedInsideDock, Quaternion.Euler(0f, 90f, 0f));
+                yield return Press(keys.qKey);
+                yield return Until(() => actor.Phase == PlayerAnimatedInteractionPhase.Looping, "Window");
+                Assert.That(home.BalconyDoor.IsClosed && home.BalconyDoor.WindowBraced, Is.True);
+                yield return Frame("window");
+                yield return Stand();
+                yield return At(home.SmokingPlan.EntryRootPosition, home.SmokingPlan.EntryRotation);
+                yield return Press(keys.qKey);
+                yield return Until(() => actor.Phase == PlayerAnimatedInteractionPhase.Looping, "Rail");
+                Assert.That(home.Smoking.OwnsInteraction, Is.False);
+                yield return Frame("rail");
+                yield return Stand();
+                yield return At(new Vector3(2.075f, PlayerFactory.GroundedRootOffset, 2.53f), Quaternion.identity);
+                yield return Press(keys.fKey);
+                yield return Until(() => home.Quiet.Mirror.OwnsBathroomInteraction, "Mirror");
+                for (int i = 0; i < 75; i++) yield return null;
+                yield return Frame("mirror");
+                input.Press(Mouse.current.leftButton, queueEventOnly: true);
+                yield return null;
+                input.Release(Mouse.current.leftButton, queueEventOnly: true);
+                for (int i = 0; i < 22; i++) yield return null;
+                yield return Frame("touch");
+                Assert.That(elbowBelowMouth, Is.GreaterThan(.08f), "Approach the cheek from below.");
+                for (int i = 0; i < 46; i++) yield return null;
+                var tap = home.Room.GetComponentInChildren<HomeSinkFaucet>(true);
+                input.Press(Mouse.current.rightButton, queueEventOnly: true);
+                yield return null;
+                input.Release(Mouse.current.rightButton, queueEventOnly: true);
+                yield return Until(() => tap.OpenAmount > .9f, "Wash");
+                for (int i = 0; i < 12; i++) yield return null;
+                yield return Frame("wash");
+                Assert.That(Vector3.Angle(camera.transform.forward, tap.OutletPosition - camera.transform.position),
+                    Is.LessThan(16f), "Keep the running water in the frame while cupping hands.");
+                yield return Press(keys.eKey);
+                yield return Until(() => !home.Quiet.Mirror.OwnsBathroomInteraction && hero.Motor.InputEnabled, "Leave sink");
+                Assert.That(tap.OpenAmount, Is.Zero);
+                Assert.That(clearance, Is.InRange(.62f, 2.0f), "Keep the lens clear of the seated hero.");
+                Assert.That(pullError, Is.LessThan(.055f), "Both grips must reach the pulls.");
+            }
+            finally
+            {
+                Time.captureDeltaTime = delta;
+                GameCursor.SetApplicationFocused(focused);
+                input.TearDown();
+                GameSessionState.BeginNewGame();
+            }
+        }
+
+        [UnityTest, PrebuildSetup(typeof(HomeInteriorCaptureAssetsSetup))]
         public IEnumerator HomeInspectionFlap_QRevealsAndReseals_EStillLocked()
         {
             var input = new InputTestFixture();
@@ -243,6 +476,24 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(score.NormalizedGain, Is.Zero);
                 Assert.That(home.Music.NormalizedGain, Is.GreaterThan(0f));
                 Assert.That(score.FollowInteractionClock || home.Music.FollowInteractionClock, Is.False);
+                Assert.That(flap.Visits, Is.EqualTo(1));
+                Assert.That(flap.Aftershock, Is.Positive);
+                input.Press(keyboard.fKey, queueEventOnly: true);
+                yield return null;
+                input.Release(keyboard.fKey, queueEventOnly: true);
+                for (int i = 0; i < 240 && !home.Quiet.ByDoor; ++i) yield return null;
+                Assert.That(home.Quiet.ByDoor, Is.True, home.InteractionPrompt.PromptKey);
+                for (int i = 0; i < 25; i++) yield return null;
+                probe.Sample = () => Capture("floor");
+                yield return null;
+                probe.Sample = null;
+                input.Press(keyboard.eKey, queueEventOnly: true);
+                yield return null;
+                input.Release(keyboard.eKey, queueEventOnly: true);
+                for (int i = 0; i < 180 && !player.Motor.InputEnabled; i++) yield return null;
+                yield return null;
+                Assert.That(home.AnimatedInteraction.IsActive, Is.False);
+                Assert.That(player.Motor.InputEnabled && player.Interactor.InputEnabled, Is.True);
                 // A second look must start closed, including in the last apartment preset.
                 Assert.That(home.DebugWindow.Open(), Is.True);
                 Assert.That(home.DebugWindow.TrySetHomeAppearance(7), Is.True);
@@ -337,9 +588,38 @@ namespace BarPromenade.Tests.PlayMode
                 float dryCutoff = ReadMix(HomeToiletUnderwaterEffect.CutoffParameter);
                 Capture("approach");
 
+                var clothes = player.GameObject.GetComponentInChildren<PlayerWardrobe>();
+                var doorAction = player.GameObject.GetComponent<PlayerDoorActionController>();
+                var work = HeroOutfit.Workwear;
+                void Wear(HeroOutfit outfit)
+                {
+                    GameSessionState.Outfit = outfit;
+                    clothes.RestoreSessionWhenAvailable();
+                }
+
+                IEnumerator RefuseExit(HeroOutfit outfit, string prompt)
+                {
+                    Wear(outfit);
+                    yield return null;
+                    Assert.That(home.InteractionPrompt.GetDisplayedTextAt(Time.unscaledTime), Is.EqualTo(prompt));
+                    input.Press(keyboard.eKey, queueEventOnly: true);
+                    yield return null;
+                    input.Release(keyboard.eKey, queueEventOnly: true);
+                    yield return null;
+                    Assert.That(SceneTransitionService.IsTransitioning || doorAction.IsPlaying, Is.False);
+                    Assert.That(door.rotation, Is.EqualTo(closed));
+                    Assert.That(player.Motor.InputEnabled && player.Interactor.InputEnabled, Is.True);
+                    Assert.That(player.Interactor.ActiveInteractable, Is.SameAs(home.Exit));
+                }
+
                 for (int pass = 0; pass < 3; pass++)
                 {
-                    if (pass == 2) GameSessionState.CommitHomeSleepAppearance();
+                    if (pass == 2)
+                    {
+                        GameSessionState.CommitHomeSleepAppearance();
+                        yield return RefuseExit(new HeroOutfit(null, null, null, null, slippers: true),
+                            "Оденьтесь у шкафа / Q — глазок");
+                    }
                     input.Press(keyboard.qKey, queueEventOnly: true);
                     int step = 0;
                     Vector3 left = default, right = default;
@@ -436,6 +716,15 @@ namespace BarPromenade.Tests.PlayMode
                 }
 
                 Assert.That(GameSessionState.TrySetDebugGameDay(2), Is.True);
+                yield return RefuseExit(new HeroOutfit(work.Jacket, work.Shirt, null, work.Boots),
+                    "Наденьте штаны / Q — глазок");
+                yield return RefuseExit(new HeroOutfit(null, null, work.Trousers, work.Boots),
+                    "Наденьте футболку или куртку / Q — глазок");
+                Wear(new HeroOutfit(work.Jacket, null, work.Trousers, null));
+                Assert.That(home.Exit.PromptKey, Is.EqualTo("interaction.apartment_door"));
+                Wear(new HeroOutfit(null, work.Shirt, work.Trousers, null, slippers: true));
+                yield return null;
+                Assert.That(home.InteractionPrompt.PromptKey, Is.EqualTo("interaction.apartment_door"));
                 input.Press(keyboard.eKey, queueEventOnly: true);
                 yield return null;
                 input.Release(keyboard.eKey, queueEventOnly: true);
