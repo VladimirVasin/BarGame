@@ -112,7 +112,7 @@ namespace BarPromenade
                         yield break;
                     // Unlike a black insert this grip is still being acted.
                     // Keep the presentation live while the world clock is held.
-                    composition.RestoreRendering();
+                    composition.KeepPassageLive();
                     while (composition.AdvanceFrame(ReportStartupCompositionStep))
                     {
                         shot.HoldStreetView();

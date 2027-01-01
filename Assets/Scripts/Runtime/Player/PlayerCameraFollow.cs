@@ -20,6 +20,7 @@ namespace BarPromenade
             !CombatBodyFocusActive && !aimTransitionActive && FocusOverrideWeight <= .001f &&
             !fixedPoseActive && !TargetLockActive && !FreeAimActive;
         internal bool PresentationSuspended => presentationSuspensions > 0;
+        internal Vector2? PeepholeLook { get; set; }
 
         /// <summary>Temporarily yield the camera without cancelling its current aim transition.</summary>
         internal IDisposable SuspendPresentation()

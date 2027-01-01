@@ -33,7 +33,7 @@ namespace BarPromenade
         }
 
         internal static IEnumerator BuildSteps(Transform parent, StairwellLayoutPlan plan,
-            System.Action<StairwellWorldResult> ready)
+            System.Action<StairwellWorldResult> ready, bool landingOnly = false)
         {
             StairwellLayoutValidator.ValidateOrThrow(plan);
             Transform root =
@@ -72,8 +72,9 @@ namespace BarPromenade
                 ApplyCorruptedSurfaces(root);
                 yield return new CompositionStep("broken_stair", .7f);
                 Transform warehouseDoor = null;
-                yield return StairwellLabyrinthWorldBuilder.BuildSteps(root, plan.Labyrinth,
-                    stairColliders, door => warehouseDoor = door);
+                if (!landingOnly)
+                    yield return StairwellLabyrinthWorldBuilder.BuildSteps(root, plan.Labyrinth,
+                        stairColliders, door => warehouseDoor = door);
                 ready(new StairwellWorldResult(root, stairColliders.AsReadOnly(), null,
                     null, apartmentDoor, descentWall, upperLanding, relief, warehouseDoor));
                 yield break;

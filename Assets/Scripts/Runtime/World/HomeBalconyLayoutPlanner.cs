@@ -53,7 +53,11 @@ namespace BarPromenade
             {
                 interior.WalkableBounds,
                 doorwayBridge,
-                balconyBounds
+                balconyBounds,
+                // The room is already inset for the capsule. At the peephole let
+                // RoadWalkableArea apply that clearance once, from the door face.
+                Rect.MinMaxRect(interior.EntryCorridor.xMin, interior.RoomBounds.yMin + .03f,
+                    interior.EntryCorridor.xMax, interior.EntryCorridor.yMax)
             };
             var plan = new HomeBalconyLayoutPlan(
                 interiorAccess,

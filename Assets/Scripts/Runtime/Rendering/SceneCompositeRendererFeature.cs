@@ -267,7 +267,7 @@ namespace BarPromenade.Rendering
                 vertigo, vertigoShape, referenceResolution,
                 GraphicsEffectsSettings.CleanAntialiasingEnabled && !excluded,
                 cleanWorld ? lighting : null,
-                cameraData.camera, renderingData.lightData.visibleLights);
+                cameraData.camera, renderingData.lightData.visibleLights, follow ? follow.PeepholeLook : null);
             if (pass.ShouldRender)
                 renderer.EnqueuePass(pass);
             if (!PistolChoiceStage.Enqueue(renderer, cameraData, aspectFraction, injectionPoint))
@@ -494,7 +494,9 @@ namespace BarPromenade.Rendering
             private static readonly int WatchGlareId = Shader.PropertyToID("_WatchGlare");
             private static readonly int EyeClosureId = Shader.PropertyToID("_EyeClosure");
             private static readonly int BlackoutLensId = Shader.PropertyToID("_BlackoutLens");
-            public bool ShouldRender => nativeEffectsNeeded || antialiasing || halationEnabled || arrivalDarkness > 0f || eyeClosure > 0f || watchGlare > 0f;
+            private static readonly int PeepholeId = Shader.PropertyToID("_PeepholeLens");
+            private bool peephole;
+            public bool ShouldRender => peephole || nativeEffectsNeeded || antialiasing || halationEnabled || arrivalDarkness > 0f || eyeClosure > 0f || watchGlare > 0f;
             public SceneCompositePass() => profilingSampler = new ProfilingSampler("World Composite");
             public void ResetDebugState() { SmaaApplied = false; HalationApplied = false; }
 
@@ -506,12 +508,19 @@ namespace BarPromenade.Rendering
                 Vector4 vertigoShape,
                 Vector2Int referenceResolution,
                 bool cleanAntialiasing,
-                SceneLightingPresentation lighting, Camera camera, Unity.Collections.NativeArray<VisibleLight> visibleLights)
+                SceneLightingPresentation lighting, Camera camera, Unity.Collections.NativeArray<VisibleLight> visibleLights,
+                Vector2? peepholeLook)
             {
                 material = composite;
                 antialiasing = cleanAntialiasing && smaa.IsAvailable;
                 SmaaApplied = false;
                 currentAspect = aspectFraction;
+                peephole = peepholeLook.HasValue;
+                if (peepholeLook is Vector2 eye)
+                {
+                    float halfAngle = camera.fieldOfView * .5f * Mathf.Deg2Rad;
+                    material.SetVector(PeepholeId, new Vector4(eye.x, eye.y, halfAngle, 1f / Mathf.Tan(halfAngle)));
+                }
                 arrivalDarkness = OpeningNightmareStage.ArrivalDarkness(camera);
                 material.SetFloat(ArrivalDarknessId,arrivalDarkness);
                 Vector4 hawthorn = HawthornHealingPulse.ForCamera(camera);
@@ -618,6 +627,13 @@ namespace BarPromenade.Rendering
                 {
                     live = smaa.Record(graph, live, optical);
                     SmaaApplied = true;
+                }
+                if (peephole)
+                {
+                    TextureHandle glass = CreateTexture(graph, source, "Door Peephole");
+                    graph.AddBlitPass(new RenderGraphUtils.BlitMaterialParameters(
+                        live, glass, material, 7), "Door Peephole");
+                    live = glass;
                 }
                 if (currentAspect < 1f || arrivalDarkness > 0f || eyeClosure > 0f || watchGlare > 0f)
                 {

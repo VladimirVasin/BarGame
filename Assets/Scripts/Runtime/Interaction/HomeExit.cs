@@ -2,16 +2,26 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    public sealed class HomeExit : MonoBehaviour, IInteractable
+    public sealed class HomeExit : MonoBehaviour, IInteractable, IAlternateInteraction
     {
-        public string PromptKey => "interaction.exit_apartment";
+        public string PromptKey => GameInputDevice.UsingGamepad ? "interaction.exit_apartment" : "interaction.apartment_door";
         public Vector3 InteractionPosition => transform.position;
+        internal HomePeephole Peephole { get; private set; }
+        IInteractable IAlternateInteraction.Alternate => Peephole;
+
+        internal void Initialize(HomeInteriorRoot home)
+        {
+            var viewer = new GameObject("Door Peephole");
+            viewer.transform.SetParent(transform, false);
+            Peephole = viewer.AddComponent<HomePeephole>();
+            Peephole.Initialize(home);
+        }
 
         public bool CanInteract(PlayerInteractor interactor)
         {
             PlayerDoorActionTarget doorAction =
                 GetComponent<PlayerDoorActionTarget>();
-            return !SceneTransitionService.IsTransitioning &&
+            return isActiveAndEnabled && !SceneTransitionService.IsTransitioning &&
                    doorAction != null &&
                    doorAction.CanInteract(interactor);
         }

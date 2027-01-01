@@ -39,6 +39,8 @@ namespace BarPromenade
 
         public static PlayerAnimatedInteractionDefinition CreateListeningDefinition() =>
             Definition(EnterClip, ListenClip, ExitClip, EnterPlaybackSeconds, ExitPlaybackSeconds);
+        internal static PlayerAnimatedInteractionDefinition CreateListeningDefinition(float enter, float exit) =>
+            Definition(EnterClip, ListenClip, ExitClip, enter, exit);
         public static PlayerAnimatedInteractionDefinition CreateTalkingDefinition() =>
             Definition(TalkEnterClip, TalkClip, TalkExitClip, .25f, .25f);
         private static PlayerAnimatedInteractionDefinition Definition(string enter, string loop, string exit,

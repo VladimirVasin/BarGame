@@ -640,6 +640,13 @@ namespace BarPromenade
                 float dt = Step;
                 time += dt;
                 hand = 1f - Ease(time / .32f);
+                // Keep the flat lit through the last gap. Only after the latch
+                // lands can we fade the unshadowed spill as the hand lets go.
+                if (warmth)
+                {
+                    warmth.EntryDoorLight.intensity = entryLight * hand;
+                    warmth.MainLight.intensity = mainLight * hand;
+                }
                 float u = Mathf.Clamp01(time / leaveDuration);
                 orbit = 1f - Ease(u);
                 Guide(DoorStride.Leave, u, steps, dt, leftFirst);
@@ -922,15 +929,7 @@ namespace BarPromenade
                 }
                 if (!street && landingLight && !sealedDoor)
                     landingLight.intensity = entryLight * (Closing ? Ease(Swing) : 1f);
-                if (warmth)
-                {
-                    // The turn looks back into the hall. Let the closing
-                    // leaf cut off its warm spill before removing the room.
-                    float mix = Closing ? Ease(Swing) : 1f;
-                    warmth.EntryDoorLight.intensity = entryLight * mix;
-                    warmth.MainLight.intensity = mainLight * mix;
-                    warmth.PostProcessVolume.weight = 1f - through;
-                }
+                if (warmth) warmth.PostProcessVolume.weight = 1f - through;
             }
             if (listenTime > 0f && settle < 1f) FrameGlance(ref offset, ref rotation, ref lens);
             Vector3 position = sill + offset;

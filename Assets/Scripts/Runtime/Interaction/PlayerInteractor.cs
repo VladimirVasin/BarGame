@@ -188,9 +188,12 @@ namespace BarPromenade
             SetActive(FindClosestInteractable());
             if (Time.frameCount == inputRestoredFrame) return;
             if (WasInteractPressed()) TryInteractActive();
-            else if (activeInteractable is IContextualInteractionOverride choice &&
-                     GameInput.AlternateInteractPressed && choice.PrimaryOverride != null)
-                TryInteract(activeInteractable);
+            else if (activeInteractable != null && GameInput.AlternateInteractPressed)
+            {
+                if (activeInteractable is IAlternateInteraction choice) TryInteract(choice.Alternate);
+                else if (activeInteractable is IContextualInteractionOverride { PrimaryOverride: not null })
+                    TryInteract(activeInteractable);
+            }
         }
 
         private bool TryInteractActive() =>
@@ -225,8 +228,10 @@ namespace BarPromenade
 
         internal void ResumeAfterSmoking(IInteractable target)
         {
-            if (InputEnabled && !InteractKeyClaimed && !SceneTransitionService.IsTransitioning &&
-                target == FindClosestInteractable() && target.CanInteract(this))
+            if (!InputEnabled || InteractKeyClaimed || SceneTransitionService.IsTransitioning) return;
+            var closest = FindClosestInteractable();
+            if ((target == closest || closest is IAlternateInteraction choice && target == choice.Alternate) &&
+                target.CanInteract(this))
                 target.Interact(this);
         }
 

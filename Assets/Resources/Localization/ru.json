@@ -1095,6 +1095,14 @@
       "value": "E — войти в квартиру"
     },
     {
+      "key": "interaction.apartment_door",
+      "value": "E — открыть дверь / Q — дверной глазок"
+    },
+    {
+      "key": "interaction.peephole_exit",
+      "value": "Мышь — осмотреться / Q — отойти"
+    },
+    {
       "key": "interaction.exit_apartment",
       "value": "E — выйти на лестничную площадку"
     },

@@ -16,6 +16,12 @@ namespace BarPromenade
         IInteractable PrimaryOverride { get; }
     }
 
+    // An additional Q action with no trigger of its own. E and prompt clicks stay on the owner.
+    internal interface IAlternateInteraction
+    {
+        IInteractable Alternate { get; }
+    }
+
     /// <summary>
     /// The nearest eligible target chooses a shared family identity, then
     /// its highest-priority action. Null keeps distance-only selection.

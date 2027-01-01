@@ -48,6 +48,7 @@ namespace BarPromenade
         private MonoBehaviour owner;
         private IDisposable tempoPause;
         private bool holdsPauses;
+        private bool livePassageAudio;
         private bool throttlesRendering;
         private long pumpStarted;
         private double advanceMs;
@@ -79,6 +80,17 @@ namespace BarPromenade
         /// </summary>
         public static bool IsComposing =>
             active != null && active.composition != null;
+
+        internal static bool HasLivePassageAudio =>
+            active != null && active.holdsPauses && active.livePassageAudio;
+
+        internal void KeepPassageLive()
+        {
+            // The destination stays paused. Only the shot's sources opt out
+            // of this listener pause, never one we inherited.
+            livePassageAudio = !previousListenerPause;
+            RestoreRendering();
+        }
 
         public bool HasComposition => composition != null;
         public bool Registered { get; private set; }
@@ -252,7 +264,7 @@ namespace BarPromenade
         /// the game takes - once, whether the build finished, failed, lost
         /// its owner or the driver is disposed without a registration.
         /// </summary>
-        internal void RestoreRendering()
+        private void RestoreRendering()
         {
             if (!throttlesRendering)
             {

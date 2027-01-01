@@ -2931,6 +2931,8 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(probe.Waited, Is.EqualTo(trip == 0), "Only a cold exit should hesitate");
                     if (probe.Waited)
                     {
+                        Assert.That(probe.CheckedLoadingMix, Is.True, "Missed the city loading pause");
+                        Assert.That(probe.MutedLanding, Is.False, "VHS silenced the live landing during city setup");
                         Assert.That(returningToGrip, Is.True, "Camera did not reach the left profile");
                         Assert.That(probe.HandoffArc, Is.GreaterThan(.12f), "Camera settled before the handle press");
                         Assert.That(probe.WaitPan, Is.LessThan(44f), "Camera rushed the hesitation");
@@ -3069,6 +3071,10 @@ namespace BarPromenade.Tests.PlayMode
                     Color sun = RenderSettings.sun.color;
                     float brightness = RenderSettings.sun.intensity;
                     float tubeIntensity = ordinaryEntry ? tube.intensity : 0f;
+                    var hallLight = inward ? null : home.Atmosphere.EntryDoorLight;
+                    var roomLight = inward ? null : home.Atmosphere.MainLight;
+                    float hallIntensity = inward ? 0f : hallLight.intensity;
+                    float roomIntensity = inward ? 0f : roomLight.intensity;
                     bool capturedGrip = false;
                     while (SceneTransitionService.IsTransitioning)
                     {
@@ -3114,6 +3120,12 @@ namespace BarPromenade.Tests.PlayMode
                         }
                         if (shot.Swing > lastSwing) openingTravel += travel;
                         if (shot.Swing < lastSwing) closingTravel += travel;
+                        if (!inward && shot.Closing && shot.Swing > 0f)
+                        {
+                            Assert.That(hallLight.isActiveAndEnabled && roomLight.isActiveAndEnabled, Is.True);
+                            Assert.That(hallLight.intensity, Is.EqualTo(hallIntensity).Within(.001f));
+                            Assert.That(roomLight.intensity, Is.EqualTo(roomIntensity).Within(.001f));
+                        }
                         lastSwing = shot.Swing;
                         if (shot.Through > .2f && shot.Through < .75f)
                         {
@@ -3148,6 +3160,11 @@ namespace BarPromenade.Tests.PlayMode
                             Assert.That(lip.min.x, Is.LessThan(outside.Layout.ApartmentLandingBounds.xMax));
                             var trim = opening.Find("Home Entry Door Architraves").GetComponent<Renderer>();
                             Assert.That(trim.bounds.min.x, Is.LessThan(4.169f - .005f), "Trim clear of painted plaster");
+                        }
+                        if (!inward && phase == 8)
+                        {
+                            Assert.That(hallLight.intensity, Is.Zero);
+                            Assert.That(roomLight.intensity, Is.Zero);
                         }
                         if (ordinaryEntry && phase <= 7)
                         {
@@ -3329,8 +3346,8 @@ namespace BarPromenade.Tests.PlayMode
         }
     }
 
-    // Sample the completed world pose, after the graph and door contact pass.
-    [DefaultExecutionOrder(990)]
+    // Sample after the door contact pass and the tape driver's LateUpdate (1000).
+    [DefaultExecutionOrder(1001)]
     internal sealed class ApartmentStrideProbe : MonoBehaviour
     {
         internal ApartmentPassage Shot;
@@ -3350,16 +3367,18 @@ namespace BarPromenade.Tests.PlayMode
         internal bool BreathReleased;
         private float inhaleHeight;
         internal float ShoulderDrop;
-        private AudioSource draft, hum;
+        private AudioSource draft, hum, landingAmbience;
         private AudioListener ear;
         private StairwellMusicPlayer theme;
         private float draftLevel, humLevel;
         internal float ClosedGain = 1f, OpenGain, LatchGain = 1f;
         internal bool EarlyFade, LostListener, Deferred;
+        internal bool CheckedLoadingMix, MutedLanding;
         internal float ThemePeak;
 
         internal void ListenForLanding(StairwellInteriorRoot stairs)
         {
+            landingAmbience = stairs.Ambience.Source;
             draft = stairs.Soundscape.VentilationSource;
             hum = stairs.Soundscape.ElectricalSource;
             draftLevel = draft.volume;
@@ -3403,8 +3422,15 @@ namespace BarPromenade.Tests.PlayMode
                         if (ThemePeak > 0f)
                             EarlyFade |= theme.IsSceneExitFadeRequested || !theme.Source.isPlaying;
                     }
-                    if (Shot.Listening && Shot.GlanceArc > .1f)
-                        LostListener |= !ear.enabled || !draft.ignoreListenerPause || !hum.ignoreListenerPause;
+                    if (Shot.Listening && (Shot.GlanceArc > .1f || AudioListener.pause))
+                        LostListener |= !ear.enabled || !draft.ignoreListenerPause || !hum.ignoreListenerPause ||
+                            !landingAmbience.ignoreListenerPause || !theme || !theme.Source.ignoreListenerPause;
+                    if (Shot.Listening && AudioListener.pause)
+                    {
+                        CheckedLoadingMix |= CompositionDriver.IsComposing;
+                        MutedLanding |= !GameAudioMixer.Mixer.GetFloat(IntoxicationAudioDriver.PausedParameter,
+                            out float paused) || paused != 0f;
+                    }
                 }
                 if (!Shot.Closing && Shot.Through > .36f && Shot.Through < .47f && draft.isPlaying)
                     OpenGain = gain;

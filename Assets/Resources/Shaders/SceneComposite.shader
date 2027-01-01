@@ -305,6 +305,78 @@ Shader "Hidden/BarPromenade/SceneComposite"
             }
             ENDHLSL
         }
+
+        Pass
+        {
+            Name "DoorPeephole"
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment FragPeephole
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            TEXTURE2D(_HangoverGrain);
+            float4 _PeepholeLens; // eye offset, half field angle, inverse tangent
+            float _SceneAspectFraction;
+
+            // Reuse the material's neutral grain in fixed glass coordinates.
+            float GlassNoise(float2 texel)
+            {
+                return (SAMPLE_TEXTURE2D_LOD(_HangoverGrain, sampler_LinearRepeat,
+                    texel * _HangoverGrain_TexelSize.xy, 0).a - .502) * 38.;
+            }
+
+            half4 FragPeephole(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float aspect = _ScaledScreenParams.x / _ScaledScreenParams.y;
+                float2 eye = _PeepholeLens.xy;
+                #if !UNITY_UV_STARTS_AT_TOP
+                    eye.y = -eye.y;
+                #endif
+                float2 p = (input.texcoord - .5) * float2(aspect, 1.) / .46 + .023 * eye;
+                float r = length(p);
+                [branch] if (r > 1.055) return half4(0, 0, 0, 1);
+
+                // Slight central magnification over an equidistant fisheye.
+                // Project the ray back into the rectilinear camera image.
+                float2 ray = p / max(.0001, r) * float2(_SceneAspectFraction / aspect, 1.);
+                float radius = min(r, 1.);
+                float angle = radius * (.82 + .18 * radius * radius) * _PeepholeLens.z;
+                float2 uv = .5 + .5 * ray * tan(angle) * _PeepholeLens.w;
+                float edge = smoothstep(.34, 1., r);
+                float2 fringe = ray * (.003 * edge * edge);
+                half3 centre = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0).rgb;
+                half3 outer = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv + fringe, 0).rgb;
+                half3 inner = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv - fringe, 0).rgb;
+                half3 glass = lerp(centre, half3(outer.r, .5 * (inner.g + outer.g), inner.b), .62);
+
+                // Uneven wipe, dusty pits and arcs worn into the coating.
+                float haze = GlassNoise(14. * p + 37.);
+                float fleck = GlassNoise(106. * p);
+                float grit = GlassNoise(283. * p + 18.);
+                float arc = length(p + float2(.35, .91));
+                float wipe = GlassNoise(float2(arc * 112., p.x * 5. + 42.));
+                float film = saturate(.36 + haze * .21 + fleck * .13 + wipe * .18);
+                float dirt = smoothstep(1.18, 2.5, grit + .63 * fleck + .33 * haze);
+                float wear = .12 + .88 * smoothstep(.18, .92, r);
+                float scuff = abs(arc - 1.35 + .0008 * haze);
+                float scratch = (1. - smoothstep(.0005, .0045, scuff)) *
+                    smoothstep(.16, .52, p.x) * saturate(.47 + .24 * fleck);
+                float scatter = wear * (.014 * film + .019 * dirt + .032 * scratch);
+                glass *= 1. - wear * (.22 * film + .48 * dirt);
+                glass += half3(.92, .83, .61) * scatter;
+
+                // The inner barrel clips more light on the far side of a glance.
+                float bore = length(p + .062 * eye);
+                float light = 1. - .48 * smoothstep(.52, 1., bore);
+                float opening = (1. - smoothstep(.935, 1., r)) * (1. - smoothstep(.88, 1.03, bore));
+                float reflection = saturate(.46 - p.x * .55 + .24 * eye.x + .11 * haze);
+                float rim = .009 * (1. - smoothstep(0., .024, abs(r - .985)))
+                          + .004 * (1. - smoothstep(0., .013, abs(r - 1.028)));
+                return half4(glass * light * opening + half3(.78,.82,.67) * rim * reflection, 1);
+            }
+            ENDHLSL
+        }
     }
     Fallback Off
 }

@@ -685,6 +685,7 @@ namespace BarPromenade
             trigger.isTrigger = true;
             trigger.size = Layout.ExitTriggerSize;
             Exit = exitObject.AddComponent<HomeExit>();
+            Exit.Initialize(this);
             Vector3 localDock = new Vector3(
                 Layout.ExitPosition.x,
                 PlayerFactory.GroundedRootOffset,

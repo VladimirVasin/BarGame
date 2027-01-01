@@ -132,8 +132,10 @@ namespace BarPromenade
             }
             else ReleaseHangoverMix();
             AppliedIntensity = GameTimeScaleRuntime.AudioPerception.Intensity;
-            // Inventory/journal freeze gameplay but intentionally keep ambient audio.
-            bool paused = AudioListener.pause;
+            // The tape processes the whole mix after source-level pause rules.
+            // Muting it during the live grip would silence even ignoreListenerPause sources.
+            bool paused = AudioListener.pause &&
+                (!CompositionDriver.HasLivePassageAudio || PauseMenuController.IsAnyPaused);
             bool intensitySet = mixer.SetFloat(IntensityParameter, AppliedIntensity);
             bool pauseSet = mixer.SetFloat(PausedParameter, paused ? 1f : 0f);
             IsConfigured = intensitySet && pauseSet;

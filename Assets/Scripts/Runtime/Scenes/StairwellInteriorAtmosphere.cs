@@ -501,6 +501,31 @@ namespace BarPromenade
                 sceneCamera = camera != null ? camera : Camera.main;
                 ApplyCorruptedEnvironment();
                 CreateUpperGlow();
+            }
+            else SceneAmbientLight.Apply(RuntimeSceneSetup.StairwellLighting.AmbientLightColor);
+            CreateLandingLights();
+            CreatePostProcessVolume();
+            CreateDust();
+            PracticalDust.Bind(transform, practicalLights.ToArray());
+            IsInitialized = true;
+        }
+
+        // Borrow just the landing fixtures and grade. Home still owns the clock, sun and fog.
+        internal void InitializePeephole(bool afterSleep)
+        {
+            corrupted = afterSleep;
+            CreateLandingLights();
+            CreatePostProcessVolume();
+            PostProcessVolume.priority = 12f;
+            // The camera composite projects the circular glass after the landing grade.
+            runtimeProfile.TryGet(out Vignette rim);
+            rim.intensity.Override(0f);
+        }
+
+        private void CreateLandingLights()
+        {
+            if (corrupted)
+            {
                 // Finite reflected light from the surviving apartment fixture
                 // reaches the south-facing stone without a second visible lamp.
                 apartmentBounce = CreatePracticalLight("Apartment Landing Bounce",
@@ -520,17 +545,12 @@ namespace BarPromenade
             else
             {
                 // Keep the door heads readable above the cut-off of the troughs.
-                SceneAmbientLight.Apply(RuntimeSceneSetup.StairwellLighting.AmbientLightColor);
                 AddTube("Ground Entrance Light", GroundEmitterPosition, new Color(.58f, .72f, .60f), 6.4f, true);
                 AddTube("Middle Landing Light", MiddleEmitterPosition, new Color(.60f, .72f, .69f), 6.8f);
                 AddTube("Apartment Landing Light", ApartmentEmitterPosition, new Color(.89f, .72f, .47f), 6.8f);
                 AddWindow("Middle Landing Window", 3.61f, 5.6f, true);
                 AddWindow("Upper Landing Window", 6.81f, 5.1f, false);
             }
-            CreatePostProcessVolume();
-            CreateDust();
-            PracticalDust.Bind(transform, practicalLights.ToArray());
-            IsInitialized = true;
         }
 
         private void AddTube(string label, Vector3 emitter, Color tint, float intensity, bool worn = false)
