@@ -135,6 +135,17 @@ namespace BarPromenade
             }
         }
 
+        // The door shot borrows the whole jukebox in city coordinates. Its
+        // detached 2D tail must not survive the return to the parked room.
+        internal void RestoreAfterPassage(Vector3 localDock)
+        {
+            if (IsDetachedForSceneExit) CompleteSceneExitFadeImmediately();
+            transform.localPosition = localDock;
+            exitTailScale = cabinetExitTailScale = 1f;
+            Source.spatialBlend = SpatialBlend;
+            if (cabinetSource) cabinetSource.spatialBlend = SpatialBlend;
+        }
+
         private void ConfigureSpeaker()
         {
             Source.spatialBlend = SpatialBlend;

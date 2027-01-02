@@ -132,13 +132,18 @@ namespace BarPromenade
 
             phaseTimer.Restart();
             BuildRoom();
-            BuildAtmosphere();
+            Atmosphere = SceneTransitionService.PreparedPassage?.TakeBarAtmosphere(transform)
+                ?? CreateAtmosphere(transform, Layout);
+            Lighting = Atmosphere.gameObject.AddComponent<BarLightingPresentation>();
+            Lighting.Initialize(this);
             BuildMusic();
-            GameObject ambienceObject =
-                new GameObject("Bar Ambience");
-            ambienceObject.transform.SetParent(transform, false);
-            Ambience =
-                ambienceObject.AddComponent<BarAmbiencePlayer>();
+            Ambience = SceneTransitionService.PreparedPassage?.TakeBarAmbience(transform);
+            if (!Ambience)
+            {
+                var bed = new GameObject("Bar Ambience");
+                bed.transform.SetParent(transform, false);
+                Ambience = bed.AddComponent<BarAmbiencePlayer>();
+            }
             BuildSoundscape();
             CityBroadcastDirector.Interior(transform, transform.TransformPoint(
                 BarInteriorLayoutPlanner.EntranceDoorColliderCenter + Vector3.up * .96f));
@@ -253,27 +258,34 @@ namespace BarPromenade
 
         private void BuildRoom()
         {
-            Room = BarInteriorWorldBuilder.Build(transform, Layout);
+            Room = SceneTransitionService.PreparedPassage?.TakeBarRoom(transform)
+                ?? CreateRoom(transform, Layout);
             Room.Find("Counter Top").gameObject.AddComponent<BarCounterFilm>();
-            CityServiceLantern.Place(transform, new Vector3(.65f, 1.02f, 2.17f));
         }
 
-        private void BuildAtmosphere()
+        internal static Transform CreateRoom(Transform parent, BarInteriorLayoutPlan layout)
+        {
+            Transform room = BarInteriorWorldBuilder.Build(parent, layout);
+            CityServiceLantern.Place(room, room.TransformPoint(new Vector3(.65f, 1.02f, 2.17f)));
+            return room;
+        }
+
+        internal static BarInteriorAtmosphere CreateAtmosphere(Transform parent, BarInteriorLayoutPlan layout)
         {
             GameObject atmosphereObject =
                 new GameObject("Bar Interior Atmosphere");
-            atmosphereObject.transform.SetParent(transform, false);
-            Atmosphere =
+            atmosphereObject.transform.SetParent(parent, false);
+            var atmosphere =
                 atmosphereObject.AddComponent<BarInteriorAtmosphere>();
 
             var lights = new List<BarPracticalLightSpec>(
-                Layout.LightAnchors.Count);
+                layout.LightAnchors.Count);
             for (int index = 0;
-                 index < Layout.LightAnchors.Count;
+                 index < layout.LightAnchors.Count;
                  index++)
             {
                 BarInteriorLightAnchor anchor =
-                    Layout.LightAnchors[index];
+                    layout.LightAnchors[index];
                 bool pendant =
                     anchor.Kind ==
                     BarInteriorLightKind.CounterPendant;
@@ -295,9 +307,8 @@ namespace BarPromenade
                     anchor.SpotAngle));
             }
 
-            Atmosphere.Initialize(lights, Layout.RoomSize, Layout.RoomHeight);
-            Lighting = atmosphereObject.AddComponent<BarLightingPresentation>();
-            Lighting.Initialize(this);
+            atmosphere.Initialize(lights, layout.RoomSize, layout.RoomHeight);
+            return atmosphere;
         }
 
         private void BuildMusic()
@@ -424,14 +435,18 @@ namespace BarPromenade
             // The sprite crowd is retired: the production 3D
             // pedestrians take the same authored anchors, and the
             // dedicated pass finally fills the bartender's spot.
-            Crowd = gameObject.AddComponent<BarCrowdController>();
-            Crowd.Initialize(Room, Layout, unchecked((int)Layout.StableSeed),
+            var passage = SceneTransitionService.PreparedPassage;
+            Crowd = passage ? passage.TakeCrowd(transform) : gameObject.AddComponent<BarCrowdController>();
+            if (passage) Crowd.BindService(IsPatronDockAvailable, CanPatronDepart);
+            else Crowd.Initialize(Room, Layout, unchecked((int)Layout.StableSeed),
                 IsPatronDockAvailable, CanPatronDepart);
+            barExit.Crowd = Crowd;
+            Crowd.HeroDoor = barExit.GetComponent<PlayerDoorActionTarget>();
             Crowd.ConfigureWashroom(Washroom, AisleTraffic);
             Player.Motor.Passing.Bar = Crowd;
             Patrons = Crowd.Patrons;
-            Bartender = BarBartenderWorldBuilder.TryBuild(
-                transform,
+            Bartender = passage ? passage.TakeBartender(transform, Player.GameObject.transform) :
+                BarBartenderWorldBuilder.TryBuild(transform,
                 Layout,
                 Player.GameObject.transform,
                 Room.Find("Counter Top").GetComponent<Renderer>());
@@ -518,6 +533,7 @@ namespace BarPromenade
             Camera camera,
             PlayerCameraFollow follow)
         {
+            if (SceneTransitionService.PreparedPassage) return;
             ArrivalPresentation =
                 GetComponent<BarArrivalPresentation>() ?? gameObject.AddComponent<BarArrivalPresentation>();
             ArrivalPresentation.Initialize(

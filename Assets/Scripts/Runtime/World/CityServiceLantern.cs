@@ -26,7 +26,7 @@ namespace BarPromenade
             lamp.Flame = dock.gameObject.AddComponent<Light>();
             LodgeShelterController.ConfigureLantern(lamp.Flame);
             // A light inside the cage must not shadow itself.
-            foreach (var part in model.GetComponentsInChildren<MeshRenderer>())
+            foreach (var part in model.GetComponentsInChildren<MeshRenderer>(true))
                 part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             lamp.halo = CityLightHalo.CreateAlwaysBurning(dock, Vector3.zero, .105f, .36f,
                 new Color(2.1f, 1.45f, .58f, .22f), new Color(1.3f, .66f, .2f, .055f));

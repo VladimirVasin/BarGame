@@ -16,8 +16,6 @@ namespace BarPromenade.Tests.PlayMode
     public sealed class SceneFlowSmokeTests
     {
         private const string CityRootName = "[Bar Promenade] City Runtime";
-        private const string DoorTransitionRootName =
-            "[Bar Promenade] Door Transition Runtime";
         private const string InteriorRootName = "[Bar Promenade] Bar Interior Runtime";
         private const string HomeRootName =
             "[Bar Promenade] Home Interior Runtime";
@@ -1507,10 +1505,138 @@ namespace BarPromenade.Tests.PlayMode
                 Has.Length.EqualTo(5));
         }
 
-        [UnityTest]
+        [UnityTest, Timeout(300000)]
         public IEnumerator EnterAndExitBar_ReturnsToSameBarInSameCity()
         {
-            BarTestTime.StartOpen();
+            float savedDelta = Time.captureDeltaTime;
+            try
+            {
+                Time.captureDeltaTime = .05f;
+                yield return VisitBar();
+            }
+            finally { Time.captureDeltaTime = savedDelta; }
+        }
+
+        private sealed class BarDoorCast
+        {
+            private BarBartenderPresentation bartender;
+            private BarCrowdController crowd;
+            private CityServiceLantern lamp;
+            private BarPatron[] guests;
+
+            internal void Check(string frame, bool capture)
+            {
+                bartender ??= UnityEngine.Object.FindAnyObjectByType<BarBartenderPresentation>();
+                crowd ??= UnityEngine.Object.FindAnyObjectByType<BarCrowdController>();
+                lamp ??= crowd.EntranceHinge.parent.GetComponentInChildren<CityServiceLantern>();
+                Assert.That(lamp && lamp.isActiveAndEnabled, Is.True, frame);
+                Transform room = lamp.transform.parent;
+                if (capture) CaptureHall(room, frame);
+                Assert.That(bartender && bartender.isActiveAndEnabled, Is.True, frame);
+                guests ??= crowd.Patrons.ToArray();
+                Assert.That(guests.Any(p => p.Anchor.Role == BarNpcRole.SeatedPatron), Is.True);
+                CollectionAssert.AreEquivalent(guests, crowd.Patrons, frame);
+                CheckActor(bartender.transform, bartender.Registry.Head);
+                foreach (var guest in crowd.Patrons)
+                {
+                    CheckActor(guest.Registry.transform, guest.Registry.HeadAnchor);
+                    if (guest.Drinking)
+                    {
+                        var drink = guest.Drinking;
+                        Assert.That(Vector3.Distance(drink.BottleRestPoint, drink.BottleBasePosition),
+                            Is.LessThan(1.5f), $"{frame} {guest.Anchor.Id} drink left the table");
+                        Assert.That(drink.SurfaceRenderer.bounds.SqrDistance(drink.TableSupportPoint),
+                            Is.LessThan(.1f), $"{frame} {guest.Anchor.Id} hand left the table");
+                    }
+                }
+
+                void CheckActor(Transform actor, Transform head)
+                {
+                    Vector3 local = room.InverseTransformPoint(head.position);
+                    bool visible = actor.GetComponentsInChildren<SkinnedMeshRenderer>().Any(skin =>
+                        skin.enabled && !skin.forceRenderingOff &&
+                        skin.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly &&
+                        (skin.bounds.center - head.position).sqrMagnitude < 1f);
+                    Assert.That(visible && Mathf.Abs(local.x) < 6f && Mathf.Abs(local.z) < 4f &&
+                        local.y > .7f && local.y < 2.2f, Is.True, $"{frame} {actor.name} head={local} visible={visible}");
+                }
+            }
+
+            private static void CaptureHall(Transform room, string frame)
+            {
+                var camera = Camera.main;
+                var pose = new Pose(camera.transform.position, camera.transform.rotation);
+                float lens = camera.fieldOfView;
+                try
+                {
+                    camera.transform.SetPositionAndRotation(room.TransformPoint(new Vector3(-1.4f, 1.73f, -1.93f)),
+                        room.rotation * Quaternion.Euler(6f, -5f, 0f));
+                    camera.fieldOfView = 79f;
+                    AreaCaptureFixture.CaptureCurrentCamera(camera, "BarPassageReview", frame + "-hall", 960, 540);
+                }
+                finally
+                {
+                    camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                    camera.fieldOfView = lens;
+                }
+            }
+        }
+
+        private static IEnumerator WatchBarDoor(bool entering, BarDoorCast cast, Action<float> recordGap, bool returning = false)
+        {
+            bool capture = Environment.GetEnvironmentVariable("BP_BAR_PASSAGE_FRAMES") == "1";
+            if (capture) Assert.That(AudioListener.volume, Is.Zero);
+            string side = returning ? "return" : entering ? "in" : "out";
+            yield return WaitUntil(() => SceneTransitionService.IsTransitioning, "No grip at the bar door");
+            var shot = UnityEngine.Object.FindAnyObjectByType<ApartmentPassage>();
+            Assert.That(shot, Is.Not.Null);
+            Assert.That(SceneTransitionService.RequestDoorLoad(SceneIds.City, DoorTransitionDirection.ExitBar), Is.False);
+            int phase = 0;
+            float gap = 0f;
+            bool braced = false;
+            float deadline = Time.realtimeSinceStartup + 120f;
+            while (SceneTransitionService.IsTransitioning)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), $"Bar door phase {phase}");
+                Assert.That(SceneManager.GetSceneByName(SceneIds.DoorTransition).isLoaded, Is.False);
+                if (shot && shot.Joined && shot.MovingLeaf && shot.ContactWeight > .99f)
+                {
+                    gap = Mathf.Max(gap, shot.GripError);
+                    braced |= shot.Braced;
+                    bool sample = phase switch
+                    {
+                        0 => shot.Swing < .05f,
+                        1 => shot.Swing >= .52f,
+                        2 => shot.Through >= .79f,
+                        3 => shot.Closing && shot.Swing <= .55f,
+                        4 => shot.Closing && shot.Swing == 0f,
+                        _ => false
+                    };
+                    if (sample)
+                    {
+                        Assert.That(shot.MovingLeaf.gameObject.activeInHierarchy, Is.True);
+                        Assert.That(Camera.main && Camera.main.enabled, Is.True);
+                        if (capture)
+                        {
+                            shot.RefreshHandContact();
+                            AreaCaptureFixture.CaptureCurrentCamera(Camera.main, "BarPassageReview",
+                                $"{side}-{phase}", 800, 450);
+                        }
+                        cast.Check($"{side}-{phase}", capture && phase == 1);
+                        ++phase;
+                    }
+                }
+                yield return null;
+            }
+            Debug.Log($"Bar passage entering={entering} gap={gap:F4} braced={braced} phase={phase}");
+            Assert.That(phase, Is.EqualTo(5));
+            Assert.That(braced, Is.True);
+            recordGap(gap);
+        }
+
+        private static IEnumerator VisitBar()
+        {
+            BarTestTime.StartFullAttendance(CityBar.DefaultHomeBarId);
             CityGameRoot firstCity = null;
             yield return LoadSceneAndWaitForRoot<CityGameRoot>(
                 SceneIds.City,
@@ -1563,46 +1689,11 @@ namespace BarPromenade.Tests.PlayMode
                 firstCity.Player.GameObject.GetComponent<
                     PlayerDoorActionController>().IsPlaying,
                 Is.True);
-            yield return WaitUntil(
-                () => SceneTransitionService.IsTransitioning,
-                "The source-scene bar door action did not complete.");
-            yield return WaitUntil(
-                () => outgoingCityMusic != null &&
-                      outgoingCityMusic.IsSceneExitFadeRequested,
-                "The City-to-door transition did not request music fade.");
-            Assert.That(
-                outgoingCityMusic.IsSceneExitFadeRequested,
-                Is.True);
-            Assert.That(
-                outgoingCityMusic.IsDetachedForSceneExit,
-                Is.True,
-                "The outgoing theme must leave its scene so the rule " +
-                "fade-out survives the load.");
-            Assert.That(
-                MusicMix.IsFadeOutActive,
-                Is.True,
-                "The city theme must still be fading through the mix.");
-
-            DoorTransitionRoot enteringDoor = null;
-            yield return WaitForLoadedRoot<DoorTransitionRoot>(
-                SceneIds.DoorTransition,
-                DoorTransitionRootName,
-                root => enteringDoor = root);
-            yield return WaitUntil(
-                () => enteringDoor.IsInitialized,
-                "Entering door presentation did not initialize.");
-            Assert.That(
-                enteringDoor.Direction,
-                Is.EqualTo(DoorTransitionDirection.EnterBar));
-            Assert.That(enteringDoor.Camera, Is.Not.Null);
-            Assert.That(SceneTransitionService.IsTransitioning, Is.True);
-            Assert.That(
-                SceneTransitionService.RequestDoorLoad(
-                    SceneIds.City,
-                    DoorTransitionDirection.ExitBar),
-                Is.False,
-                "A second request must not interrupt the door sequence.");
-            Assert.That(GameSessionState.ActiveBarId, Is.EqualTo(expectedBarId));
+            float entryGap = 0f, exitGap = 0f;
+            var cast = new BarDoorCast();
+            yield return WatchBarDoor(true, cast, value => entryGap = value);
+            Assert.That(firstCity.IsDormant, Is.True);
+            Assert.That(outgoingCityMusic.IsSceneExitFadeRequested, Is.True);
 
             BarInteriorRoot interior = null;
             yield return WaitForLoadedRoot<BarInteriorRoot>(
@@ -1612,46 +1703,26 @@ namespace BarPromenade.Tests.PlayMode
             yield return WaitUntil(
                 () => interior.IsInitialized && !SceneTransitionService.IsTransitioning,
                 "Bar transition did not settle.");
-            CityMusicPlayer[] leavingCityMusic =
-                UnityEngine.Object.FindObjectsByType<CityMusicPlayer>(
-                    FindObjectsInactive.Include);
-            for (int i = 0; i < leavingCityMusic.Length; i++)
-            {
-                Assert.That(
-                    leavingCityMusic[i].IsDetachedForSceneExit,
-                    Is.True,
-                    "Only a detached rule fade-out may outlive City.");
-            }
-
-            yield return WaitUntil(
-                () => UnityEngine.Object.FindObjectsByType<CityMusicPlayer>(
-                          FindObjectsInactive.Include).Length == 0,
-                "The city theme must finish its fade-out and then go.");
+            Assert.That(interior.ArrivalPresentation, Is.Null);
+            Assert.That(interior.Player.Interactor.InputEnabled && interior.Player.Motor.InputEnabled, Is.True);
+            Assert.That(interior.Crowd.EntranceHinge.Find("Entrance Door Collision").gameObject.activeInHierarchy, Is.True);
+            yield return WaitUntil(() => !outgoingCityMusic.IsDetachedForSceneExit,
+                "City theme did not return to the parked city.");
             Assert.That(interior.Music, Is.Not.Null);
+            yield return WaitUntil(() => interior.Music.ActiveClip, "Bar theme did not load.");
             Assert.That(
                 interior.Music.ActiveClip.name,
                 Is.EqualTo(BarMusicPlayer.TrackName));
             Assert.That(GameSessionState.ActiveBarId, Is.EqualTo(expectedBarId));
 
+            cast.Check("inside", Environment.GetEnvironmentVariable("BP_BAR_PASSAGE_FRAMES") == "1");
+            Vector3 speaker = interior.Music.transform.localPosition;
             BarExit exit = interior.GetComponentInChildren<BarExit>(true);
             Assert.That(exit, Is.Not.Null);
             PlacePlayerAtDoor(interior.Player, exit);
             exit.Interact(interior.Player.Interactor);
 
-            DoorTransitionRoot exitingDoor = null;
-            yield return WaitForLoadedRoot<DoorTransitionRoot>(
-                SceneIds.DoorTransition,
-                DoorTransitionRootName,
-                root => exitingDoor = root);
-            yield return WaitUntil(
-                () => exitingDoor.IsInitialized,
-                "Exiting door presentation did not initialize.");
-            Assert.That(
-                exitingDoor.Direction,
-                Is.EqualTo(DoorTransitionDirection.ExitBar));
-            Assert.That(exitingDoor.Camera, Is.Not.Null);
-            Assert.That(SceneTransitionService.IsTransitioning, Is.True);
-            Assert.That(GameSessionState.IsReturningToCity, Is.True);
+            yield return WatchBarDoor(false, cast, value => exitGap = value);
 
             CityGameRoot returnedCity = null;
             yield return WaitForLoadedRoot<CityGameRoot>(
@@ -1663,17 +1734,18 @@ namespace BarPromenade.Tests.PlayMode
                 "Return transition did not settle.");
 
             Assert.That(returnedCity.Music, Is.Not.Null);
+            yield return WaitUntil(() => returnedCity.Music.ActiveClip, "City theme did not resume.");
             Assert.That(
                 returnedCity.Music.ActiveClip.name,
                 Is.EqualTo(CityMusicPlayer.TrackName));
-            // The interior's theme leaves through the mix exactly as the
-            // city's did on the way in: detached, fading, then gone. A
-            // resident City wakes in well under that fade, so the tail is
-            // waited out here rather than expected to be gone already.
-            yield return WaitUntil(
-                () => UnityEngine.Object.FindObjectsByType<BarMusicPlayer>(
-                          FindObjectsInactive.Include).Length == 0,
-                "Bar music must stop when City replaces the interior.");
+            Assert.That(returnedCity, Is.SameAs(firstCity));
+            Assert.That(returnedCity.Player.Interactor.InputEnabled && returnedCity.Player.Motor.InputEnabled, Is.True);
+            Assert.That(returnedCity.Player.GameObject.GetComponent<CharacterController>().enabled, Is.True);
+            Assert.That(interior.gameObject.activeInHierarchy, Is.False);
+            Assert.That(interior.Music.IsDetachedForSceneExit, Is.False);
+            Assert.That(interior.Music.transform.localPosition, Is.EqualTo(speaker));
+            Assert.That(interior.Music.Source.spatialBlend, Is.EqualTo(BarMusicPlayer.SpatialBlend));
+            Assert.That(entrance.transform.parent.Find("Bar Door Furniture"), Is.Not.Null);
             Assert.That(returnedCity.Layout.Seed, Is.EqualTo(expectedSeed));
             CollectionAssert.AreEqual(expectedRoads, returnedCity.Layout.RoadEdges);
             Assert.That(
@@ -1703,6 +1775,15 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 GameSessionState.DrinksConsumed,
                 Is.EqualTo(expectedDrinkCount));
+            Assert.That(Mathf.Max(entryGap, exitGap), Is.LessThan(.025f), "Bar door grip missed");
+
+            // Reuse the parked visit. Its cast must be visible before the
+            // interior controller wakes, including when the door opens again.
+            PlacePlayerAtDoor(returnedCity.Player, returnedBar);
+            returnedBar.Interact(returnedCity.Player.Interactor);
+            yield return WatchBarDoor(true, cast, gap => Assert.That(gap, Is.LessThan(.025f)), returning: true);
+            Assert.That(interior.isActiveAndEnabled, Is.True);
+            cast.Check("returned", Environment.GetEnvironmentVariable("BP_BAR_PASSAGE_FRAMES") == "1");
         }
 
         [UnityTest, Timeout(240000)]

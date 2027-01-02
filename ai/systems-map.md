@@ -205,7 +205,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Map arrival ground | Area-owned ground; City lot/XYZ arrivals re-sample land Y and move occupied markers to a clear street. | `ICityMapTeleportGround`, `CityMap{City,MountainRoad}TeleportGround` | Current |
 | Scene transition | Guarded loads/cleanup; closed entrance leaves stay solid and door-action docks clear. | `PlayerDoorAction{Plan,Controller,Target}`, `ApartmentEntranceDoor`, `CityGameRoot` | Current |
 | Area loading | Baked sectors. Gap: district-wide scenery at start. | `AreaTravelService`, `LocationResidency`, `AreaAssetWarmup`, `CityBankStreaming` | Partial |
-| Door shots | Flat ↔ stairs ↔ city live. Others fade to black. | `ApartmentPassage`, `DoorShot`, `DoorTransition{Root,Timeline,Direction}` | Current |
+| Door shots | Flat ↔ stairs ↔ city ↔ bar live. Others fade to black. | `ApartmentPassage`, `DoorShot`, `DoorTransition{Root,Timeline,Direction}` | Current |
 | Session state / checkpoint | Latest scene-entry RAM snapshot; pause restores progress/world. New Game/exit clears; no disk save. | `GameSessionState`, `SessionCheckpointService`, `CheckpointWorldState` | Current |
 | Bar drink service | Menu/repeat/receipt;beer/wine three portions,full wine;guest FIFO/look/nod. | `BarDrink*`, `BarRepeatGesture`, `BarBartenderServiceQueue` | Current |
 | Intoxication and hangover | Sway, falls, poppy, ringing, shared HP, −5 HP/spasm until sip. | `AlcoholBlackout`, `BlackoutHearing`, `HangoverState`, `IntoxicationStatusController` | Current |

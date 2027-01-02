@@ -107,7 +107,9 @@ namespace BarPromenade
 
         private void LateUpdate()
         {
-            if (AutoAdvance) Advance(Time.deltaTime);
+            // During a door passage only the bartender and his working
+            // surface are live. Orders stay with the sleeping shop.
+            if (AutoAdvance && shop && shop.gameObject.activeInHierarchy) Advance(Time.deltaTime);
         }
 
         private bool IsLowBottleAccess => shop?.Timeline != null && shop.Timeline.UsesUnderCounterBottle &&

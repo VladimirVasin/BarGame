@@ -8,6 +8,8 @@ Earlier notes: [`release-notes-2026-11.md`](archive/release-notes-2026-11.md).
 
 ### 2027-01-02
 
+В бар и обратно без склеек. `EnterAndExitBar_ReturnsToSameBarInSameCity`.
+
 У парка открылась школа №3. По будням к восьми ребята идут на уроки. На переменах во дворе играют в мяч, в ливень остаются внутри. После уроков и в выходные их можно встретить на площадках. К вечеру классы гаснут, крыльцо остаётся освещённым. `CitySchoolDay`.
 
 В подъезде завал, у №2 свет. E — постучать к соседям или подёргать решётку. `UnderStairs_OpenRecessKeepsHallClear`, `NeighbourKnocksAndLockedWicket`.

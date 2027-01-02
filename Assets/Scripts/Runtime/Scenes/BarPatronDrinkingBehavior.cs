@@ -435,6 +435,7 @@ namespace BarPromenade
         private bool keepDrinkInHand;
         private Renderer surfaceRenderer;
         private Bounds surfaceBounds;
+        private Vector3 localBottleRest, localTableSupport;
         private bool actionWasActive;
         private bool isInitialized;
         private Transform conversationPartner;
@@ -1322,8 +1323,25 @@ namespace BarPromenade
             tableSupportPoint = supportPoint;
         }
 
+        // The door shot moves the whole table twice. Rebuild world targets
+        // from the unchanged tabletop so repeat visits cannot accumulate drift.
+        internal void RefreshSurfaceContacts()
+        {
+            if (!surfaceRenderer) return;
+            var surface = surfaceRenderer.transform;
+            surfaceBounds = surfaceRenderer.bounds;
+            bottleRestPoint = surface.TransformPoint(localBottleRest);
+            tableSupportPoint = surface.TransformPoint(localTableSupport);
+        }
+
         private void CompleteInitialization(bool usesTableLean)
         {
+            if (surfaceRenderer)
+            {
+                var surface = surfaceRenderer.transform;
+                localBottleRest = surface.InverseTransformPoint(bottleRestPoint);
+                localTableSupport = surface.InverseTransformPoint(tableSupportPoint);
+            }
             AcquireAnimatorCulling();
             // The city graph normally culls transform updates off camera.
             // Sample the actual seated/standing base before caching it; this

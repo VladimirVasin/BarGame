@@ -34,16 +34,43 @@ namespace BarPromenade
             return true;
         }
 
+        // The closing route can start across the hall. Let the normal approach
+        // own that walk and reserve travel only at the measured handle contact.
+        internal static bool BeginBarPassage(PlayerDoorActionTarget handle, PlayerInteractor interactor,
+            out string operationId)
+        {
+            operationId = CreateOperationId();
+            if (IsTransitioning || interactor.gameObject.scene != SceneManager.GetActiveScene()) return false;
+            var action = interactor.GetComponent<PlayerDoorActionController>();
+            var entrance = handle.GetComponent<BarEntrance>();
+            var bar = entrance ? null : handle.GetComponentInParent<BarInteriorRoot>();
+            var city = entrance ? FindAnyObjectByType<CityGameRoot>() : null;
+            if (!action || !action.AtHandle || (entrance ? !city || city.Player.Interactor != interactor :
+                !bar || bar.Player.Interactor != interactor)) return false;
+            string target = entrance ? SceneIds.BarInterior : SceneIds.City;
+            var direction = entrance ? DoorTransitionDirection.EnterBar : DoorTransitionDirection.ExitBar;
+            if (!TryReserveTransition(target, operationId, "door", direction.ToString())) return false;
+
+            passageActor = action.GetComponent<PlayerMotor>();
+            instance.StartCoroutine(instance.ExecuteSafely(
+                instance.CrossStreet(city, null, action, handle, () => action.AtHandle, entrance, bar)));
+            return true;
+        }
+
         // The district, traffic and weather always run in city coordinates.
         // Attach the ground floor to the porch only while the door is in shot.
         private IEnumerator CrossStreet(CityGameRoot city, StairwellInteriorRoot stairs,
-            PlayerDoorActionController action, PlayerDoorActionTarget handle, Func<bool> hasGrip)
+            PlayerDoorActionController action, PlayerDoorActionTarget handle, Func<bool> hasGrip,
+            BarEntrance entrance = null, BarInteriorRoot bar = null)
         {
             bool entering = city;
             string target = activeTargetScene;
             Scene source = action.gameObject.scene;
             var arrival = GameSessionState.StairwellArrival;
-            var resident = entering ? null : LocationResidency.Find(target);
+            bool pub = entrance || bar;
+            string previousBar = GameSessionState.ActiveBarId;
+            if (entrance) GameSessionState.EnterBar(entrance.BarId);
+            var resident = entering && !pub ? null : LocationResidency.Find(target);
             activeResident = resident != null;
             Scene destination = resident?.Scene ?? default;
             var suspended = new List<GameObject>();
@@ -53,7 +80,7 @@ namespace BarPromenade
             AsyncOperation load = null;
             try
             {
-                shot.ApproachStreet(city, stairs, handle);
+                shot.ApproachStreet(city, stairs, handle, entrance, bar);
                 if (resident == null)
                 {
                     var stale = SceneManager.GetSceneByName(target);
@@ -80,7 +107,7 @@ namespace BarPromenade
                 if (!action || !action.AtHandle) yield break;
                 if (entering)
                 {
-                    if (HomeMailbox.HasMail)
+                    if (!pub && HomeMailbox.HasMail)
                     {
                         HomeEntrance.ShowMailReminder(city.Player.Interactor);
                         yield break;
@@ -91,15 +118,16 @@ namespace BarPromenade
                     // Keep drawing the live grip above the city as its first district
                     // streams in. Only the new camera may be adopted by the installer.
                     shot.YieldMainCamera();
-                    RequestOutgoingMusicFade();
-                    GameSessionState.PrepareHomeReturn();
+                    var departingBar = pub ? LocationResidency.CaptureSource(source, target) : null;
+                    RequestOutgoingMusicFade(departingBar);
+                    if (pub) GameSessionState.PrepareCityReturn();
+                    else GameSessionState.PrepareHomeReturn();
                     if (load != null)
                     {
                         shot.BeginStreetPause(handle);
                         load.completed += _ =>
                         {
-                            if (shot && stairs && stairs.CameraFollow)
-                                stairs.CameraFollow.Camera.GetComponent<AudioListener>().enabled = false;
+                            if (shot) shot.SuspendSourceListener();
                         };
                         load.allowSceneActivation = true;
                         while (!load.isDone) yield return null;
@@ -128,7 +156,18 @@ namespace BarPromenade
                     ReleaseComposition();
                     city = FindAnyObjectByType<CityGameRoot>();
                     if (!city || !city.IsInitialized) yield break;
-                    foreach (var root in source.GetRootGameObjects())
+                    if (pub)
+                    {
+                        if (!city.World.TryGetBar(previousBar, out entrance))
+                            entrance = city.World.Bars[0]; // Direct editor start has no lot id.
+                        shot.BindBar(entrance, bar);
+                    }
+                    if (departingBar != null)
+                    {
+                        LocationResidency.Park(departingBar);
+                        parked = departingBar;
+                    }
+                    else foreach (var root in source.GetRootGameObjects())
                     {
                         if (!root.activeSelf) continue;
                         suspended.Add(root);
@@ -136,14 +175,24 @@ namespace BarPromenade
                     }
                 }
 
+                if (pub && entering)
+                {
+                    if (resident != null)
+                        foreach (var root in destination.GetRootGameObjects())
+                            if (root.TryGetComponent(out bar)) break;
+                    shot.BindBar(entrance, bar);
+                }
                 passageActor = city.Player.Motor;
                 shot.JoinStreet(city, handle, action.transform);
                 yield return shot.Cross();
                 shot.SealStreet();
                 if (entering)
                 {
-                    GameSessionState.EnterHome();
-                    GameSessionState.PrepareStairwellArrival(StairwellArrivalKind.StreetDoor);
+                    if (!pub)
+                    {
+                        GameSessionState.EnterHome();
+                        GameSessionState.PrepareStairwellArrival(StairwellArrivalKind.StreetDoor);
+                    }
                     var outgoing = LocationResidency.CaptureSource(source, target);
                     if (outgoing == null) yield break;
                     RequestOutgoingMusicFade(outgoing);
@@ -152,18 +201,29 @@ namespace BarPromenade
                     if (!SceneManager.SetActiveScene(destination)) yield break;
                     installed = true;
                     PreparedPassage = shot;
-                    if (!TryEnterDestination(destination, null)) yield break;
+                    if (!TryEnterDestination(destination, resident)) yield break;
                     PreparedPassage = null;
-                    stairs = FindAnyObjectByType<StairwellInteriorRoot>();
-                    if (!stairs || !stairs.IsInitialized) yield break;
-                    passageActor = stairs.Player.Motor;
-                    shot.ArriveInside(stairs);
+                    if (pub)
+                    {
+                        bar = FindAnyObjectByType<BarInteriorRoot>();
+                        if (!bar || !bar.IsInitialized) yield break;
+                        passageActor = bar.Player.Motor;
+                        shot.ArriveInside(bar.Player, Camera.main.GetComponent<PlayerCameraFollow>());
+                    }
+                    else
+                    {
+                        stairs = FindAnyObjectByType<StairwellInteriorRoot>();
+                        if (!stairs || !stairs.IsInitialized) yield break;
+                        passageActor = stairs.Player.Motor;
+                        shot.TrackLanding(stairs);
+                        shot.ArriveInside(stairs.Player, stairs.CameraFollow);
+                    }
                 }
                 committed = true;
-                var unload = entering ? null : SceneManager.UnloadSceneAsync(source);
+                var unload = entering || parked != null ? null : SceneManager.UnloadSceneAsync(source);
                 yield return shot.ReturnCamera();
                 while (unload != null && !unload.isDone) yield return null;
-                if (!entering) AreaAssetWarmup.NoteEviction();
+                if (unload != null) AreaAssetWarmup.NoteEviction();
                 yield return LocationResidency.Trim(target);
             }
             finally
@@ -176,7 +236,8 @@ namespace BarPromenade
                 }
                 if (!committed)
                 {
-                    GameSessionState.PrepareStairwellArrival(arrival);
+                    if (pub) GameSessionState.EnterBar(previousBar);
+                    else GameSessionState.PrepareStairwellArrival(arrival);
                     if (!entering) GameSessionState.CompleteCityReturn();
                     if (source.isLoaded)
                     {

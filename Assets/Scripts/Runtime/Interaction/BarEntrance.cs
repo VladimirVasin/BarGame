@@ -7,6 +7,7 @@ namespace BarPromenade
         public const string ClosedFeedbackKey = "interaction.bar_closed";
 
         public string BarId { get; private set; } = string.Empty;
+        internal CityEntranceForecourtPlan Forecourt { get; set; }
         public Vector3 ReturnPosition { get; private set; }
         public string PromptKey => BarBusinessHours.IsOpen(GameSessionState.GameMinuteOfDay)
             ? "interaction.enter_bar"
@@ -76,23 +77,8 @@ namespace BarPromenade
             // Refuse before the transition or session context acquires anything.
             if (RefuseWhenClosed(interactor)) return;
 
-            PlayerMotor motor = interactor == null
-                ? null
-                : interactor.GetComponent<PlayerMotor>();
-            motor?.SetInputEnabled(false);
-            bool accepted = SceneTransitionService.RequestDoorLoad(
-                SceneIds.BarInterior,
-                DoorTransitionDirection.EnterBar,
-                out string operationId);
-            if (accepted)
-            {
-                GameSessionState.EnterBar(BarId);
-            }
-            else
-            {
-                motor?.SetInputEnabled(true);
-            }
-
+            bool accepted = SceneTransitionService.BeginBarPassage(
+                GetComponent<PlayerDoorActionTarget>(), interactor, out string operationId);
             LogResult(
                 accepted,
                 operationId,

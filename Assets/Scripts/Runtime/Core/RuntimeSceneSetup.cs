@@ -214,6 +214,10 @@ namespace BarPromenade
             return camera;
         }
 
+        internal static readonly DayNightVisualSample BarLighting = new(
+            new Color(.92f, .82f, .72f), .55f, new Color(.24f, .19f, .16f),
+            .65f, .42f, CityMoonlightRotation, 0f);
+
         public static Camera EnsureBarInterior()
         {
             Camera camera = EnsureCamera(new Color(0.09f, 0.045f, 0.035f));
@@ -223,14 +227,12 @@ namespace BarPromenade
             // the moodiest interior, but the ambient floor keeps the
             // hall and its guests legible between the lamp pools and
             // a softer shadow lets the directional act as fill.
-            ConfigureDirectionalLighting(
-                new Color(0.92f, 0.82f, 0.72f),
-                0.55f,
-                new Color(0.24f, 0.19f, 0.16f),
-                0.42f);
+            var light = BarLighting;
+            ConfigureDirectionalLighting(light.DirectionalLightColor, light.DirectionalLightIntensity,
+                light.AmbientLightColor, light.ShadowStrength, light.DirectionalLightRotation);
 
             RenderSettings.fog = false;
-            RenderSettings.reflectionIntensity = 0.65f;
+            RenderSettings.reflectionIntensity = light.ReflectionIntensity;
             DynamicGI.UpdateEnvironment();
             return camera;
         }

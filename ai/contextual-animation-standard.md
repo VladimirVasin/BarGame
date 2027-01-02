@@ -99,8 +99,8 @@ restoration. The wristwatch uses this path with a reversible timeline.
 ## Scene doors
 
 Brace left as the right takes the handle. Creak on motion only.
-Flat ↔ stairs ↔ City keep DoorUseLoop. Track the shoulder, levers and
-edge through both swings. Other travel uses the insert below.
+Flat ↔ stairs ↔ City ↔ bar keep DoorUseLoop. Track shoulder, grips and
+edge both ways. Other doors use the insert below.
 
 User exception 2026-12-24 (architecture notes). Bind each side separately
 with `BindTravel` and a unique `DoorView` in `build-door-shots-3d-model.py`.

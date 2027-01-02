@@ -5,6 +5,7 @@ namespace BarPromenade
 {
     public sealed class BarExit : MonoBehaviour, IInteractable
     {
+        internal BarCrowdController Crowd { get; set; }
         public string PromptKey => "interaction.exit_bar";
         public Vector3 InteractionPosition => transform.position;
 
@@ -18,7 +19,7 @@ namespace BarPromenade
         {
             PlayerDoorActionTarget doorAction =
                 GetComponent<PlayerDoorActionTarget>();
-            return !SceneTransitionService.IsTransitioning &&
+            return !SceneTransitionService.IsTransitioning && (!Crowd || !Crowd.UsingEntrance) &&
                    doorAction != null &&
                    doorAction.CanInteract(interactor);
         }
@@ -68,23 +69,8 @@ namespace BarPromenade
 
         private void CompleteDoorAction(PlayerInteractor interactor)
         {
-            PlayerMotor motor = interactor == null
-                ? null
-                : interactor.GetComponent<PlayerMotor>();
-            motor?.SetInputEnabled(false);
-            bool accepted = SceneTransitionService.RequestDoorLoad(
-                SceneIds.City,
-                DoorTransitionDirection.ExitBar,
-                out string operationId);
-            if (accepted)
-            {
-                GameSessionState.PrepareCityReturn();
-            }
-            else
-            {
-                motor?.SetInputEnabled(true);
-            }
-
+            bool accepted = SceneTransitionService.BeginBarPassage(
+                GetComponent<PlayerDoorActionTarget>(), interactor, out string operationId);
             LogResult(
                 accepted,
                 operationId,

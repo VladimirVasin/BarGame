@@ -176,7 +176,8 @@ namespace BarPromenade
                 travel = target;
                 hands ??= new VillageWorkroomHandContacts(transform, GetComponentInChildren<Player3DAssetRegistry>());
                 if (target.Shot.id is not (nameof(DoorView.FlatOut) or nameof(DoorView.FlatIn)
-                    or nameof(DoorView.StreetOut) or nameof(DoorView.StreetIn)))
+                    or nameof(DoorView.StreetOut) or nameof(DoorView.StreetIn)
+                    or nameof(DoorView.BarIn) or nameof(DoorView.BarOut)))
                     preparation = Resources.LoadAsync<GameObject>(target.Shot.Resource);
             }
             return accepted;

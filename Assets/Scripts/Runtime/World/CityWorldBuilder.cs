@@ -2031,6 +2031,7 @@ namespace BarPromenade
             trigger.isTrigger = true;
             trigger.radius = 0.78f;
             BarEntrance entrance = entranceObject.AddComponent<BarEntrance>();
+            entrance.Forecourt = apron;
             entrance.Configure(
                 lot.BarId,
                 lot.SidewalkArrivalPosition +

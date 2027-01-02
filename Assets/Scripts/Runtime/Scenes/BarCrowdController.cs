@@ -107,6 +107,18 @@ namespace BarPromenade
         private Transform door;
         private Quaternion closedDoorRotation;
         private float doorOpen;
+        internal Transform EntranceHinge => door;
+        internal Transform GuestRoot => visit.Root;
+        internal bool UsingEntrance => doorOpen > 0f || transit?.Phase is
+            TransitPhase.OpeningForArrival or TransitPhase.OpeningForDeparture or TransitPhase.CrossingOut;
+        internal PlayerDoorActionTarget HeroDoor { get; set; }
+
+        internal void BindService(Func<string, bool> available, Func<BarPatron, bool> departure)
+        {
+            isAnchorAvailable = available;
+            canDepart = departure;
+        }
+
         private Transit transit;
         private int routeCount;
         private int seed;
@@ -161,8 +173,7 @@ namespace BarPromenade
             seed = attendanceSeed;
             random = unchecked((uint)seed ^ (uint)GameSessionState.GameDayIndex * 0x9E3779B9u ^
                                (uint)(GameSessionState.GameMinuteOfDay / 60) * 0x85EBCA6Bu) | 1u;
-            isAnchorAvailable = anchorAvailable;
-            canDepart = safeToDepart;
+            BindService(anchorAvailable, safeToDepart);
             visit = BarPatronWorldBuilder.CreateVisit(transform, layout, room);
             slots = new BarPatron[visit.Count];
             abandoned = new BarAbandonedDrink[visit.Count];
@@ -240,6 +251,7 @@ namespace BarPromenade
             if (!float.IsFinite(deltaTime) || deltaTime < 0f) throw new ArgumentOutOfRangeException(nameof(deltaTime));
             if (!IsInitialized || !isActiveAndEnabled || GameTimeScaleRuntime.IsPaused ||
                 !GameSessionState.IsGameTimeRunning) return;
+            if (HeroDoor && (HeroDoor.IsPerforming || SceneTransitionService.IsTransitioning)) return;
             RefreshTarget();
             AdvanceWashroomSchedule(deltaTime);
             // A hitch cannot skip doorway or contact phases. Calendar authority

@@ -9,7 +9,7 @@ namespace BarPromenade
 {
     internal sealed partial class ApartmentPassage
     {
-        private bool street, toStairs, streetJoined;
+        private bool street, enteringStreetDoor, streetJoined;
         private Quaternion streetBasis;
         private Vector3 streetExit, nativeDoor, porch;
         private Transform worldOwner, fitting, lining;
@@ -31,26 +31,36 @@ namespace BarPromenade
         private float cityWeight, fogDensity, passed;
         private bool cityFog;
 
-        internal void ApproachStreet(CityGameRoot city, StairwellInteriorRoot stairs, PlayerDoorActionTarget handle)
+        internal void ApproachStreet(CityGameRoot city, StairwellInteriorRoot stairs, PlayerDoorActionTarget handle,
+            BarEntrance entrance, BarInteriorRoot bar)
         {
-            street = inward = true; // Both street levers are on the left as seen from the approach.
-            toStairs = city;
+            street = true;
+            barDoor = entrance || bar;
+            barSource = bar;
+            if (bar) musicDock = bar.Music.transform.localPosition;
+            inward = handle.Shot.hinge > 0f;
+            enteringStreetDoor = city;
             streetBasis = Quaternion.LookRotation(-handle.Plan.EntryFacingDirection);
             sill = handle.HandlePosition - streetBasis * handle.Shot.grip;
-            sourceFollow = city ? city.Camera.GetComponent<PlayerCameraFollow>() : stairs.CameraFollow;
+            sourceFollow = city ? city.Camera.GetComponent<PlayerCameraFollow>() :
+                bar ? Camera.main.GetComponent<PlayerCameraFollow>() : stairs.CameraFollow;
             FrameDoor(sourceFollow);
             sourceDepth = view.depth;
             loops = Array.Empty<AudioSource>();
+            if (!city)
+            {
+                insideLight = new DoorLighting(Quaternion.identity);
+                sourceSun = RenderSettings.sun;
+            }
             if (stairs)
             {
                 stairSource = stairs;
-                insideLight = new DoorLighting(Quaternion.identity);
-                sourceSun = RenderSettings.sun;
                 Layout = stairs.Layout;
                 world = stairs.World;
             }
         }
 
+        private PlayerRuntime InteriorActor => barSource ? barSource.Player : stairSource.Player;
         private PlayerDoorActionTarget waitingHandle;
         private PlayerDoorActionController waitingAction;
         private float listenTime, settle, pushCloser;
@@ -60,11 +70,11 @@ namespace BarPromenade
         internal void BeginStreetPause(PlayerDoorActionTarget handle)
         {
             waitingHandle = handle;
-            waitingAction = stairSource.Player.GameObject.GetComponent<PlayerDoorActionController>();
+            waitingAction = InteriorActor.GameObject.GetComponent<PlayerDoorActionController>();
             waitingAction.ShotOwnsGrip = true;
-            rig = new DoorPassageRig(stairSource.Player, Path, FootOffset);
+            rig = new DoorPassageRig(InteriorActor, Path, FootOffset);
 
-            var mouth = ((Player3DCharacterPresentation)stairSource.Player.Visual).Registry.Anchors.Mouth;
+            var mouth = ((Player3DCharacterPresentation)InteriorActor.Visual).Registry.Anchors.Mouth;
             breathSource = Pivot(mouth, "Street sigh", Vector3.zero).gameObject.AddComponent<AudioSource>();
             breathSource.playOnAwake = false;
             // Composition will pause the city. The on-camera actor stays live.
@@ -99,7 +109,7 @@ namespace BarPromenade
         private void PlayBreath(RetroSfxId cue, float duration, float gain)
         {
             // Variant zero in both banks comes from the same male take.
-            var clip = stairSource.Audio.GetClip(cue);
+            var clip = (barSource ? barSource.Audio : stairSource.Audio).GetClip(cue);
             if (!clip || !breathSource) return;
             breathSource.clip = clip;
             breathSource.pitch = clip.length / duration;
@@ -146,7 +156,7 @@ namespace BarPromenade
             if (arc <= 0f) return;
             // Express the boom in door space so the end of the arc survives
             // the change from the landing to the city's coordinate system.
-            Vector3 actor = Joined ? dock : stairSource.Player.Motor.transform.position - sill;
+            Vector3 actor = Joined ? dock : InteriorActor.Motor.transform.position - sill;
             float drift = Ease((listenTime - ProfileStart + .35f) / ProfileHold);
             Vector3 face = actor + Vector3.up * 1.56f - Basis * Vector3.forward * .15f;
             var framing = Quaternion.Inverse(Quaternion.LookRotation(face - offset)) * rotation;
@@ -181,10 +191,15 @@ namespace BarPromenade
 
         internal void YieldMainCamera()
         {
-            CarryBed(stairSource.Ambience);
+            CarryBed(barSource ? barSource.Ambience : stairSource.Ambience);
             landingListener = view.GetComponent<AudioListener>();
             view.tag = "Untagged";
             view.depth = 100f;
+        }
+
+        internal void SuspendSourceListener()
+        {
+            if (landingListener) landingListener.enabled = false;
         }
 
         // The installer needs its own sun and MainCamera. Between its slices
@@ -249,19 +264,20 @@ namespace BarPromenade
             outdoor = city;
             if (outgoingBed) outgoingBed.Source.ignoreListenerPause = ignoredPause;
             RestoreLandingPause();
-            if (toStairs)
+            if (enteringStreetDoor && !barDoor)
                 ReceiveBed(Pivot(transform, "Stairwell Ambience", Vector3.zero)
                     .gameObject.AddComponent<StairwellAmbiencePlayer>());
-            var entrance = city.World.PlayerHome;
-            var exterior = entrance.GetComponent<PlayerDoorActionTarget>();
+            var exterior = barDoor ? barEntrance.GetComponent<PlayerDoorActionTarget>() :
+                city.World.PlayerHome.GetComponent<PlayerDoorActionTarget>();
             Quaternion outside = Quaternion.LookRotation(-exterior.Plan.EntryFacingDirection);
             Quaternion inside = outside * Quaternion.Euler(0f, 180f, 0f);
             porch = exterior.HandlePosition - outside * exterior.Shot.grip;
-            hillside = city.Layout.SummitHome;
+            hillside = barDoor ? null : city.Layout.SummitHome;
             dock = Quaternion.Inverse(streetBasis) * (actor.position - sill);
-            streetBasis = toStairs ? outside : inside;
+            streetBasis = enteringStreetDoor ? outside : inside;
             dock = Basis * dock;
-            facing = Basis * Quaternion.Euler(0f, 180f, 0f);
+            facing = barDoor && !enteringStreetDoor ? Basis * handle.Gesture.EntryRotation :
+                Basis * Quaternion.Euler(0f, 180f, 0f);
             player = city.Player;
             interaction = player.GameObject.GetComponent<PlayerAnimatedInteractionController>();
             follow = city.Camera.GetComponent<PlayerCameraFollow>();
@@ -271,15 +287,16 @@ namespace BarPromenade
 
             // The plaster extends 21 cm behind the inside face of the door.
             // Seat it behind the facade so the two walls never share a plane.
-            door = world.StreetDoor;
-            nativeDoor = door.position;
-            worldOwner = world.Root.parent;
+            var interior = barDoor ? barRoom : world.Root;
+            nativeDoor = barDoor ? BarSill : world.StreetDoor.position;
+            worldOwner = interior.parent;
             room = new GameObject("Street threshold").transform;
-            room.SetPositionAndRotation(porch + inside * (Vector3.forward * .27f - nativeDoor), inside);
-            world.Root.SetParent(room, false);
+            room.SetPositionAndRotation(porch + inside * (Vector3.forward * SillDepth - nativeDoor), inside);
+            interior.SetParent(room, false);
             if (carriedLanding) carriedLanding.transform.SetParent(room, false);
-            sill = toStairs ? porch : door.position;
-            streetExit = toStairs ? room.TransformPoint(Layout.StreetSpawn) : entrance.ReturnPosition;
+            sill = enteringStreetDoor ? porch : room.TransformPoint(nativeDoor);
+            streetExit = enteringStreetDoor ? room.TransformPoint(InsideSpawn) :
+                barDoor ? barEntrance.ReturnPosition : city.World.PlayerHome.ReturnPosition;
             streetJoined = true;
 
             daylight = city.DayNight;
@@ -287,24 +304,11 @@ namespace BarPromenade
             cityWeight = cityGrade ? cityGrade.weight : 0f;
             cityFog = RenderSettings.fog;
             fogDensity = RenderSettings.fogDensity;
-            insideLight = new DoorLighting(inside, RuntimeSceneSetup.StairwellLighting);
-            if (toStairs)
-            {
-                landingMood = Pivot(room, "Stairwell Atmosphere", Vector3.zero)
-                    .gameObject.AddComponent<StairwellInteriorAtmosphere>();
-                landingMood.Initialize();
-            }
-            else
-            {
-                landingMood = stairSource.Atmosphere;
-                landingMood.transform.SetParent(room, false);
-            }
-            landingLight = landingMood.PracticalLights[0];
-            tube = landingLight.GetComponent<StairwellLightFlicker>();
-            entryLight = landingLight.intensity / tube.CurrentFactor;
+            insideLight = new DoorLighting(inside, InteriorLighting);
+            if (barDoor) JoinBar(handle.Shot);
+            else MountLanding(handle);
             var lamps = daylight.HomeAtmosphere;
-            // Unshadowed street fixtures can reach through the plaster.
-            // Only inspect the local pool once, then follow its live power.
+            // Unshadowed street fixtures can reach through plaster.
             for (int i = 0; lamps && i < lamps.StreetLightPool.Count; ++i)
             {
                 var lamp = lamps.StreetLightPool[i];
@@ -312,14 +316,12 @@ namespace BarPromenade
                 float reach = lamp.range + 3f;
                 if ((lamp.transform.position - porch).sqrMagnitude <= reach * reach) nearbyLights.Add(i);
             }
-            MountStreetDoor(entrance.transform.parent, handle.Shot);
             SetPalmSpot(handle.Shot);
 
-            // The city's lot and the stair's wall are deliberately solid for
-            // normal play. Only this guided capsule traverses their overlap.
+            // The city's lot and the interior wall stay solid during normal play.
             originalArea = player.Motor.ExchangeWalkableArea(null);
             capsule = player.GameObject.GetComponent<CharacterController>();
-            if (!toStairs)
+            if (!enteringStreetDoor)
             {
                 player.Motor.Teleport(sill + dock);
                 player.Motor.transform.rotation = facing;
@@ -337,6 +339,26 @@ namespace BarPromenade
             Present();
         }
 
+        private void MountLanding(PlayerDoorActionTarget handle)
+        {
+            door = world.StreetDoor;
+            if (enteringStreetDoor)
+            {
+                landingMood = Pivot(room, "Stairwell Atmosphere", Vector3.zero)
+                    .gameObject.AddComponent<StairwellInteriorAtmosphere>();
+                landingMood.Initialize();
+            }
+            else
+            {
+                landingMood = stairSource.Atmosphere;
+                landingMood.transform.SetParent(room, false);
+            }
+            landingLight = landingMood.PracticalLights[0];
+            tube = landingLight.GetComponent<StairwellLightFlicker>();
+            entryLight = landingLight.intensity / tube.CurrentFactor;
+            MountStreetDoor(outdoor.World.PlayerHome.transform.parent, handle.Shot);
+        }
+
         // The leaf admits local spill before the eye crosses. The sky,
         // exposure and haze instead follow the lens, including the turn back.
         private void BlendStreet(Vector3 offset)
@@ -344,7 +366,7 @@ namespace BarPromenade
             float depth = Vector3.Dot(offset, Basis * Vector3.back);
             float crossing = Ease((depth + .52f) / 1.56f);
             passed = Mathf.Max(passed, .55f * crossing + .45f * Ease((through - .12f) / .82f));
-            float exterior = toStairs ? 1f - passed : passed;
+            float exterior = enteringStreetDoor ? 1f - passed : passed;
             var sample = daylight.CurrentSample;
             outsideLight = new DoorLighting(Quaternion.identity, sample);
             insideLight.BlendTo(outsideLight, exterior, exterior);
@@ -352,14 +374,15 @@ namespace BarPromenade
             RenderSettings.fogDensity = fogDensity * exterior;
             RenderSettings.fog = cityFog && exterior > 0f;
             if (cityGrade) cityGrade.weight = cityWeight * exterior;
-            landingMood.PostProcessVolume.weight = 1f - exterior;
-            bool onLanding = toStairs == Closing;
+            (barDoor ? barMood : landingMood.PostProcessVolume).weight = 1f - exterior;
+            bool onLanding = enteringStreetDoor == Closing;
             float spill = Ease(Swing);
-            landingLight.intensity = entryLight * tube.CurrentFactor * (onLanding ? 1f : spill);
+            if (barDoor) SetBarLight(onLanding ? 1f : spill);
+            else landingLight.intensity = entryLight * tube.CurrentFactor * (onLanding ? 1f : spill);
             SetStreetSpill(onLanding ? spill : 1f);
             // The exterior facade casts into the temporary landing. Ease
             // away its shadow before switching to the interior shadow map.
-            if (toStairs && Closing && RenderSettings.sun)
+            if (enteringStreetDoor && Closing && RenderSettings.sun)
                 RenderSettings.sun.shadowStrength *= Ease(orbit);
         }
 
@@ -386,14 +409,14 @@ namespace BarPromenade
 
         internal StairwellAmbiencePlayer TakeStreetAmbience(Transform owner)
         {
-            if (!street || !toStairs || !incomingBed) return null;
+            if (!street || !enteringStreetDoor || !incomingBed) return null;
             incomingBed.transform.SetParent(owner, false);
             return (StairwellAmbiencePlayer)incomingBed;
         }
 
         internal StairwellInteriorAtmosphere TakeStreetAtmosphere(Transform owner)
         {
-            if (!street || !toStairs || !landingMood) return null;
+            if (!street || !enteringStreetDoor || !landingMood) return null;
             landingMood.transform.SetParent(owner, false);
             SceneAmbientLight.Apply(RuntimeSceneSetup.StairwellLighting.AmbientLightColor);
             return landingMood;
@@ -409,11 +432,11 @@ namespace BarPromenade
                     Hide(part.Renderer.transform);
                 if (part.SourceName == "Player Home Entrance Door") exteriorLeaf = part.Renderer.transform;
                 if (part.SourceName == "Entry Recess Back Wall") lining = part.Renderer.transform;
-                if (part.SourceName == "Player Home Entrance Door Frame" && !toStairs) Hide(part.Renderer.transform);
+                if (part.SourceName == "Player Home Entrance Door Frame" && !enteringStreetDoor) Hide(part.Renderer.transform);
             }
             var exteriorGrip = building.Find("StreetIn Hardware");
             liningPosition = lining.localPosition;
-            if (toStairs)
+            if (enteringStreetDoor)
             {
                 Hide(door.Find("Street Door Leaf"));
                 Hide(door.Find("Street Door Hardware"));
@@ -475,6 +498,8 @@ namespace BarPromenade
         private float StreetHeight(Vector3 position)
         {
             float y = porch.y;
+            if (barEntrance && barEntrance.Forecourt != null)
+                y = barEntrance.Forecourt.SampleTop(position);
             if (hillside != null && hillside.TrySampleApproach(new Vector2(position.x, position.z), out float top))
                 y = top;
             return y + PlayerFactory.GroundedRootOffset;
@@ -508,7 +533,8 @@ namespace BarPromenade
                 RenderSettings.fog = cityFog;
                 if (cityGrade) cityGrade.weight = cityWeight;
             }
-            world.Root.SetParent(worldOwner, false);
+            if (barDoor) RestoreBar();
+            else world.Root.SetParent(worldOwner, false);
             room.gameObject.SetActive(false);
             Destroy(room.gameObject);
             if (originalArea != null) player.Motor.ExchangeWalkableArea(originalArea);
@@ -518,7 +544,7 @@ namespace BarPromenade
                 CombatCorpseTraversal.NotifyColliderEnabled(capsule);
             }
             player.Motor.CancelInteractionPoseMove();
-            if (toStairs)
+            if (enteringStreetDoor)
             {
                 player.Motor.SetInputEnabled(true);
                 player.Interactor.SetInputEnabled(true);
@@ -527,22 +553,27 @@ namespace BarPromenade
             Physics.SyncTransforms();
         }
 
-        internal void ArriveInside(StairwellInteriorRoot stairs)
+        private float SillDepth => barDoor ? BarDepth : .27f;
+        private Vector3 InsideSpawn => barDoor ? barLayout.PlayerSpawn : Layout.StreetSpawn;
+        private DayNightVisualSample InteriorLighting => barDoor ? RuntimeSceneSetup.BarLighting : RuntimeSceneSetup.StairwellLighting;
+        internal void TrackLanding(StairwellInteriorRoot stairs) => TrackLoops(stairs, null);
+
+        internal void ArriveInside(PlayerRuntime actor, PlayerCameraFollow camera)
         {
+            if (barDoor) ReturnBarCast();
             // Map the camera with the same relative pose as the final stride.
             var rotation = Quaternion.Euler(0f, 180f, 0f);
             var map = rotation * Quaternion.Inverse(Basis);
-            var eye = Layout.StreetSpawn + map * (view.transform.position - streetExit);
+            var eye = InsideSpawn + map * (view.transform.position - streetExit);
             var angle = map * view.transform.rotation;
             float lens = view.fieldOfView;
             streetBasis = rotation;
-            sill = nativeDoor + Vector3.back * .27f;
-            TrackLoops(stairs, null);
+            sill = nativeDoor + Vector3.back * SillDepth;
             SetLoops(0f);
-            player = stairs.Player;
+            player = actor;
             player.Motor.SetInputEnabled(false);
             player.Interactor.SetInputEnabled(false);
-            follow = stairs.CameraFollow;
+            follow = camera;
             follow.SetOrbitInputEnabled(false);
             view = follow.Camera;
             view.transform.SetPositionAndRotation(eye, angle);
@@ -554,8 +585,8 @@ namespace BarPromenade
         private void ReleaseStreet(bool committed)
         {
             if (haveBounce) SetLandingBounce(1f);
-            if (toStairs && returning && RenderSettings.sun)
-                RenderSettings.sun.shadowStrength = RuntimeSceneSetup.StairwellLighting.ShadowStrength;
+            if (enteringStreetDoor && returning && RenderSettings.sun)
+                RenderSettings.sun.shadowStrength = InteriorLighting.ShadowStrength;
             if (waitingAction || waitingHandle) EndListening();
             SealStreet();
             if (follow)
@@ -565,6 +596,7 @@ namespace BarPromenade
                 player.Interactor.SetInputEnabled(true);
             }
             if (committed) return;
+            if (barDoor) CancelBarCast();
             EndCitySetup();
             if (sourceSun) sourceSun.enabled = true;
             if (streetJoined && player.Motor)

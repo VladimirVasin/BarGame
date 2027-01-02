@@ -53,6 +53,8 @@ namespace BarPromenade
             float depth = Mathf.Clamp(shot.grip.z - .077f, .022f, .065f);
             switch (shot.id)
             {
+                case nameof(DoorView.BarIn): x = .18f; depth = .0425f; break;
+                case nameof(DoorView.BarOut): x = .47f; depth = .0785f; break;
                 case nameof(DoorView.StreetOut): x = -.14f; depth = .065f; break;
                 case nameof(DoorView.StreetIn): x = .06f; depth = .05f; break;
                 case nameof(DoorView.FlatIn): x = .025f; depth = .065f; break;

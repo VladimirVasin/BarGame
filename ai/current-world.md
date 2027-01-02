@@ -1914,18 +1914,17 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   camera initializes, so the leaf is behind him and the first outdoor frame
   is already an over-shoulder view. This covers bar, home, supermarket,
   church and the mother's house without encoding geometry in transition enums;
-- `ApartmentPassage` follows the hero through the apartment and street doors.
-  The apartment grip keeps both sides of the sill. On entry the camera crosses
-  from the landing grade into the home lighting as the door reveals the hall.
-  At street level the lobby joins the live city. The leaf controls lamp spill.
-  Camera depth blends sky, fill, sun, fog and grading. Entry keeps the lobby
-  fixtures and parks the city after the latch closes. Exit wakes the city or
-  stages the home district with only the landing camera drawing at the grip.
-  The lens holds his left profile through a long blink and sigh, returning
-  after city setup. Door swing mixes ambience. The landing keeps its loop.
-  The left palm loads with the grip. Hinges creak under movement. Local
-  doors include the lodge. Other travel uses a separate Blender door in
-  `DoorTransition`. Its unscaled 1.6 s shot opens onto black before activation.
+- `ApartmentPassage` follows the hero through the apartment, lobby and bar doors.
+  The flat grip keeps both sides of the sill. Entry blends landing and hall.
+  Lobby and bar join the live city. The bar joins latch and knob on one leaf,
+  including at closing. The room, company and lamps carry into play.
+  Door swing mixes spill and ambience. Camera depth blends sky, fill, sun, fog
+  and grade. Park the city after latch. Exit wakes it or stages the district
+  under the interior camera. Hold his left profile through a blink and sigh.
+  Return after city setup. The landing keeps its loop. Left palm braces at
+  grip. Hinges creak on motion. Local doors include the lodge. Other travel
+  uses a Blender door in `DoorTransition`. Its unscaled 1.6 s shot opens onto
+  black before activation.
 - `StairwellInterior` base, junk, lit №2. E knock/tug. Sleep keeps base, breaks roof/seals descent.
   Domestic→shaft/machines/loops/abyss;gravity/3P,fixed below. E:weave/delivery/birds/mounted levers;hero hidden,
   rig/grips/UI margins kept. A/D/←→ select;E queues1 short action;Q exits.

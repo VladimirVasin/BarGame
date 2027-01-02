@@ -227,7 +227,7 @@ namespace BarPromenade
                 if (through >= .25f) FadeLandingTheme();
             }
             if (incomingBed) incomingBed.Source.volume = incomingLevel * arriving;
-            if (outdoor) MixCity(toStairs ? leaving : arriving);
+            if (outdoor) MixCity(enteringStreetDoor ? leaving : arriving);
             if (!street) SetLoops(arriving);
         }
 
@@ -271,7 +271,7 @@ namespace BarPromenade
             if (outgoingBed)
             {
                 outgoingBed.Source.ignoreListenerPause = ignoredPause;
-                if (committed || !bedOwner) Destroy(outgoingBed.gameObject);
+                if ((committed && !barDoor) || !bedOwner) Destroy(outgoingBed.gameObject);
                 else
                 {
                     outgoingBed.transform.SetParent(bedOwner, false);
@@ -283,7 +283,7 @@ namespace BarPromenade
                 if (incomingBed.transform.parent == transform) Destroy(incomingBed.gameObject);
                 else incomingBed.Source.volume = incomingLevel;
             }
-            if (loops != null && (!committed || !street || toStairs)) SetLoops(1f);
+            if (loops != null && (!committed || !street || enteringStreetDoor)) SetLoops(1f);
         }
 
         private void FrameDoor(PlayerCameraFollow camera)
@@ -301,6 +301,14 @@ namespace BarPromenade
             var stage = new GameObject("Pending " + destination.name);
             stage.SetActive(false);
             SceneManager.MoveGameObjectToScene(stage, destination);
+            if (barDoor)
+            {
+                barLayout = BarInteriorLayoutPlanner.Generate(GameSessionState.CitySeed, GameSessionState.ActiveBarId);
+                barRoom = BarInteriorRoot.CreateRoom(stage.transform, barLayout);
+                yield return null;
+                barAtmosphere = BarInteriorRoot.CreateAtmosphere(stage.transform, barLayout);
+                yield break;
+            }
             if (inward && !street)
             {
                 FlatPlan = HomeInteriorLayoutPlanner.Generate();
@@ -583,11 +591,11 @@ namespace BarPromenade
             // Guide the near lever all the way out. Turn into the hinge as
             // the elbow folds, rounding the jamb before the last half-step.
             rig.CaptureStance();
-            bool wide = street && !toStairs;
+            bool wide = street && !enteringStreetDoor;
             float pushDuration = !street ? OpenSeconds : wide ? 3.44f : 3.04f;
             float pullDuration = !street ? CloseSeconds : wide ? 2.26f : 1.94f;
             int pushSteps = wide ? 7 : 6;
-            int pullSteps = street && toStairs ? 4 : 5;
+            int pullSteps = street && enteringStreetDoor ? 4 : 5;
             bool leftFirst = inward && !wide;
             for (float time = 0f; time < pushDuration;)
             {
@@ -684,7 +692,7 @@ namespace BarPromenade
                 release = Ease(time / blendSeconds);
                 yield return null;
             }
-            if (!inward && Layout.IsCorrupted)
+            if (!street && !inward && Layout.IsCorrupted)
             {
                 while (!player.Motor.MoveTowardsInteractionPose(player.Motor.transform.position, Quaternion.identity, Step))
                     yield return null;
@@ -703,10 +711,10 @@ namespace BarPromenade
         {
             if (stride == DoorStride.Push) u = PushProgress(u);
             float t = Ease(u);
-            bool wide = street && !toStairs;
-            float turnDepth = wide ? 2.10f : inward ? 1.69f : 1.59f;
-            float latch = wide ? .45f : .22f;
-            float corner = wide ? -.32f : -.08f;
+            bool wide = street && !enteringStreetDoor;
+            float turnDepth = barDoor ? 1.98f : wide ? 2.10f : inward ? 1.69f : 1.59f;
+            float latch = barDoor ? (inward ? .23f : .54f) : wide ? .45f : .22f;
+            float corner = barDoor ? -.25f : wide ? -.32f : -.08f;
             Vector3 position;
             float yaw;
             if (stride == DoorStride.Push)
@@ -775,7 +783,7 @@ namespace BarPromenade
                 approach = Mathf.Min(approachSeconds, approach + Step);
                 float remaining = 1f - Ease(approach / approachSeconds);
                 if (!stairSource) SetLoops(remaining);
-                if (street && !toStairs) SetLandingBounce(remaining);
+                if (street && !enteringStreetDoor) SetLandingBounce(remaining);
                 if (Framed && hidden.Count == 0 && home)
                 {
                     Hide(home.ExteriorView);
@@ -861,12 +869,12 @@ namespace BarPromenade
         {
             if (street && returning)
             {
-                if (toStairs)
+                if (enteringStreetDoor)
                 {
                     SetLoops(release);
                     SetLandingBounce(release);
                     if (RenderSettings.sun)
-                        RenderSettings.sun.shadowStrength = RuntimeSceneSetup.StairwellLighting.ShadowStrength * release;
+                        RenderSettings.sun.shadowStrength = InteriorLighting.ShadowStrength * release;
                 }
                 view.transform.SetPositionAndRotation(Vector3.Lerp(initial.position, view.transform.position, release),
                     Quaternion.Slerp(initial.rotation, view.transform.rotation, release));
@@ -903,7 +911,7 @@ namespace BarPromenade
                 float yaw = Mathf.Lerp(firstYaw, 103f + 33f * close, orbit);
                 float firstArm = Closing ? 28f : inward ? 18f : -36f;
                 float arc = Mathf.Lerp(firstArm, 106f + 23f * close, orbit) * Mathf.Deg2Rad;
-                float limit = !inward && Layout.IsCorrupted ? .56f : .77f;
+                float limit = barDoor ? .65f : !street && !inward && Layout.IsCorrupted ? .56f : .77f;
                 // Once through, the boom is on the far side of the jamb.
                 // Keep the full lateral distance when stepping back to latch.
                 float clearance = Closing ? limit :
