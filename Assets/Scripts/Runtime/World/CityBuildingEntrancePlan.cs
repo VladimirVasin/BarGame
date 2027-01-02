@@ -250,7 +250,7 @@ namespace BarPromenade
             foreach (CityKioskSitePlan kiosk in CityKioskSites.ForLayout(layout).Sites)
                 obstacles.Add(kiosk.Footprint);
             foreach (BuildingLot lot in masses)
-                if (lot.HasBuilding || lot.IsCafe) obstacles.AddRange(lot.CreateCollisionPolygons());
+                if (lot.HasBuilding || lot.IsSchool || lot.IsCafe) obstacles.AddRange(lot.CreateCollisionPolygons());
             if (terrace.IsEnabled)
             {
                 obstacles.Add(CityRoadPolygon.Rectangle(terrace.ReservedBounds));

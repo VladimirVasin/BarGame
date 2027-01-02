@@ -18,6 +18,21 @@ namespace BarPromenade
         private static readonly int Tint = Shader.PropertyToID("_BaseColor");
         private static readonly int Smoothness = Shader.PropertyToID("_Smoothness");
 
+        internal static void ApplyBrick(Renderer renderer, MaterialPropertyBlock properties)
+        {
+            if (brick == null) brick = Require<Material>("Materials/SupermarketPhysicalSurface");
+            if (brickPigment == null) brickPigment = Require<Texture2D>("City/Surfaces/SupermarketBrickAlbedo");
+            if (brickResponse == null) brickResponse = Require<Texture2D>("City/Surfaces/SupermarketBrickResponse");
+            renderer.sharedMaterial = brick;
+            properties.SetTexture(Pigment, brickPigment);
+            properties.SetTexture(Response, brickResponse);
+            properties.SetFloat(Smoothness, .13f);
+            properties.SetFloat("_SceneResponseStrength", 1f);
+            properties.SetFloat("_SceneNormalStrength", .42f);
+            properties.SetVector("_BaseMap_ST", new Vector4(1.6f, 1.6f, 0f, 0f));
+            renderer.SetPropertyBlock(properties);
+        }
+
         public static GameObject CreatePavilion(Transform parent) =>
             Create(parent, "Glass collection pavilion", "MOVE_Bottle", PavilionResource, ref pavilion);
 
@@ -61,17 +76,7 @@ namespace BarPromenade
                 }
                 else if (role == "Brick")
                 {
-                    if (brick == null) brick = Require<Material>("Materials/SupermarketPhysicalSurface");
-                    if (brickPigment == null) brickPigment = Require<Texture2D>("City/Surfaces/SupermarketBrickAlbedo");
-                    if (brickResponse == null) brickResponse = Require<Texture2D>("City/Surfaces/SupermarketBrickResponse");
-                    renderer.sharedMaterial = brick;
-                    properties.SetTexture(Pigment, brickPigment);
-                    properties.SetTexture(Response, brickResponse);
-                    properties.SetFloat(Smoothness, .13f);
-                    properties.SetFloat("_SceneResponseStrength", 1f);
-                    properties.SetFloat("_SceneNormalStrength", .42f);
-                    properties.SetVector("_BaseMap_ST", new Vector4(1.6f, 1.6f, 0f, 0f));
-                    renderer.SetPropertyBlock(properties);
+                    ApplyBrick(renderer, properties);
                 }
                 else if (role.StartsWith("Glass", StringComparison.Ordinal))
                 {

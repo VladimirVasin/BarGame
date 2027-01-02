@@ -535,6 +535,12 @@ namespace BarPromenade
             Transform hallOwner = banks != null && hall != null
                 ? banks.GeometryParent(world, hall.Footprint) : world;
             CityHallWorld.Build(hallOwner, hall, kioskShelters);
+            if (CitySchoolPlan.ForLayout(layout) is { } school)
+            {
+                CitySchoolWorld.Build(world, school, kioskShelters);
+                walkableArea.Add(school.Yard);
+                walkableArea.Add(new Rect(school.Yard.xMin-1.1f,school.Origin.z-6f,1.3f,7f));
+            }
             if (TheaterPlan.ForLayout(layout) is { } theater)
                 TheaterWorld.Build(banks?.GeometryParent(world, theater.Reservation) ?? world, theater, kioskShelters);
             if (partition == null)

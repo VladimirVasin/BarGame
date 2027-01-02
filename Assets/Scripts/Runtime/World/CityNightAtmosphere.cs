@@ -291,6 +291,15 @@ namespace BarPromenade
                         industrialRangeLimits[index] = 12f;
                         industrialSpotAngles[index] = 150f;
                         industrialInnerSpotAngles[index] = 100f; break;
+                    case "SchoolPorch":
+                    case "SchoolShelter":
+                        bool porch = purposeName == "SchoolPorch";
+                        industrialPurposes[index] = porch ? CityIndustrialPurpose.RepairWorkshop : CityIndustrialPurpose.ColdStorage;
+                        industrialUseShadows[index] = true;
+                        industrialIntensityScales[index] = porch ? 1.7f : .55f;
+                        industrialRangeLimits[index] = porch ? 5.6f : 4.4f;
+                        industrialSpotAngles[index] = 126f;
+                        industrialInnerSpotAngles[index] = 83f; break;
                     case "TheaterEntrance":
                     case "CityHallEntrance":
                         industrialPurposes[index] = CityIndustrialPurpose.CompressorHouse;

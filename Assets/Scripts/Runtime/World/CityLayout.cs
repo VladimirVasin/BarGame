@@ -762,7 +762,7 @@ namespace BarPromenade
                 if (!lot.HasBuilding &&
                     !lot.IsPark &&
                     !lot.IsDistrictPointOfInterest &&
-                    !lot.IsCafe &&
+                    !lot.IsCafe && !lot.IsSchool &&
                     !lot.IsOpenGround)
                 {
                     throw new InvalidOperationException(

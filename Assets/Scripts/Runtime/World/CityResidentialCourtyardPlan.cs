@@ -597,7 +597,7 @@ namespace BarPromenade
                 }
                 Solids = ExistingSolids(layout);
                 foreach (BuildingLot mass in layout.BuildingMasses)
-                    if (mass.HasBuilding || mass.IsCafe) Bodies.AddRange(mass.CreateCollisionPolygons());
+                    if (mass.HasBuilding || mass.IsSchool || mass.IsCafe) Bodies.AddRange(mass.CreateCollisionPolygons());
                 foreach (CityRoadPath route in layout.CourtyardPaths) Routes.AddRange(route.Ribbon(1.5f));
                 foreach (CityBuildingEntranceDescriptor entrance in Entrances.Entrances)
                     foreach (Rect footprint in entrance.Footprints) Routes.Add(CityRoadPolygon.Rectangle(footprint));

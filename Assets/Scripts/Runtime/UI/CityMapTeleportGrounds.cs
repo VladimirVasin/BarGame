@@ -99,6 +99,7 @@ namespace BarPromenade
                 obstacleFootprints.Add(workshop.OutsideRack);
             }
             polygonBuildingObstacles.AddRange(CityCobblerSitePlan.ForLayout(layout).SolidPolygons);
+            if (CitySchoolPlan.ForLayout(layout) is { } school) obstacleFootprints.Add(school.Yard);
             foreach (BuildingLot lot in layout.BuildingMasses)
                 if (lot.HasBuilding && (lot.HasFacadeRotation || courtyardCells.Contains(lot.Cell)))
                     polygonBuildingObstacles.AddRange(lot.CreateCollisionPolygons());

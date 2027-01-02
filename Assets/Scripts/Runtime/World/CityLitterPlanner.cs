@@ -691,6 +691,7 @@ namespace BarPromenade
                 if (laundry.IsEnabled) blocked.Add(Expand(laundry.ReservationBounds, .25f));
                 CityDogParkPlan dogPark = CityDogParkPlan.ForLayout(layout);
                 if (dogPark.IsEnabled) blocked.Add(Expand(dogPark.ReservationBounds, .25f));
+                if (CitySchoolPlan.ForLayout(layout) is { } school) blocked.Add(Expand(school.Yard, .75f));
                 CityCafePlan cafe = CityCafePlan.Create(layout);
                 if (cafe != null)
                 {

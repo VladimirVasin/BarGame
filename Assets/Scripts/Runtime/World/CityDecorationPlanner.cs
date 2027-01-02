@@ -1244,6 +1244,8 @@ namespace BarPromenade
                         nightPlan) ||
                     BlocksCourtyardRoute(layout, position, objectRadius) ||
                     (cafe != null && cafe.BlocksGroundPosition(position, objectRadius)) ||
+                    (CitySchoolPlan.ForLayout(layout) is { } school && school.Yard.Overlaps(
+                        new Rect(position.x-objectRadius,position.z-objectRadius,2*objectRadius,2*objectRadius))) ||
                     !IsSeparated(
                         position,
                         occupiedGroundPositions,

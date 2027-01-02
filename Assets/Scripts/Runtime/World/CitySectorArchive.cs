@@ -10,7 +10,7 @@ namespace BarPromenade
     // asset references that would pull the rest of a district into memory.
     internal static class CitySectorArchive
     {
-        internal const int Version = 6;
+        internal const int Version = 7;
         internal const string Folder = "CitySectors";
         internal static string DirectoryPath { get; private set; }
         internal static bool Available { get; private set; }

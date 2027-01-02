@@ -350,6 +350,7 @@ namespace BarPromenade.Editor
                 Box("river-promenade:" + i, "promenade", layout.River.Promenades[i].Bounds);
             for (int i = 0; i < layout.River.Segments.Count; i++)
                 Box("river-water:" + i, "water", layout.River.Segments[i].WaterBounds);
+            if (CitySchoolPlan.ForLayout(layout) is { } school) Box("school:gym", "building", school.Gym);
             int massIndex = 0;
             foreach (BuildingLot lot in layout.BuildingMasses)
             {

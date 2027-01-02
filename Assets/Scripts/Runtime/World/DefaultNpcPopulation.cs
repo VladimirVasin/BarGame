@@ -86,6 +86,8 @@ namespace BarPromenade
         internal const string RidgeCellarKeeper = "city.ridge.cellar-keeper";
         public const string CourtDoorResident = "zzzzzzzz.city.passage-court.resident";
         public const string CourtDoorNeighbour = "zzzzzzzz.city.passage-court.neighbour";
+        internal const string SchoolCaretaker = "city.school.caretaker";
+        internal const string SchoolTeacher = "city.school.teacher";
         public const string CityHallGuardLeft = "city.hall.guard.left";
         public const string CityHallGuardRight = "city.hall.guard.right";
         internal const string CityMilitaryPrefix = "zzzzzzzzzz.city.duty.";
@@ -793,6 +795,8 @@ namespace BarPromenade
                 roster.Add(TheaterGuestFemale(i)
                     ? new CharacterDefinition(TheaterGuest(i), DefaultNpcCatalog.OrdinaryWoman, WomanStreetClothes)
                     : new CharacterDefinition(TheaterGuest(i), model, WorkerStreetClothes));
+            roster.Add(new CharacterDefinition(SchoolCaretaker, model, WorkerStreetClothes));
+            roster.Add(new CharacterDefinition(SchoolTeacher, DefaultNpcCatalog.OrdinaryWoman, WomanStreetClothes));
             return roster.ToArray();
 
             void RegisterCleric(string id, string vestment) =>

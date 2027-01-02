@@ -1,7 +1,7 @@
 {
     "schemaVersion": 1,
     "blueprintId": "default-coastal",
-    "fingerprint": "6e2dbfc9ebbf8961d11571bed513ba1fb248bb8f3ba6279f86f7938057ac96aa",
+    "fingerprint": "b769aedcc50e678a3a15673828aa8607c6052c6d68c77347adb075139f2f15eb",
     "citySeed": 20260727,
     "worldBounds": {
         "serializedVersion": "2",
@@ -75853,6 +75853,28 @@
             ]
         },
         {
+            "id": "school:gym",
+            "role": "building",
+            "points": [
+                {
+                    "x": 86.55000305175781,
+                    "y": -34.900001525878906
+                },
+                {
+                    "x": 92.9000015258789,
+                    "y": -34.900001525878906
+                },
+                {
+                    "x": 92.9000015258789,
+                    "y": -31.500001907348633
+                },
+                {
+                    "x": 86.55000305175781,
+                    "y": -31.500001907348633
+                }
+            ]
+        },
+        {
             "id": "building:0:0:0",
             "role": "building",
             "points": [
@@ -78207,95 +78229,7 @@
             ]
         },
         {
-            "id": "building:9:4:107",
-            "role": "building",
-            "points": [
-                {
-                    "x": 90.4000015258789,
-                    "y": -46.5
-                },
-                {
-                    "x": 90.4000015258789,
-                    "y": -39.70000076293945
-                },
-                {
-                    "x": 84.5999984741211,
-                    "y": -39.70000076293945
-                },
-                {
-                    "x": 84.5999984741211,
-                    "y": -46.5
-                }
-            ]
-        },
-        {
-            "id": "building:9:4:108",
-            "role": "building",
-            "points": [
-                {
-                    "x": 90.4000015258789,
-                    "y": -38.29999923706055
-                },
-                {
-                    "x": 90.4000015258789,
-                    "y": -31.5
-                },
-                {
-                    "x": 84.5999984741211,
-                    "y": -31.5
-                },
-                {
-                    "x": 84.5999984741211,
-                    "y": -38.29999923706055
-                }
-            ]
-        },
-        {
-            "id": "building:9:4:109",
-            "role": "building",
-            "points": [
-                {
-                    "x": 90.4000015258789,
-                    "y": -39.70000076293945
-                },
-                {
-                    "x": 90.4000015258789,
-                    "y": -38.29999923706055
-                },
-                {
-                    "x": 86.4000015258789,
-                    "y": -38.29999923706055
-                },
-                {
-                    "x": 86.4000015258789,
-                    "y": -39.70000076293945
-                }
-            ]
-        },
-        {
-            "id": "building:9:4:110",
-            "role": "building",
-            "points": [
-                {
-                    "x": 97.4000015258789,
-                    "y": -46.5
-                },
-                {
-                    "x": 97.4000015258789,
-                    "y": -41.5
-                },
-                {
-                    "x": 90.4000015258789,
-                    "y": -41.5
-                },
-                {
-                    "x": 90.4000015258789,
-                    "y": -46.5
-                }
-            ]
-        },
-        {
-            "id": "building:10:4:111",
+            "id": "building:10:4:107",
             "role": "building",
             "points": [
                 {
@@ -78317,7 +78251,7 @@
             ]
         },
         {
-            "id": "building:10:4:112",
+            "id": "building:10:4:108",
             "role": "building",
             "points": [
                 {
@@ -78339,7 +78273,7 @@
             ]
         },
         {
-            "id": "building:10:4:113",
+            "id": "building:10:4:109",
             "role": "building",
             "points": [
                 {
@@ -78361,7 +78295,7 @@
             ]
         },
         {
-            "id": "building:10:4:114",
+            "id": "building:10:4:110",
             "role": "building",
             "points": [
                 {
@@ -78383,7 +78317,7 @@
             ]
         },
         {
-            "id": "building:11:4:115",
+            "id": "building:11:4:111",
             "role": "building",
             "points": [
                 {
@@ -78405,7 +78339,7 @@
             ]
         },
         {
-            "id": "building:11:4:116",
+            "id": "building:11:4:112",
             "role": "building",
             "points": [
                 {
@@ -78427,7 +78361,7 @@
             ]
         },
         {
-            "id": "building:11:4:117",
+            "id": "building:11:4:113",
             "role": "building",
             "points": [
                 {
@@ -78449,7 +78383,7 @@
             ]
         },
         {
-            "id": "building:12:4:118",
+            "id": "building:12:4:114",
             "role": "shop-building",
             "points": [
                 {
@@ -78471,7 +78405,7 @@
             ]
         },
         {
-            "id": "building:0:5:119",
+            "id": "building:0:5:115",
             "role": "building",
             "points": [
                 {
@@ -78493,7 +78427,7 @@
             ]
         },
         {
-            "id": "building:0:5:120",
+            "id": "building:0:5:116",
             "role": "building",
             "points": [
                 {
@@ -78515,7 +78449,7 @@
             ]
         },
         {
-            "id": "building:1:5:121",
+            "id": "building:1:5:117",
             "role": "building",
             "points": [
                 {
@@ -78537,7 +78471,7 @@
             ]
         },
         {
-            "id": "building:2:5:122",
+            "id": "building:2:5:118",
             "role": "building",
             "points": [
                 {
@@ -78559,7 +78493,7 @@
             ]
         },
         {
-            "id": "building:2:5:123",
+            "id": "building:2:5:119",
             "role": "building",
             "points": [
                 {
@@ -78581,7 +78515,7 @@
             ]
         },
         {
-            "id": "building:3:5:124",
+            "id": "building:3:5:120",
             "role": "building",
             "points": [
                 {
@@ -78603,7 +78537,7 @@
             ]
         },
         {
-            "id": "building:9:5:125",
+            "id": "building:9:5:121",
             "role": "building",
             "points": [
                 {
@@ -78625,7 +78559,7 @@
             ]
         },
         {
-            "id": "building:9:5:126",
+            "id": "building:9:5:122",
             "role": "building",
             "points": [
                 {
@@ -78647,7 +78581,7 @@
             ]
         },
         {
-            "id": "building:9:5:127",
+            "id": "building:9:5:123",
             "role": "building",
             "points": [
                 {
@@ -78669,7 +78603,7 @@
             ]
         },
         {
-            "id": "building:10:5:128",
+            "id": "building:10:5:124",
             "role": "building",
             "points": [
                 {
@@ -78691,7 +78625,7 @@
             ]
         },
         {
-            "id": "building:10:5:129",
+            "id": "building:10:5:125",
             "role": "building",
             "points": [
                 {
@@ -78713,7 +78647,7 @@
             ]
         },
         {
-            "id": "building:10:5:130",
+            "id": "building:10:5:126",
             "role": "building",
             "points": [
                 {
@@ -78735,7 +78669,7 @@
             ]
         },
         {
-            "id": "building:11:5:131",
+            "id": "building:11:5:127",
             "role": "building",
             "points": [
                 {
@@ -78757,7 +78691,7 @@
             ]
         },
         {
-            "id": "building:11:5:132",
+            "id": "building:11:5:128",
             "role": "building",
             "points": [
                 {
@@ -78779,7 +78713,7 @@
             ]
         },
         {
-            "id": "building:11:5:133",
+            "id": "building:11:5:129",
             "role": "building",
             "points": [
                 {
@@ -78801,7 +78735,7 @@
             ]
         },
         {
-            "id": "building:12:5:134",
+            "id": "building:12:5:130",
             "role": "building",
             "points": [
                 {
@@ -78823,7 +78757,7 @@
             ]
         },
         {
-            "id": "building:12:5:135",
+            "id": "building:12:5:131",
             "role": "building",
             "points": [
                 {
@@ -78845,7 +78779,7 @@
             ]
         },
         {
-            "id": "building:12:5:136",
+            "id": "building:12:5:132",
             "role": "building",
             "points": [
                 {
@@ -78867,7 +78801,7 @@
             ]
         },
         {
-            "id": "building:0:6:137",
+            "id": "building:0:6:133",
             "role": "building",
             "points": [
                 {
@@ -78889,7 +78823,7 @@
             ]
         },
         {
-            "id": "building:1:6:138",
+            "id": "building:1:6:134",
             "role": "building",
             "points": [
                 {
@@ -78911,7 +78845,7 @@
             ]
         },
         {
-            "id": "building:2:6:139",
+            "id": "building:2:6:135",
             "role": "building",
             "points": [
                 {
@@ -78933,7 +78867,7 @@
             ]
         },
         {
-            "id": "building:3:6:140",
+            "id": "building:3:6:136",
             "role": "building",
             "points": [
                 {
@@ -78955,7 +78889,7 @@
             ]
         },
         {
-            "id": "building:9:6:141",
+            "id": "building:9:6:137",
             "role": "building",
             "points": [
                 {
@@ -78977,7 +78911,7 @@
             ]
         },
         {
-            "id": "building:9:6:142",
+            "id": "building:9:6:138",
             "role": "building",
             "points": [
                 {
@@ -78999,7 +78933,7 @@
             ]
         },
         {
-            "id": "building:9:6:143",
+            "id": "building:9:6:139",
             "role": "building",
             "points": [
                 {
@@ -79021,7 +78955,7 @@
             ]
         },
         {
-            "id": "building:10:6:144",
+            "id": "building:10:6:140",
             "role": "building",
             "points": [
                 {
@@ -79043,7 +78977,7 @@
             ]
         },
         {
-            "id": "building:10:6:145",
+            "id": "building:10:6:141",
             "role": "building",
             "points": [
                 {
@@ -79065,7 +78999,7 @@
             ]
         },
         {
-            "id": "building:10:6:146",
+            "id": "building:10:6:142",
             "role": "building",
             "points": [
                 {
@@ -79087,7 +79021,7 @@
             ]
         },
         {
-            "id": "building:11:6:147",
+            "id": "building:11:6:143",
             "role": "building",
             "points": [
                 {
@@ -79109,7 +79043,7 @@
             ]
         },
         {
-            "id": "building:11:6:148",
+            "id": "building:11:6:144",
             "role": "building",
             "points": [
                 {
@@ -79131,7 +79065,7 @@
             ]
         },
         {
-            "id": "building:11:6:149",
+            "id": "building:11:6:145",
             "role": "building",
             "points": [
                 {
@@ -79153,7 +79087,7 @@
             ]
         },
         {
-            "id": "building:11:6:150",
+            "id": "building:11:6:146",
             "role": "building",
             "points": [
                 {
@@ -79175,7 +79109,7 @@
             ]
         },
         {
-            "id": "building:12:6:151",
+            "id": "building:12:6:147",
             "role": "building",
             "points": [
                 {
@@ -79197,7 +79131,7 @@
             ]
         },
         {
-            "id": "building:12:6:152",
+            "id": "building:12:6:148",
             "role": "building",
             "points": [
                 {
@@ -79219,7 +79153,7 @@
             ]
         },
         {
-            "id": "building:12:6:153",
+            "id": "building:12:6:149",
             "role": "building",
             "points": [
                 {
@@ -79241,7 +79175,7 @@
             ]
         },
         {
-            "id": "building:0:7:154",
+            "id": "building:0:7:150",
             "role": "building",
             "points": [
                 {
@@ -79263,7 +79197,7 @@
             ]
         },
         {
-            "id": "building:1:7:155",
+            "id": "building:1:7:151",
             "role": "building",
             "points": [
                 {
@@ -79285,7 +79219,7 @@
             ]
         },
         {
-            "id": "building:2:7:156",
+            "id": "building:2:7:152",
             "role": "building",
             "points": [
                 {
@@ -79307,7 +79241,7 @@
             ]
         },
         {
-            "id": "building:3:7:157",
+            "id": "building:3:7:153",
             "role": "building",
             "points": [
                 {
@@ -79329,7 +79263,7 @@
             ]
         },
         {
-            "id": "building:3:7:158",
+            "id": "building:3:7:154",
             "role": "building",
             "points": [
                 {
@@ -79351,7 +79285,7 @@
             ]
         },
         {
-            "id": "building:9:7:159",
+            "id": "building:9:7:155",
             "role": "building",
             "points": [
                 {
@@ -79373,7 +79307,7 @@
             ]
         },
         {
-            "id": "building:9:7:160",
+            "id": "building:9:7:156",
             "role": "building",
             "points": [
                 {
@@ -79395,7 +79329,7 @@
             ]
         },
         {
-            "id": "building:9:7:161",
+            "id": "building:9:7:157",
             "role": "building",
             "points": [
                 {
@@ -79417,7 +79351,7 @@
             ]
         },
         {
-            "id": "building:11:7:162",
+            "id": "building:11:7:158",
             "role": "building",
             "points": [
                 {
@@ -79439,7 +79373,7 @@
             ]
         },
         {
-            "id": "building:11:7:163",
+            "id": "building:11:7:159",
             "role": "building",
             "points": [
                 {
@@ -79461,7 +79395,7 @@
             ]
         },
         {
-            "id": "building:11:7:164",
+            "id": "building:11:7:160",
             "role": "building",
             "points": [
                 {
@@ -79483,7 +79417,7 @@
             ]
         },
         {
-            "id": "building:12:7:165",
+            "id": "building:12:7:161",
             "role": "bar-building",
             "points": [
                 {
@@ -79505,7 +79439,7 @@
             ]
         },
         {
-            "id": "building:0:8:166",
+            "id": "building:0:8:162",
             "role": "building",
             "points": [
                 {
@@ -79527,7 +79461,7 @@
             ]
         },
         {
-            "id": "building:1:8:167",
+            "id": "building:1:8:163",
             "role": "building",
             "points": [
                 {
@@ -79549,7 +79483,7 @@
             ]
         },
         {
-            "id": "building:1:8:168",
+            "id": "building:1:8:164",
             "role": "building",
             "points": [
                 {
@@ -79571,7 +79505,7 @@
             ]
         },
         {
-            "id": "building:2:8:169",
+            "id": "building:2:8:165",
             "role": "building",
             "points": [
                 {
@@ -79593,7 +79527,7 @@
             ]
         },
         {
-            "id": "building:3:8:170",
+            "id": "building:3:8:166",
             "role": "building",
             "points": [
                 {
@@ -79615,7 +79549,7 @@
             ]
         },
         {
-            "id": "building:4:8:171",
+            "id": "building:4:8:167",
             "role": "building",
             "points": [
                 {
@@ -79637,7 +79571,7 @@
             ]
         },
         {
-            "id": "building:5:8:172",
+            "id": "building:5:8:168",
             "role": "building",
             "points": [
                 {
@@ -79659,7 +79593,7 @@
             ]
         },
         {
-            "id": "building:7:8:173",
+            "id": "building:7:8:169",
             "role": "building",
             "points": [
                 {
@@ -79681,7 +79615,7 @@
             ]
         },
         {
-            "id": "building:7:8:174",
+            "id": "building:7:8:170",
             "role": "building",
             "points": [
                 {
@@ -79703,7 +79637,7 @@
             ]
         },
         {
-            "id": "building:7:8:175",
+            "id": "building:7:8:171",
             "role": "building",
             "points": [
                 {
@@ -79725,7 +79659,7 @@
             ]
         },
         {
-            "id": "building:8:8:176",
+            "id": "building:8:8:172",
             "role": "building",
             "points": [
                 {
@@ -79747,7 +79681,7 @@
             ]
         },
         {
-            "id": "building:8:8:177",
+            "id": "building:8:8:173",
             "role": "building",
             "points": [
                 {
@@ -79769,7 +79703,7 @@
             ]
         },
         {
-            "id": "building:8:8:178",
+            "id": "building:8:8:174",
             "role": "building",
             "points": [
                 {
@@ -79791,7 +79725,7 @@
             ]
         },
         {
-            "id": "building:9:8:179",
+            "id": "building:9:8:175",
             "role": "building",
             "points": [
                 {
@@ -79813,7 +79747,7 @@
             ]
         },
         {
-            "id": "building:9:8:180",
+            "id": "building:9:8:176",
             "role": "building",
             "points": [
                 {
@@ -79835,7 +79769,7 @@
             ]
         },
         {
-            "id": "building:9:8:181",
+            "id": "building:9:8:177",
             "role": "building",
             "points": [
                 {
@@ -79857,7 +79791,7 @@
             ]
         },
         {
-            "id": "building:11:8:182",
+            "id": "building:11:8:178",
             "role": "building",
             "points": [
                 {
@@ -79879,7 +79813,7 @@
             ]
         },
         {
-            "id": "building:11:8:183",
+            "id": "building:11:8:179",
             "role": "building",
             "points": [
                 {
@@ -79901,7 +79835,7 @@
             ]
         },
         {
-            "id": "building:11:8:184",
+            "id": "building:11:8:180",
             "role": "building",
             "points": [
                 {
@@ -79923,7 +79857,7 @@
             ]
         },
         {
-            "id": "building:12:8:185",
+            "id": "building:12:8:181",
             "role": "building",
             "points": [
                 {
@@ -79945,7 +79879,7 @@
             ]
         },
         {
-            "id": "building:12:8:186",
+            "id": "building:12:8:182",
             "role": "building",
             "points": [
                 {
@@ -79967,7 +79901,7 @@
             ]
         },
         {
-            "id": "building:12:8:187",
+            "id": "building:12:8:183",
             "role": "building",
             "points": [
                 {
@@ -79989,7 +79923,7 @@
             ]
         },
         {
-            "id": "building:0:9:188",
+            "id": "building:0:9:184",
             "role": "building",
             "points": [
                 {
@@ -80011,7 +79945,7 @@
             ]
         },
         {
-            "id": "building:1:9:189",
+            "id": "building:1:9:185",
             "role": "building",
             "points": [
                 {
@@ -80033,7 +79967,7 @@
             ]
         },
         {
-            "id": "building:1:9:190",
+            "id": "building:1:9:186",
             "role": "building",
             "points": [
                 {
@@ -80055,7 +79989,7 @@
             ]
         },
         {
-            "id": "building:2:9:191",
+            "id": "building:2:9:187",
             "role": "building",
             "points": [
                 {
@@ -80077,7 +80011,7 @@
             ]
         },
         {
-            "id": "building:3:9:192",
+            "id": "building:3:9:188",
             "role": "building",
             "points": [
                 {
@@ -80099,7 +80033,7 @@
             ]
         },
         {
-            "id": "building:4:9:193",
+            "id": "building:4:9:189",
             "role": "building",
             "points": [
                 {
@@ -80121,7 +80055,7 @@
             ]
         },
         {
-            "id": "building:5:9:194",
+            "id": "building:5:9:190",
             "role": "building",
             "points": [
                 {
@@ -80143,7 +80077,7 @@
             ]
         },
         {
-            "id": "building:7:9:195",
+            "id": "building:7:9:191",
             "role": "building",
             "points": [
                 {
@@ -80165,7 +80099,7 @@
             ]
         },
         {
-            "id": "building:7:9:196",
+            "id": "building:7:9:192",
             "role": "building",
             "points": [
                 {
@@ -80187,7 +80121,7 @@
             ]
         },
         {
-            "id": "building:7:9:197",
+            "id": "building:7:9:193",
             "role": "building",
             "points": [
                 {
@@ -80209,7 +80143,7 @@
             ]
         },
         {
-            "id": "building:8:9:198",
+            "id": "building:8:9:194",
             "role": "building",
             "points": [
                 {
@@ -80231,7 +80165,7 @@
             ]
         },
         {
-            "id": "building:8:9:199",
+            "id": "building:8:9:195",
             "role": "building",
             "points": [
                 {
@@ -80253,7 +80187,7 @@
             ]
         },
         {
-            "id": "building:8:9:200",
+            "id": "building:8:9:196",
             "role": "building",
             "points": [
                 {
@@ -80275,7 +80209,7 @@
             ]
         },
         {
-            "id": "building:8:9:201",
+            "id": "building:8:9:197",
             "role": "building",
             "points": [
                 {
@@ -80297,7 +80231,7 @@
             ]
         },
         {
-            "id": "building:9:9:202",
+            "id": "building:9:9:198",
             "role": "building",
             "points": [
                 {
@@ -80319,7 +80253,7 @@
             ]
         },
         {
-            "id": "building:9:9:203",
+            "id": "building:9:9:199",
             "role": "building",
             "points": [
                 {
@@ -80341,7 +80275,7 @@
             ]
         },
         {
-            "id": "building:9:9:204",
+            "id": "building:9:9:200",
             "role": "building",
             "points": [
                 {
@@ -80363,7 +80297,7 @@
             ]
         },
         {
-            "id": "building:10:9:205",
+            "id": "building:10:9:201",
             "role": "building",
             "points": [
                 {
@@ -80385,7 +80319,7 @@
             ]
         },
         {
-            "id": "building:10:9:206",
+            "id": "building:10:9:202",
             "role": "building",
             "points": [
                 {
@@ -80407,7 +80341,7 @@
             ]
         },
         {
-            "id": "building:10:9:207",
+            "id": "building:10:9:203",
             "role": "building",
             "points": [
                 {
@@ -80429,7 +80363,7 @@
             ]
         },
         {
-            "id": "building:11:9:208",
+            "id": "building:11:9:204",
             "role": "building",
             "points": [
                 {
@@ -80451,7 +80385,7 @@
             ]
         },
         {
-            "id": "building:11:9:209",
+            "id": "building:11:9:205",
             "role": "building",
             "points": [
                 {
@@ -80473,7 +80407,7 @@
             ]
         },
         {
-            "id": "building:11:9:210",
+            "id": "building:11:9:206",
             "role": "building",
             "points": [
                 {
@@ -80495,7 +80429,7 @@
             ]
         },
         {
-            "id": "building:12:9:211",
+            "id": "building:12:9:207",
             "role": "building",
             "points": [
                 {
@@ -80517,7 +80451,7 @@
             ]
         },
         {
-            "id": "building:12:9:212",
+            "id": "building:12:9:208",
             "role": "building",
             "points": [
                 {
@@ -80539,7 +80473,7 @@
             ]
         },
         {
-            "id": "building:12:9:213",
+            "id": "building:12:9:209",
             "role": "building",
             "points": [
                 {
@@ -80561,7 +80495,7 @@
             ]
         },
         {
-            "id": "building:0:10:214",
+            "id": "building:0:10:210",
             "role": "building",
             "points": [
                 {
@@ -80583,7 +80517,7 @@
             ]
         },
         {
-            "id": "building:1:10:215",
+            "id": "building:1:10:211",
             "role": "building",
             "points": [
                 {
@@ -80605,7 +80539,7 @@
             ]
         },
         {
-            "id": "building:2:10:216",
+            "id": "building:2:10:212",
             "role": "building",
             "points": [
                 {
@@ -80627,7 +80561,7 @@
             ]
         },
         {
-            "id": "building:2:10:217",
+            "id": "building:2:10:213",
             "role": "building",
             "points": [
                 {
@@ -80649,7 +80583,7 @@
             ]
         },
         {
-            "id": "building:3:10:218",
+            "id": "building:3:10:214",
             "role": "building",
             "points": [
                 {
@@ -80671,7 +80605,7 @@
             ]
         },
         {
-            "id": "building:4:10:219",
+            "id": "building:4:10:215",
             "role": "building",
             "points": [
                 {
@@ -80693,7 +80627,7 @@
             ]
         },
         {
-            "id": "building:5:10:220",
+            "id": "building:5:10:216",
             "role": "building",
             "points": [
                 {
@@ -80715,7 +80649,7 @@
             ]
         },
         {
-            "id": "building:5:10:221",
+            "id": "building:5:10:217",
             "role": "building",
             "points": [
                 {
@@ -80737,7 +80671,7 @@
             ]
         },
         {
-            "id": "building:7:10:222",
+            "id": "building:7:10:218",
             "role": "building",
             "points": [
                 {
@@ -80759,7 +80693,7 @@
             ]
         },
         {
-            "id": "building:7:10:223",
+            "id": "building:7:10:219",
             "role": "building",
             "points": [
                 {
@@ -80781,7 +80715,7 @@
             ]
         },
         {
-            "id": "building:7:10:224",
+            "id": "building:7:10:220",
             "role": "building",
             "points": [
                 {
@@ -80803,7 +80737,7 @@
             ]
         },
         {
-            "id": "building:7:10:225",
+            "id": "building:7:10:221",
             "role": "building",
             "points": [
                 {
@@ -80825,7 +80759,7 @@
             ]
         },
         {
-            "id": "building:8:10:226",
+            "id": "building:8:10:222",
             "role": "building",
             "points": [
                 {
@@ -80847,7 +80781,7 @@
             ]
         },
         {
-            "id": "building:8:10:227",
+            "id": "building:8:10:223",
             "role": "building",
             "points": [
                 {
@@ -80869,7 +80803,7 @@
             ]
         },
         {
-            "id": "building:8:10:228",
+            "id": "building:8:10:224",
             "role": "building",
             "points": [
                 {
@@ -80891,7 +80825,7 @@
             ]
         },
         {
-            "id": "building:9:10:229",
+            "id": "building:9:10:225",
             "role": "building",
             "points": [
                 {
@@ -80913,7 +80847,7 @@
             ]
         },
         {
-            "id": "building:9:10:230",
+            "id": "building:9:10:226",
             "role": "building",
             "points": [
                 {
@@ -80935,7 +80869,7 @@
             ]
         },
         {
-            "id": "building:9:10:231",
+            "id": "building:9:10:227",
             "role": "building",
             "points": [
                 {
@@ -80957,7 +80891,7 @@
             ]
         },
         {
-            "id": "building:10:10:232",
+            "id": "building:10:10:228",
             "role": "building",
             "points": [
                 {
@@ -80979,7 +80913,7 @@
             ]
         },
         {
-            "id": "building:10:10:233",
+            "id": "building:10:10:229",
             "role": "building",
             "points": [
                 {
@@ -81001,7 +80935,7 @@
             ]
         },
         {
-            "id": "building:10:10:234",
+            "id": "building:10:10:230",
             "role": "building",
             "points": [
                 {
@@ -81023,7 +80957,7 @@
             ]
         },
         {
-            "id": "building:11:10:235",
+            "id": "building:11:10:231",
             "role": "building",
             "points": [
                 {
@@ -81045,7 +80979,7 @@
             ]
         },
         {
-            "id": "building:11:10:236",
+            "id": "building:11:10:232",
             "role": "building",
             "points": [
                 {
@@ -81067,7 +81001,7 @@
             ]
         },
         {
-            "id": "building:11:10:237",
+            "id": "building:11:10:233",
             "role": "building",
             "points": [
                 {
@@ -81089,7 +81023,7 @@
             ]
         },
         {
-            "id": "building:12:10:238",
+            "id": "building:12:10:234",
             "role": "building",
             "points": [
                 {
@@ -81111,7 +81045,7 @@
             ]
         },
         {
-            "id": "building:12:10:239",
+            "id": "building:12:10:235",
             "role": "building",
             "points": [
                 {
@@ -81133,7 +81067,7 @@
             ]
         },
         {
-            "id": "building:12:10:240",
+            "id": "building:12:10:236",
             "role": "building",
             "points": [
                 {
@@ -81155,7 +81089,7 @@
             ]
         },
         {
-            "id": "building:12:10:241",
+            "id": "building:12:10:237",
             "role": "building",
             "points": [
                 {
@@ -81177,7 +81111,7 @@
             ]
         },
         {
-            "id": "building:1:11:242",
+            "id": "building:1:11:238",
             "role": "building",
             "points": [
                 {
@@ -81199,7 +81133,7 @@
             ]
         },
         {
-            "id": "building:2:11:243",
+            "id": "building:2:11:239",
             "role": "building",
             "points": [
                 {
@@ -81221,7 +81155,7 @@
             ]
         },
         {
-            "id": "building:3:11:244",
+            "id": "building:3:11:240",
             "role": "building",
             "points": [
                 {
@@ -81243,7 +81177,7 @@
             ]
         },
         {
-            "id": "building:4:11:245",
+            "id": "building:4:11:241",
             "role": "building",
             "points": [
                 {
@@ -81265,7 +81199,7 @@
             ]
         },
         {
-            "id": "building:4:11:246",
+            "id": "building:4:11:242",
             "role": "building",
             "points": [
                 {
@@ -81287,7 +81221,7 @@
             ]
         },
         {
-            "id": "building:5:11:247",
+            "id": "building:5:11:243",
             "role": "building",
             "points": [
                 {
@@ -81309,7 +81243,7 @@
             ]
         },
         {
-            "id": "building:8:11:248",
+            "id": "building:8:11:244",
             "role": "building",
             "points": [
                 {
@@ -81331,7 +81265,7 @@
             ]
         },
         {
-            "id": "building:8:11:249",
+            "id": "building:8:11:245",
             "role": "building",
             "points": [
                 {
@@ -81353,7 +81287,7 @@
             ]
         },
         {
-            "id": "building:8:11:250",
+            "id": "building:8:11:246",
             "role": "building",
             "points": [
                 {
@@ -81375,7 +81309,7 @@
             ]
         },
         {
-            "id": "building:8:11:251",
+            "id": "building:8:11:247",
             "role": "building",
             "points": [
                 {
@@ -81397,7 +81331,7 @@
             ]
         },
         {
-            "id": "building:9:11:252",
+            "id": "building:9:11:248",
             "role": "building",
             "points": [
                 {
@@ -81419,7 +81353,7 @@
             ]
         },
         {
-            "id": "building:9:11:253",
+            "id": "building:9:11:249",
             "role": "building",
             "points": [
                 {
@@ -81441,7 +81375,7 @@
             ]
         },
         {
-            "id": "building:9:11:254",
+            "id": "building:9:11:250",
             "role": "building",
             "points": [
                 {
@@ -81463,7 +81397,7 @@
             ]
         },
         {
-            "id": "building:9:11:255",
+            "id": "building:9:11:251",
             "role": "building",
             "points": [
                 {
@@ -81485,7 +81419,7 @@
             ]
         },
         {
-            "id": "building:10:11:256",
+            "id": "building:10:11:252",
             "role": "building",
             "points": [
                 {
@@ -81507,7 +81441,7 @@
             ]
         },
         {
-            "id": "building:10:11:257",
+            "id": "building:10:11:253",
             "role": "building",
             "points": [
                 {
@@ -81529,7 +81463,7 @@
             ]
         },
         {
-            "id": "building:10:11:258",
+            "id": "building:10:11:254",
             "role": "building",
             "points": [
                 {
@@ -81551,7 +81485,7 @@
             ]
         },
         {
-            "id": "building:10:11:259",
+            "id": "building:10:11:255",
             "role": "building",
             "points": [
                 {
@@ -81573,7 +81507,7 @@
             ]
         },
         {
-            "id": "building:11:11:260",
+            "id": "building:11:11:256",
             "role": "building",
             "points": [
                 {
@@ -81595,7 +81529,7 @@
             ]
         },
         {
-            "id": "building:11:11:261",
+            "id": "building:11:11:257",
             "role": "building",
             "points": [
                 {
@@ -81617,7 +81551,7 @@
             ]
         },
         {
-            "id": "building:11:11:262",
+            "id": "building:11:11:258",
             "role": "building",
             "points": [
                 {
@@ -81639,7 +81573,7 @@
             ]
         },
         {
-            "id": "building:12:11:263",
+            "id": "building:12:11:259",
             "role": "building",
             "points": [
                 {
@@ -81661,7 +81595,7 @@
             ]
         },
         {
-            "id": "building:12:11:264",
+            "id": "building:12:11:260",
             "role": "building",
             "points": [
                 {
@@ -81683,7 +81617,7 @@
             ]
         },
         {
-            "id": "building:12:11:265",
+            "id": "building:12:11:261",
             "role": "building",
             "points": [
                 {
@@ -81705,7 +81639,7 @@
             ]
         },
         {
-            "id": "building:12:0:266",
+            "id": "building:12:0:262",
             "role": "building",
             "points": [
                 {
@@ -81727,7 +81661,7 @@
             ]
         },
         {
-            "id": "building:12:0:267",
+            "id": "building:12:0:263",
             "role": "building",
             "points": [
                 {
@@ -81749,7 +81683,7 @@
             ]
         },
         {
-            "id": "building:12:0:268",
+            "id": "building:12:0:264",
             "role": "building",
             "points": [
                 {
@@ -81771,7 +81705,7 @@
             ]
         },
         {
-            "id": "building:7:3:269",
+            "id": "building:7:3:265",
             "role": "building",
             "points": [
                 {
@@ -81793,7 +81727,7 @@
             ]
         },
         {
-            "id": "building:7:3:270",
+            "id": "building:7:3:266",
             "role": "building",
             "points": [
                 {
@@ -81815,7 +81749,7 @@
             ]
         },
         {
-            "id": "building:7:3:271",
+            "id": "building:7:3:267",
             "role": "building",
             "points": [
                 {
@@ -81837,7 +81771,7 @@
             ]
         },
         {
-            "id": "building:10:6:272",
+            "id": "building:10:6:268",
             "role": "building",
             "points": [
                 {
@@ -81859,7 +81793,7 @@
             ]
         },
         {
-            "id": "building:10:6:273",
+            "id": "building:10:6:269",
             "role": "building",
             "points": [
                 {
@@ -81881,7 +81815,7 @@
             ]
         },
         {
-            "id": "building:10:6:274",
+            "id": "building:10:6:270",
             "role": "building",
             "points": [
                 {
@@ -81903,7 +81837,7 @@
             ]
         },
         {
-            "id": "building:5:8:275",
+            "id": "building:5:8:271",
             "role": "building",
             "points": [
                 {
@@ -81925,7 +81859,7 @@
             ]
         },
         {
-            "id": "building:7:9:276",
+            "id": "building:7:9:272",
             "role": "building",
             "points": [
                 {
@@ -81947,7 +81881,7 @@
             ]
         },
         {
-            "id": "building:7:9:277",
+            "id": "building:7:9:273",
             "role": "building",
             "points": [
                 {
@@ -81969,7 +81903,7 @@
             ]
         },
         {
-            "id": "building:7:9:278",
+            "id": "building:7:9:274",
             "role": "building",
             "points": [
                 {
@@ -81991,7 +81925,7 @@
             ]
         },
         {
-            "id": "building:10:11:279",
+            "id": "building:10:11:275",
             "role": "building",
             "points": [
                 {
@@ -82013,7 +81947,7 @@
             ]
         },
         {
-            "id": "building:10:11:280",
+            "id": "building:10:11:276",
             "role": "building",
             "points": [
                 {
@@ -82035,7 +81969,7 @@
             ]
         },
         {
-            "id": "building:10:11:281",
+            "id": "building:10:11:277",
             "role": "building",
             "points": [
                 {
@@ -82119,6 +82053,28 @@
                 {
                     "x": 137.19900512695313,
                     "y": -44.80099868774414
+                }
+            ]
+        },
+        {
+            "id": "place:city-school",
+            "role": "public-ground",
+            "points": [
+                {
+                    "x": 92.9000015258789,
+                    "y": -46.5
+                },
+                {
+                    "x": 98.5,
+                    "y": -46.5
+                },
+                {
+                    "x": 98.5,
+                    "y": -31.5
+                },
+                {
+                    "x": 92.9000015258789,
+                    "y": -31.5
                 }
             ]
         },
@@ -124395,6 +124351,37 @@
             ]
         },
         {
+            "id": "court-path:29",
+            "role": "court-path",
+            "width": 1.5,
+            "points": [
+                {
+                    "x": 91.0,
+                    "y": 135.25
+                },
+                {
+                    "x": 108.6500015258789,
+                    "y": 150.15000915527344
+                },
+                {
+                    "x": 111.70000457763672,
+                    "y": 151.5500030517578
+                },
+                {
+                    "x": 115.0999984741211,
+                    "y": 151.5500030517578
+                },
+                {
+                    "x": 115.79999542236328,
+                    "y": 150.15000915527344
+                },
+                {
+                    "x": 117.0,
+                    "y": 138.0500030517578
+                }
+            ]
+        },
+        {
             "id": "residential-entrance:0",
             "role": "court-path",
             "width": 1.5,
@@ -124818,25 +124805,6 @@
             "width": 1.5,
             "points": [
                 {
-                    "x": 84.5999984741211,
-                    "y": -39.0
-                },
-                {
-                    "x": 83.19999694824219,
-                    "y": -39.0
-                },
-                {
-                    "x": 82.0,
-                    "y": -39.0
-                }
-            ]
-        },
-        {
-            "id": "residential-entrance:23",
-            "role": "court-path",
-            "width": 1.5,
-            "points": [
-                {
                     "x": 123.25,
                     "y": -39.0
                 },
@@ -124851,7 +124819,7 @@
             ]
         },
         {
-            "id": "residential-entrance:24",
+            "id": "residential-entrance:23",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -124870,7 +124838,7 @@
             ]
         },
         {
-            "id": "residential-entrance:25",
+            "id": "residential-entrance:24",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -124889,7 +124857,7 @@
             ]
         },
         {
-            "id": "residential-entrance:26",
+            "id": "residential-entrance:25",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -124908,7 +124876,7 @@
             ]
         },
         {
-            "id": "residential-entrance:27",
+            "id": "residential-entrance:26",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -124927,7 +124895,7 @@
             ]
         },
         {
-            "id": "residential-entrance:28",
+            "id": "residential-entrance:27",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -124946,7 +124914,7 @@
             ]
         },
         {
-            "id": "residential-entrance:29",
+            "id": "residential-entrance:28",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -124965,7 +124933,7 @@
             ]
         },
         {
-            "id": "residential-entrance:30",
+            "id": "residential-entrance:29",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -124984,7 +124952,7 @@
             ]
         },
         {
-            "id": "residential-entrance:31",
+            "id": "residential-entrance:30",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125003,7 +124971,7 @@
             ]
         },
         {
-            "id": "residential-entrance:32",
+            "id": "residential-entrance:31",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125022,7 +124990,7 @@
             ]
         },
         {
-            "id": "residential-entrance:33",
+            "id": "residential-entrance:32",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125077,7 +125045,7 @@
             ]
         },
         {
-            "id": "residential-entrance:34",
+            "id": "residential-entrance:33",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125096,7 +125064,7 @@
             ]
         },
         {
-            "id": "residential-entrance:35",
+            "id": "residential-entrance:34",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125115,7 +125083,7 @@
             ]
         },
         {
-            "id": "residential-entrance:36",
+            "id": "residential-entrance:35",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125134,7 +125102,7 @@
             ]
         },
         {
-            "id": "residential-entrance:37",
+            "id": "residential-entrance:36",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125189,7 +125157,7 @@
             ]
         },
         {
-            "id": "residential-entrance:38",
+            "id": "residential-entrance:37",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125244,7 +125212,7 @@
             ]
         },
         {
-            "id": "residential-entrance:39",
+            "id": "residential-entrance:38",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125263,7 +125231,7 @@
             ]
         },
         {
-            "id": "residential-entrance:40",
+            "id": "residential-entrance:39",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125282,7 +125250,7 @@
             ]
         },
         {
-            "id": "residential-entrance:41",
+            "id": "residential-entrance:40",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125301,7 +125269,7 @@
             ]
         },
         {
-            "id": "residential-entrance:42",
+            "id": "residential-entrance:41",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125320,7 +125288,7 @@
             ]
         },
         {
-            "id": "residential-entrance:43",
+            "id": "residential-entrance:42",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125339,7 +125307,7 @@
             ]
         },
         {
-            "id": "residential-entrance:44",
+            "id": "residential-entrance:43",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125358,7 +125326,7 @@
             ]
         },
         {
-            "id": "residential-entrance:45",
+            "id": "residential-entrance:44",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125377,7 +125345,7 @@
             ]
         },
         {
-            "id": "residential-entrance:46",
+            "id": "residential-entrance:45",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125396,7 +125364,7 @@
             ]
         },
         {
-            "id": "residential-entrance:47",
+            "id": "residential-entrance:46",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125415,7 +125383,7 @@
             ]
         },
         {
-            "id": "residential-entrance:48",
+            "id": "residential-entrance:47",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125434,7 +125402,7 @@
             ]
         },
         {
-            "id": "residential-entrance:49",
+            "id": "residential-entrance:48",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125453,7 +125421,7 @@
             ]
         },
         {
-            "id": "residential-entrance:50",
+            "id": "residential-entrance:49",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125472,7 +125440,7 @@
             ]
         },
         {
-            "id": "residential-entrance:51",
+            "id": "residential-entrance:50",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125491,7 +125459,7 @@
             ]
         },
         {
-            "id": "residential-entrance:52",
+            "id": "residential-entrance:51",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125510,7 +125478,7 @@
             ]
         },
         {
-            "id": "residential-entrance:53",
+            "id": "residential-entrance:52",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125529,7 +125497,7 @@
             ]
         },
         {
-            "id": "residential-entrance:54",
+            "id": "residential-entrance:53",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125548,7 +125516,7 @@
             ]
         },
         {
-            "id": "residential-entrance:55",
+            "id": "residential-entrance:54",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125567,7 +125535,7 @@
             ]
         },
         {
-            "id": "residential-entrance:56",
+            "id": "residential-entrance:55",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125586,7 +125554,7 @@
             ]
         },
         {
-            "id": "residential-entrance:57",
+            "id": "residential-entrance:56",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125605,7 +125573,7 @@
             ]
         },
         {
-            "id": "residential-entrance:58",
+            "id": "residential-entrance:57",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125624,7 +125592,7 @@
             ]
         },
         {
-            "id": "residential-entrance:59",
+            "id": "residential-entrance:58",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125643,7 +125611,7 @@
             ]
         },
         {
-            "id": "residential-entrance:60",
+            "id": "residential-entrance:59",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -125662,7 +125630,7 @@
             ]
         },
         {
-            "id": "residential-entrance:61",
+            "id": "residential-entrance:60",
             "role": "court-path",
             "width": 1.5,
             "points": [
@@ -145068,10 +145036,29 @@
             }
         },
         {
+            "id": "city-school",
+            "kind": "School",
+            "label": "Школа № 3",
+            "referenceNumber": 10,
+            "position": {
+                "x": 81.5,
+                "y": 5.3692307472229,
+                "z": -39.0
+            },
+            "hasFootprint": true,
+            "footprint": {
+                "serializedVersion": "2",
+                "x": 92.9000015258789,
+                "y": -46.5,
+                "width": 5.599999904632568,
+                "height": 15.0
+            }
+        },
+        {
             "id": "city-cafe",
             "kind": "Cafe",
             "label": "Ночное кафе",
-            "referenceNumber": 10,
+            "referenceNumber": 11,
             "position": {
                 "x": 113.4800033569336,
                 "y": 7.498099327087402,
@@ -145090,7 +145077,7 @@
             "id": "laundry",
             "kind": "Laundry",
             "label": "Прачечная",
-            "referenceNumber": 11,
+            "referenceNumber": 12,
             "position": {
                 "x": 101.69999694824219,
                 "y": 6.730310916900635,
@@ -145109,7 +145096,7 @@
             "id": "industrial-parking",
             "kind": "Parking",
             "label": "Автостоянки",
-            "referenceNumber": 12,
+            "referenceNumber": 13,
             "position": {
                 "x": -91.0,
                 "y": 7.3927693367004395,
@@ -145128,7 +145115,7 @@
             "id": "residential-parking",
             "kind": "Parking",
             "label": "Автостоянки",
-            "referenceNumber": 13,
+            "referenceNumber": 14,
             "position": {
                 "x": 46.650001525878906,
                 "y": 5.035077095031738,
@@ -145147,7 +145134,7 @@
             "id": "dog-park",
             "kind": "DogPark",
             "label": "Собачья площадка",
-            "referenceNumber": 14,
+            "referenceNumber": 15,
             "position": {
                 "x": 106.375,
                 "y": 5.467421531677246,
@@ -145166,7 +145153,7 @@
             "id": "city-hall",
             "kind": "CityHall",
             "label": "Городское управление",
-            "referenceNumber": 15,
+            "referenceNumber": 16,
             "position": {
                 "x": 123.10000610351563,
                 "y": 13.4630765914917,
@@ -145185,7 +145172,7 @@
             "id": "terrace-courts",
             "kind": "TerraceCourts",
             "label": "Лестничные дворы",
-            "referenceNumber": 16,
+            "referenceNumber": 17,
             "position": {
                 "x": 119.9800033569336,
                 "y": 13.4630765914917,
@@ -145204,7 +145191,7 @@
             "id": "terrace-underpass",
             "kind": "TerraceUnderpass",
             "label": "Нижний проход",
-            "referenceNumber": 17,
+            "referenceNumber": 18,
             "position": {
                 "x": 119.9800033569336,
                 "y": 6.556815147399902,
@@ -145223,7 +145210,7 @@
             "id": "terrace-lower-court",
             "kind": "TerraceLowerCourt",
             "label": "Нижний двор",
-            "referenceNumber": 18,
+            "referenceNumber": 19,
             "position": {
                 "x": 138.60000610351563,
                 "y": 2.923076868057251,
@@ -145242,7 +145229,7 @@
             "id": "terrace-shortcut",
             "kind": "TerraceShortcut",
             "label": "Проход за домом",
-            "referenceNumber": 19,
+            "referenceNumber": 20,
             "position": {
                 "x": 155.89999389648438,
                 "y": 8.944615364074707,
@@ -145261,7 +145248,7 @@
             "id": "terrace-landing",
             "kind": "TerraceLanding",
             "label": "Верхняя площадка",
-            "referenceNumber": 20,
+            "referenceNumber": 21,
             "position": {
                 "x": 158.3000030517578,
                 "y": 10.603076934814453,
@@ -145280,7 +145267,7 @@
             "id": "residential-summit",
             "kind": "ResidentialSummit",
             "label": "Верхняя улица: восток",
-            "referenceNumber": 21,
+            "referenceNumber": 22,
             "position": {
                 "x": 71.0,
                 "y": 40.10000228881836,
@@ -145299,7 +145286,7 @@
             "id": "industrial-summit",
             "kind": "IndustrialSummit",
             "label": "Верхняя улица: запад",
-            "referenceNumber": 22,
+            "referenceNumber": 23,
             "position": {
                 "x": -55.0,
                 "y": 40.10000228881836,
@@ -145318,7 +145305,7 @@
             "id": "upper-shared-court",
             "kind": "UpperSharedCourt",
             "label": "Проходной двор",
-            "referenceNumber": 23,
+            "referenceNumber": 24,
             "position": {
                 "x": 8.0,
                 "y": 31.679180145263672,
@@ -145337,7 +145324,7 @@
             "id": "upper-court-bridge",
             "kind": "UpperCourtBridge",
             "label": "Дворовый мост",
-            "referenceNumber": 24,
+            "referenceNumber": 25,
             "position": {
                 "x": -9.350000381469727,
                 "y": 31.64797592163086,
@@ -145356,7 +145343,7 @@
             "id": "upper-summit-bridge",
             "kind": "UpperSummitBridge",
             "label": "Мост Верхней улицы",
-            "referenceNumber": 25,
+            "referenceNumber": 26,
             "position": {
                 "x": -11.5,
                 "y": 40.10000228881836,
@@ -145375,7 +145362,7 @@
             "id": "ridge-kiosk",
             "kind": "RidgeKiosk",
             "label": "Ларёк и площадка на Гребне",
-            "referenceNumber": 26,
+            "referenceNumber": 27,
             "position": {
                 "x": -52.5,
                 "y": 40.10000228881836,
@@ -145394,7 +145381,7 @@
             "id": "residential-kiosk",
             "kind": "RidgeKiosk",
             "label": "Ларёк в Жилом",
-            "referenceNumber": 27,
+            "referenceNumber": 28,
             "position": {
                 "x": 56.18000030517578,
                 "y": 4.91897439956665,
@@ -145413,7 +145400,7 @@
             "id": "industrial-kiosk",
             "kind": "RidgeKiosk",
             "label": "Ларёк в Рабочем",
-            "referenceNumber": 28,
+            "referenceNumber": 29,
             "position": {
                 "x": -125.81999969482422,
                 "y": 9.208205223083496,
@@ -145432,7 +145419,7 @@
             "id": "pawnshop",
             "kind": "Pawnshop",
             "label": "Ломбард",
-            "referenceNumber": 29,
+            "referenceNumber": 30,
             "position": {
                 "x": -49.34895706176758,
                 "y": 31.345441818237305,
@@ -145451,7 +145438,7 @@
             "id": "ridge-pigeon-loft",
             "kind": "PigeonLoft",
             "label": "Голубятня",
-            "referenceNumber": 30,
+            "referenceNumber": 31,
             "position": {
                 "x": -151.16836547851563,
                 "y": 35.91943359375,
@@ -145470,7 +145457,7 @@
             "id": "pawnshop-descent",
             "kind": "PawnshopDescent",
             "label": "Спуск к ломбарду",
-            "referenceNumber": 31,
+            "referenceNumber": 32,
             "position": {
                 "x": -53.60881423950195,
                 "y": 40.10000228881836,
@@ -145489,7 +145476,7 @@
             "id": "ridge-glass-return",
             "kind": "GlassReturn",
             "label": "Приём тары",
-            "referenceNumber": 32,
+            "referenceNumber": 33,
             "position": {
                 "x": 164.89999389648438,
                 "y": 35.98749923706055,
@@ -145508,7 +145495,7 @@
             "id": "ravine-house",
             "kind": "RavineHouse",
             "label": "Обрушенный дом",
-            "referenceNumber": 33,
+            "referenceNumber": 34,
             "position": {
                 "x": 6.710000038146973,
                 "y": 39.970001220703125,
@@ -145527,7 +145514,7 @@
             "id": "city-theater",
             "kind": "Theater",
             "label": "Театр",
-            "referenceNumber": 34,
+            "referenceNumber": 35,
             "position": {
                 "x": -22.0,
                 "y": 4.990768909454346,
@@ -145546,7 +145533,7 @@
             "id": "ridge-motel",
             "kind": "RidgeMotel",
             "label": "Мотель",
-            "referenceNumber": 35,
+            "referenceNumber": 36,
             "position": {
                 "x": 54.0,
                 "y": 40.10000228881836,
@@ -145565,7 +145552,7 @@
             "id": "ridge-garages",
             "kind": "RidgeGarage",
             "label": "Гаражи на Гребне",
-            "referenceNumber": 36,
+            "referenceNumber": 37,
             "position": {
                 "x": -107.72000122070313,
                 "y": 25.39788055419922,
@@ -145584,7 +145571,7 @@
             "id": "ridge-garages-roof",
             "kind": "RidgeGarageRoof",
             "label": "Проход по крыше гаражей",
-            "referenceNumber": 37,
+            "referenceNumber": 38,
             "position": {
                 "x": -117.5,
                 "y": 28.39788055419922,
@@ -145603,7 +145590,7 @@
             "id": "cemetery-engraver",
             "kind": "Engraver",
             "label": "Гравёрная мастерская",
-            "referenceNumber": 38,
+            "referenceNumber": 39,
             "position": {
                 "x": 192.0,
                 "y": 9.763077735900879,
@@ -145622,7 +145609,7 @@
             "id": "ridge-cobbler",
             "kind": "Cobbler",
             "label": "Сапожная мастерская",
-            "referenceNumber": 39,
+            "referenceNumber": 40,
             "position": {
                 "x": 65.68205261230469,
                 "y": 31.492918014526367,
@@ -145641,7 +145628,7 @@
             "id": "workshop-loading-walk",
             "kind": "WorkshopWalk",
             "label": "Площадка металлоцеха",
-            "referenceNumber": 40,
+            "referenceNumber": 41,
             "position": {
                 "x": -91.90999603271484,
                 "y": 7.518974781036377,
@@ -145660,7 +145647,7 @@
             "id": "culvert-service-walk",
             "kind": "CulvertWalk",
             "label": "Полка у водовыпуска",
-            "referenceNumber": 41,
+            "referenceNumber": 42,
             "position": {
                 "x": -164.65000915527344,
                 "y": 9.0,
@@ -145679,7 +145666,7 @@
             "id": "west-through-house",
             "kind": "ThroughHouse",
             "label": "Сквозной дом",
-            "referenceNumber": 42,
+            "referenceNumber": 43,
             "position": {
                 "x": -91.0,
                 "y": 20.660531997680664,
@@ -145698,7 +145685,7 @@
             "id": "east-open-gallery",
             "kind": "LaundryGallery",
             "label": "Восточная галерея",
-            "referenceNumber": 43,
+            "referenceNumber": 44,
             "position": {
                 "x": 100.0,
                 "y": 17.924583435058594,
@@ -145717,7 +145704,7 @@
             "id": "east-court-steps",
             "kind": "CourtSteps",
             "label": "Дворовые ступени",
-            "referenceNumber": 44,
+            "referenceNumber": 45,
             "position": {
                 "x": 100.80000305175781,
                 "y": 21.329763412475586,
@@ -145736,7 +145723,7 @@
             "id": "east-gable-court",
             "kind": "GableWalk",
             "label": "Лестница у торца",
-            "referenceNumber": 45,
+            "referenceNumber": 46,
             "position": {
                 "x": 106.64999389648438,
                 "y": 27.66998291015625,
@@ -145755,7 +145742,7 @@
             "id": "east-ridge-cellars",
             "kind": "RidgeCellars",
             "label": "Двор с погребами",
-            "referenceNumber": 46,
+            "referenceNumber": 47,
             "position": {
                 "x": 170.0,
                 "y": 35.59749984741211,

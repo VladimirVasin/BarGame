@@ -14,8 +14,9 @@ namespace BarPromenade.Tests.PlayMode
         public IEnumerator CitySlidePlaygroundChildVisit()
         {
             GameSessionState.BeginNewGame();
+            GameSessionState.TrySetDebugWeather(WeatherKind.LightRain);
             GameSessionState.PrepareHomeReturn();
-            Assert.That(GameSessionState.TryStartGameTimeAt(12 * 60), Is.True);
+            Assert.That(GameSessionState.TryStartGameTimeAt(15 * 60), Is.True);
             AsyncOperation load = SceneManager.LoadSceneAsync(SceneIds.City, LoadSceneMode.Single);
             CityGameRoot city = null;
             float deadline = Time.realtimeSinceStartup + TimeoutSeconds * 2f;

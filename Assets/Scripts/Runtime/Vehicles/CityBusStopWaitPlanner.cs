@@ -215,7 +215,7 @@ namespace BarPromenade
         /// </summary>
         internal static float[] CreateNodeDistances(
             CityPedestrianPlan plan,
-            int sourceNodeIndex)
+            int sourceNodeIndex, CityAmbientWalkPlan children = null)
         {
             int count = plan.Nodes.Count;
             var distances = new float[count];
@@ -241,6 +241,7 @@ namespace BarPromenade
                     plan.GetLinkIndices(entry.NodeIndex);
                 for (int index = 0; index < linkIndices.Count; index++)
                 {
+                    if (children != null && !children.Allows(linkIndices[index], true, CityWalkerLoad.None)) continue;
                     CityPedestrianLink link = plan.Links[linkIndices[index]];
                     int other = link.Other(entry.NodeIndex);
                     Vector3 offset = plan.Nodes[other].Position -

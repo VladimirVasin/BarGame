@@ -630,11 +630,12 @@ namespace BarPromenade
 
         // One-off route requests outside the resident world do not need a
         // distance index or share the live simulation's construction buffers.
-        internal static Route BuildRoute(CityPedestrianPlan plan, int start, int goal, IReadOnlyList<float> distance) =>
-            BuildRoute(plan, start, goal, distance, new List<int>(), new List<int>(), null);
+        internal static Route BuildRoute(CityPedestrianPlan plan, int start, int goal, IReadOnlyList<float> distance,
+            CityAmbientWalkPlan children = null) =>
+            BuildRoute(plan, start, goal, distance, new List<int>(), new List<int>(), null, children);
 
         private static Route BuildRoute(CityPedestrianPlan plan, int start, int goal, IReadOnlyList<float> distance,
-            List<int> nodes, List<int> links, List<double> ends)
+            List<int> nodes, List<int> links, List<double> ends, CityAmbientWalkPlan children = null)
         {
             nodes.Clear();
             links.Clear();
@@ -651,6 +652,7 @@ namespace BarPromenade
                 for (int i = 0; i < choices.Count; i++)
                 {
                     int linkIndex = choices[i];
+                    if (children != null && !children.Allows(linkIndex, true, CityWalkerLoad.None)) continue;
                     CityPedestrianLink link = plan.Links[linkIndex];
                     int other = link.Other(current);
                     float next = LinkLength(plan, link) + distance[other];

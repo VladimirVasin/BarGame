@@ -1286,13 +1286,10 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Its 24 visual families include chimneys/scaffolding/balconies/laundry/tanks/
   pipe racks/billboards/fire escapes/markets/discarded furniture/cargo/vending
   queues/legacy shelter/phone booths/roadworks/fountain-statue/bandstand/chess/
-  playground. The park places a modular frame, separate bench and two hinged
-  seats. Contact moves empty seats. Seeded play modules share concrete yards
-  or park gravel at grade. Children spawn 06:00–18:00 and return to their
-  walks after play. Random roadside excludes bus
-  shelters; the bus network owns stop poles and shelters. Ground frontage/
-  roadside descriptors sample final XZ rendered terrain; geometry/collision/
-  interaction docks share pavement heights, not lot datums;
+  playground. Park frame/bench/hinged seats react to contact. Seeded modules on yard concrete/park gravel.
+  School [9,4]: six pupils, two staff, two street slots. Week 5+2, recess 10/12,
+  free play after dismissal or 08 weekends. Storms clear play. Fair/choir separate.
+  Bus owns poles/shelters. Frontage/roadside geometry,collision and interactions follow final paving.
 - Residential pockets:≤four facade sites/depth≤`1.05 m`, actual sidewalk widths; six imports:Nardi/
   bicycle repair/basket-pulley/chair repair/sweeping/bench-planters. Full proxies
   yield to doors/access/POIs/collision/lines; entering static collision before
@@ -1688,10 +1685,10 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   teleport anchor. Coast:mol/pier/hut/piles/barge,lighthouse dot on the north
   border at true easting; Works/Mouth/timber bridges have distinct treatments.
   Player/home-bar/home/grocery markers;POI glyphs (district lots,
-  fair/post/docks/arch/church/cafe/laundry/dog yard/terraces/kiosks/pawnshop/descent),bounded localized legend/
+  fair/post/docks/arch/church/school/cafe/laundry/dog yard/terraces/kiosks/pawnshop/descent),bounded localized legend/
   selectable places. Public lots/fair use open ground,not buildings;locations come
   from validated memoised plans/port.
-  City uses the live scheme for garages, stairs and parking courts.
+  City charcoal includes the school and gym. Stale art falls back to the live scheme.
   Village uses the worn tourist brochure with a red-crossed resort.
   LodgeApproach arrival;no3D change. Plan/RU SHA+bounds/size guard
   stale art;other seeds/MountainRoad→schematic. City SHA excludes Village

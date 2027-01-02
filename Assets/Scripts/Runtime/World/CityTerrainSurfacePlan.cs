@@ -150,6 +150,8 @@ namespace BarPromenade
             supported = context.DogPark != null ? context.DogPark.ApplyGround(worldXZ, supported) : supported;
             CityCafePlan cafe = CityCafePlan.Create(layout);
             supported = cafe != null ? cafe.ApplyGroundTop(worldXZ, supported) : supported;
+            if (surface.Cell == CitySchoolPlan.Address && CitySchoolPlan.ForLayout(layout) is { } school)
+                supported = school.Grade(worldXZ, supported);
             // Composition primes entrance paving after court/infill placement.
             // Terrain queries must only read the cached result, never trigger it.
             if (CityBuildingEntrancePlan.TrySampleCachedTop(layout, worldXZ, out float entranceTop))

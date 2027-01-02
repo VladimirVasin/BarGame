@@ -26,7 +26,8 @@ namespace BarPromenade
         Park = 1,
         DistrictPointOfInterest = 2,
         Cafe = 3,
-        OpenGround = 4
+        OpenGround = 4,
+        School = 5
     }
 
     public enum CityPathKind

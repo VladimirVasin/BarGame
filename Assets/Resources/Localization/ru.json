@@ -2318,6 +2318,9 @@
       "value": "Доки"
     },
     {
+      "key": "map.poi.school", "value": "Школа № 3"
+    },
+    {
       "key": "map.poi.arch",
       "value": "Междомовая арка"
     },

@@ -1,0 +1,313 @@
+{
+  "name": "CitySchool",
+  "bounds_min": [
+    -8.2,
+    -0.54,
+    -8.2
+  ],
+  "bounds_max": [
+    8.2,
+    10.9,
+    8.2
+  ],
+  "anchors": [
+    {
+      "name": "CitySchoolAsphalt",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolBrick",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolClass",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolConcrete",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolConcreteWall",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolDim",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolEntry",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolFabric",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolGym",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolHall",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolPlaster",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolRoof",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolRubber",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolShade",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolShelter",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolStaff",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolSteel",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolSteelDark",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolSteelLight",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolSteelOxide",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolSteelRust",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolSteelService",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CitySchoolTimber",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Leaf-1",
+      "position": [
+        -1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Door-1Steel1",
+      "position": [
+        -1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Door-1SteelDark0",
+      "position": [
+        -1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Door-1SteelDark1",
+      "position": [
+        -1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Door-1SteelLight1",
+      "position": [
+        -1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Door-1SteelService1",
+      "position": [
+        -1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Door-1Timber0",
+      "position": [
+        -1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Leaf1",
+      "position": [
+        1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Door1Steel1",
+      "position": [
+        1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Door1SteelDark0",
+      "position": [
+        1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Door1SteelDark1",
+      "position": [
+        1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Door1SteelLight1",
+      "position": [
+        1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Door1SteelService1",
+      "position": [
+        1.09,
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "name": "Door1Timber0",
+      "position": [
+        1.09,
+        0.34,
+        0.0
+      ]
+    }
+  ],
+  "triangles": 23476,
+  "geometry_signature": "5a66481577a62c4f8fa5769c6c454e3fbc41d442d59720b71bdb163561ec72f8"
+}

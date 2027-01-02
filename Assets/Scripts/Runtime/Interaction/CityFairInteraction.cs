@@ -210,7 +210,7 @@ namespace BarPromenade
             }
         }
 
-        private static AudioClip CreateSound(CityFairInteractionKind kind)
+        internal static AudioClip CreateSound(CityFairInteractionKind kind)
         {
             const int rate = 22050;
             bool organ = kind == CityFairInteractionKind.Organ;

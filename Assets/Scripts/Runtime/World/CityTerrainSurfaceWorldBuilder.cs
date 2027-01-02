@@ -1244,6 +1244,11 @@ namespace BarPromenade
                 context.StreetBoundary.AppendAxisAnchors(patch, xAnchors, zAnchors);
             CityFairGroundSupportPlan rigidSupports = CityFairGroundSupportPlan.ForLayout(layout);
             if (!seabedOnly) rigidSupports.AppendAxisAnchors(patch, xAnchors, zAnchors);
+            if (!seabedOnly && CitySchoolPlan.ForLayout(layout) is { } school && school.Yard.Overlaps(patch))
+            {
+                xAnchors.Add(school.Yard.xMin); xAnchors.Add(school.Yard.xMax);
+                zAnchors.Add(school.Yard.yMin); zAnchors.Add(school.Yard.yMax);
+            }
             if (!seabedOnly) CityCafePlan.Create(layout)?.AppendAxisAnchors(patch, xAnchors, zAnchors);
             List<float> xCoordinates = CreateAxisCoordinates(
                 patch.xMin,

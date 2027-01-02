@@ -74,7 +74,7 @@ namespace BarPromenade
             court.ResetBall();
         }
 
-        private static void Finish(Renderer renderer)
+        internal static void Finish(Renderer renderer)
         {
             switch (renderer.name)
             {

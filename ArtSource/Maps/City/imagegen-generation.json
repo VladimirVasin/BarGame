@@ -1,7 +1,7 @@
 {
   "tool": "built-in image_gen",
-  "intent": "Engraving workshop just south of the gate lodge in the cemetery",
-  "prompt": "imagegen-engraver-prompt.txt",
+  "intent": "School No. 3 across from the park",
+  "prompt": "imagegen-school-prompt.txt",
   "references": [
     "CityMapImage.reference.png",
     "map-reference.json",
@@ -9,11 +9,11 @@
   ],
   "geography": "CityMapImage.accepted-geography.json",
   "image": "CityMapImage.generated.png",
-  "image_sha256": "dce15df09402f5b3e46156e340942161d9b665848399b29dd3de9e7140380e0f",
-  "runtime_image_sha256": "b0821496e1e553a28aa62e4f670054ff2928e01d191c59e74fc94b5c4465036c",
-  "previous_image_sha256": "0a2ae93bc3ecb2a59accb3dc7ee667de078c727d2bebf86cb6da949d8185bf4b",
+  "image_sha256": "cca88cd07f6dadc62992cc5e4b56a39b7a3af41b26ff11e3e560b7bb874ce63d",
+  "runtime_image_sha256": "38c9e5658133404d622bb140860179f91abcade0cdb23525d463144e37f6a68f",
+  "previous_image_sha256": "b0821496e1e553a28aa62e4f670054ff2928e01d191c59e74fc94b5c4465036c",
   "registration": {
-    "description": "Workshop, east-facing door. Previous map crop (965,698), 112 square at 9x. Top-left pixel coordinates.",
+    "description": "School block, gym wing and gate. Previous map crop (751,501), 112 square at 9x. Top-left pixel coordinates.",
     "source_size": [
       1254,
       1254
@@ -23,22 +23,28 @@
       1008
     ],
     "source_region_xyxy": [
-      560,
-      566,
-      700,
-      728
+      0,
+      0,
+      1254,
+      1254
     ],
     "panel_regions_xyxy": [
       [
-        1016,
-        748,
-        1027,
-        760
+        790,
+        537,
+        826,
+        580
+      ],
+      [
+        772,
+        553,
+        791,
+        563
       ]
     ],
     "filter": "CoreGraphics high"
   },
-  "fingerprint": "6e2dbfc9ebbf8961d11571bed513ba1fb248bb8f3ba6279f86f7938057ac96aa",
+  "fingerprint": "b769aedcc50e678a3a15673828aa8607c6052c6d68c77347adb075139f2f15eb",
   "schemaVersion": 2,
   "width": 1214,
   "height": 1342,

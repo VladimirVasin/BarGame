@@ -6,7 +6,7 @@ namespace BarPromenade
 {
     /// <summary>City-only background pedestrians. The calendar and transit systems never own these bodies.</summary>
     [DefaultExecutionOrder(320)]
-    internal sealed class CityAmbientPedestrians : MonoBehaviour
+    internal sealed partial class CityAmbientPedestrians : MonoBehaviour
     {
         internal const int MaximumActive = CityResidentLifeRules.MaximumAmbientStreetPopulation;
         internal const int MaximumStreetBodies = CityPedestrianDirector.MaximumActiveModels + MaximumActive;
@@ -148,6 +148,7 @@ namespace BarPromenade
                 if (walker.IsSpawned) ambient.DressResident(walker.Presentation, walker, city.Pedestrians.ResidentAtSlot(i));
             }
             city.Pedestrians.PersonalSpace.BindAmbient(ambient, city, streets);
+            ambient.PrepareSchool();
             return ambient;
         }
 
@@ -271,8 +272,9 @@ namespace BarPromenade
         {
             if (city == null || !city.IsInitialized || city.IsDormant || delta <= 0f) return;
             using var marker = TickMarker.Auto();
+            SchoolDay(delta);
             int target = Target();
-            bool daylight = GameTimeDayNightRules.IsDaylight(GameSessionState.GameTimeOfDayMinutes);
+            bool daylight = PlayTime(Pupils-1) || PlayTime(0);
             float step = Mathf.Min(delta, .1f);
             CityPlaygroundSeesaw seesaw = city.World.Seesaw;
             if (seesaw != null) seesaw.Advance(step, daylight);
@@ -303,7 +305,7 @@ namespace BarPromenade
                     walker.Age = 0f;
                 }
                 bool atPlayground = walker.Basketball != null || walker.Playground.CurrentPhase != CityPlaygroundVisit.Phase.None;
-                bool childLeaving = walker.Walk.IsChild && !daylight && !atPlayground;
+                bool childLeaving = walker.Walk.IsChild && !PlayTime(walker.Look-AdultLookCount) && !atPlayground;
                 bool canRotateCast = distanceSquared > 15f * 15f &&
                     (walker.Age > 28f || ActiveCount > target || walker.Age > 12f && distanceSquared > 24f * 24f);
                 bool hidden = city.Visibility.CanChangeAmbientBodyAt(position);
@@ -331,7 +333,7 @@ namespace BarPromenade
                     if (walker.Flight.Fleeing && walker.Basketball != null) walker.Basketball.RequestDeparture();
                 }
                 if (walker.Basketball != null) continue;
-                if (walker.Walk.IsChild && AdvancePlayground(index, ref walker, body, step, daylight && !walker.Flight.Fleeing))
+                if (walker.Walk.IsChild && AdvancePlayground(index, ref walker, body, step, PlayTime(walker.Look-AdultLookCount) && !walker.Flight.Fleeing))
                     continue;
                 if (walker.AtRail)
                 {
@@ -399,7 +401,7 @@ namespace BarPromenade
             var court = city.World.Basketball;
             if (court != null && activeChildren < MaximumActiveChildren && court.FreeSeat >= 0 &&
                 (player - court.transform.position).sqrMagnitude < 40f*40f &&
-                GameTimeDayNightRules.IsDaylight(GameSessionState.GameTimeOfDayMinutes) &&
+                Playmate(player,true) >= 0 &&
                 court.TryEntrance(plan, entries, court.FreeSeat, out var entrance) &&
                 (warming || city.Visibility.CanChangeAmbientBodyAt(entrance.Position) ||
                  CoveredAtEntry(entrance.Position)) && movement.HasClearance(entrance.Position))
@@ -410,7 +412,7 @@ namespace BarPromenade
             plan.CollectEntries(player, EntryRadius, entries);
             int childTarget = Mathf.Min(MaximumActiveChildren, Target() / 5);
             bool childSlot = !warming && activeChildren < childTarget &&
-                GameTimeDayNightRules.IsDaylight(GameSessionState.GameTimeOfDayMinutes);
+                Playmate(player,false) >= 0;
             candidates.Clear();
             for (int i = 0; i < entries.Count; i++)
             {
@@ -536,8 +538,10 @@ namespace BarPromenade
             int slot = 0;
             while (slot < walkers.Length && walkers[slot].Encounter != 0) slot++;
             if (slot == walkers.Length) return false;
+            int pupil = child ? Playmate(entry.Position,court != null) : -1;
+            if (child && pupil < 0) return false;
             int look = child
-                ? AcquireLook(AdultLookCount, DefaultNpcPopulation.AmbientChildCount)
+                ? AcquireLook(AdultLookCount+pupil,1)
                 : AcquireLook(PreferWoman() ? DefaultNpcPopulation.AmbientAppearancesPerGender : 0,
                     DefaultNpcPopulation.AmbientAppearancesPerGender);
             if (look < 0) return false;
@@ -657,7 +661,7 @@ namespace BarPromenade
             if (cached >= 0)
             {
                 if (free < 0) return cached;
-                bool reuse = first == AdultLookCount
+                bool reuse = first >= AdultLookCount
                     ? looks[cached].LastUse <= looks[free].LastUse
                     : cachedBodies >= MaximumCachedBodies || serial - looks[cached].LastUse >= 12;
                 if (reuse) return cached;
@@ -676,11 +680,11 @@ namespace BarPromenade
                 looks[oldest].Body = null;
                 cachedBodies--;
             }
-            string id = first == AdultLookCount
-                ? DefaultNpcPopulation.AmbientChildId(free - first)
+            string id = first >= AdultLookCount
+                ? DefaultNpcPopulation.AmbientChildId(free - AdultLookCount)
                 : DefaultNpcPopulation.AmbientPedestrianId(free - first, IsWoman(first));
             var body = CityPedestrianFactory.CreateAmbientPresentation(transform, id, soleBuffer);
-            if (first != AdultLookCount && streetClipDonor != null && body.Registry.PersonalSpaceGuardClip == null)
+            if (first < AdultLookCount && streetClipDonor != null && body.Registry.PersonalSpaceGuardClip == null)
                 body.Registry.ConfigurePersonalSpaceClips(streetClipDonor.PersonalSpaceGuardClip,
                     streetClipDonor.PersonalSpaceShoveClip);
             looks[free].Body = body;
@@ -879,6 +883,8 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            for (int i=0;i<attendance.Length;i++) Retire(i);
+            if (schoolBall) schoolBall.gameObject.SetActive(false);
             greetings?.Cancel();
             gusts?.Cancel();
             for (int i = 0; i < walkers.Length; i++) Release(i);

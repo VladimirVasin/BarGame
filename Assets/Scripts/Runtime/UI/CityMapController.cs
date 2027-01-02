@@ -50,7 +50,7 @@ namespace BarPromenade
         RidgeGarageRoof = 30,
         WorkshopWalk = 31, CulvertWalk = 32, GableWalk = 33, RidgeMotel = 34, RavineHouse = 35,
         RidgeCellars = 36, CityHall = 37,
-        ThroughHouse = 38, LaundryGallery = 39, CourtSteps = 40, Theater = 41, Engraver = 42
+        ThroughHouse = 38, LaundryGallery = 39, CourtSteps = 40, Theater = 41, Engraver = 42, School = 43
     }
 
     public readonly struct CityMapPointOfInterest
@@ -967,6 +967,9 @@ namespace BarPromenade
                 case CityMapPointOfInterestKind.Church:
                     key = "map.poi.church_entrance";
                     return true;
+                case CityMapPointOfInterestKind.School:
+                    key = "map.poi.school";
+                    return true;
                 case CityMapPointOfInterestKind.Cafe:
                     key = "map.mountain_road.cafe";
                     return true;
@@ -1548,6 +1551,9 @@ namespace BarPromenade
                             church.GroundTopY + rootOffset,
                             door.z)));
             }
+            if (CitySchoolPlan.ForLayout(Layout) is { } school)
+                pointsOfInterest.Add(new CityMapPointOfInterest("city-school", CityMapPointOfInterestKind.School,
+                    CityDistrictKind.Residential, ResolveNamedPlaceArrival(school.Street), school.Main, true));
             CityCafePlan cafe = CityCafePlan.Create(Layout);
             if (cafe != null)
             {

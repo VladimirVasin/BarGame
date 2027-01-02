@@ -13,7 +13,8 @@ namespace BarPromenade.Tests.PlayMode
         public IEnumerator RidgeBasketball_AlternatesAndOnlyScorerJumps()
         {
             GameSessionState.BeginNewGame();
-            Assert.That(GameSessionState.TryStartGameTimeAt(12*60), Is.True);
+            GameSessionState.TrySetDebugWeather(WeatherKind.LightRain);
+            Assert.That(GameSessionState.TryStartGameTimeAt(15*60), Is.True);
             yield return SceneManager.LoadSceneAsync(SceneIds.City, LoadSceneMode.Single);
             var city = Object.FindAnyObjectByType<CityGameRoot>();
             Assert.That(city.IsInitialized, Is.True);

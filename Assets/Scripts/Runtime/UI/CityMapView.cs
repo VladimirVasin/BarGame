@@ -4016,6 +4016,16 @@ namespace BarPromenade
                 case CityMapPointOfInterestKind.ArchShelter:
                     DrawArchOutline(center, halfSize, width, color);
                     break;
+                case CityMapPointOfInterestKind.School:
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Vector2 edge = center + Vector2.right * (side * halfSize);
+                        DrawLine(edge - Vector2.up * halfSize * .65f, edge + Vector2.up * halfSize * .8f, width, color);
+                        DrawLine(edge + Vector2.up * halfSize * .8f, center + Vector2.up * halfSize * .48f, width, color);
+                        DrawLine(edge - Vector2.up * halfSize * .65f, center - Vector2.up * halfSize, width, color);
+                    }
+                    DrawLine(center - Vector2.up * halfSize, center + Vector2.up * halfSize * .48f,width,color);
+                    break;
                 case CityMapPointOfInterestKind.Cafe:
                     DrawLine(center + new Vector2(-halfSize, -halfSize * .55f),
                         center + new Vector2(-halfSize * .8f, halfSize * .65f), width, color);

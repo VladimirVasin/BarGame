@@ -196,7 +196,7 @@ namespace BarPromenade
             for (int index = 0; index < layout.BuildingMasses.Count; index++)
             {
                 BuildingLot lot = layout.BuildingMasses[index];
-                if (!lot.HasBuilding && !lot.IsCafe) continue;
+                if (!lot.HasBuilding && !lot.IsSchool && !lot.IsCafe) continue;
                 string id = $"lot-{lot.Cell.x}-{lot.Cell.y}-{index}";
                 foreach (Vector2[] polygon in lot.CreateCollisionPolygons()) Add(id, polygon, result);
             }

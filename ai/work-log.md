@@ -5,6 +5,8 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2027-01-02
 
+School replaces an ordinary east lot. Home routes share fair paving and respect child links. The street pool leases pupils around classes, weather and weekends. Recess uses existing rigs. Brick, inset glazing and porch lights reuse City finishes and power. ImageGen school panel registered to the live survey. Cost unmeasured. `build-city-school-3d-model.py`, `CitySchoolDay`, `check-docs.py`.
+
 Ordinary landing. E knocks, waits in silence or tugs the locked wicket. Split moving iron from the fixed frame and collision. Delay contact for a reversing camera, drop the elbow and extend existing light to the far door. Cost unmeasured. `NeighbourKnocksAndLockedWicket`, `check-docs.py`.
 
 Ground the first flight and landing in concrete. Pack the open recess with prams and discarded furniture. Turn the cot and proxy together. Loose newsprint and a stray bottle break up the edge without snagging the player. Light flat two from a shaded ceiling lamp. Reuse worn finishes, no new shadows. Cost unmeasured. `build-stairwell-interior-3d-model.py`, `build-home-corruption-textures.py`, `UnderStairs_OpenRecessKeepsHallClear`, `check-docs.py`.

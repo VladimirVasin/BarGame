@@ -97,6 +97,7 @@ namespace BarPromenade
         public bool IsPark => LandUse == CityLandUseKind.Park;
         public bool IsDistrictPointOfInterest =>
             LandUse == CityLandUseKind.DistrictPointOfInterest;
+        public bool IsSchool => LandUse == CityLandUseKind.School;
         public bool IsCafe => LandUse == CityLandUseKind.Cafe;
         public bool IsOpenGround => LandUse == CityLandUseKind.OpenGround;
         public bool IsBar { get; }

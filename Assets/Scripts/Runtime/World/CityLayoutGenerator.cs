@@ -1113,6 +1113,14 @@ namespace BarPromenade
                         lotIndex == supermarketLotIndex;
                     bool isDistrictPointOfInterest =
                         districtPointLotIndices.Contains(lotIndex);
+                    if (cell == CitySchoolPlan.Address && CityCafePlan.Supports(settings) &&
+                        !reservedLots.Contains(lotIndex) && !IsReservedLandmarkCell(primaryLandmarkCells, cell) &&
+                        pathKinds.TryGetValue(RoadEdge.ForCellFrontage(cell, Vector2Int.left), out var schoolStreet) &&
+                        schoolStreet == CityPathKind.Street)
+                    {
+                        lots.Add(CitySchoolPlan.Lot(settings, origin, cell));
+                        continue;
+                    }
                     if (lotIndex == cafeLotIndex)
                     {
                         lots.Add(CityCafePlan.CreateLot(settings, origin, cell));
