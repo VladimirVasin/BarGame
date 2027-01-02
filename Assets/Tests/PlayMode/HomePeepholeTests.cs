@@ -541,6 +541,114 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
+        [UnityTest, PrebuildSetup(typeof(HomeInteriorCaptureAssetsSetup))]
+        public IEnumerator HomeExit_WakeDressAndWalkToLanding()
+        {
+            var input = new InputTestFixture();
+            input.Setup();
+            var keys = InputSystem.AddDevice<Keyboard>();
+            InputSystem.AddDevice<Mouse>();
+            bool focused = GameCursor.ApplicationFocused;
+            float delta = Time.captureDeltaTime;
+            try
+            {
+                GameInput.HandleApplicationFocus(true);
+                yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu);
+                Assert.That(NewGameStartService.TryStart(NewGameLocation.Home), Is.True);
+                yield return FinishTransition(SceneIds.HomeInterior);
+                Time.captureDeltaTime = 1f / 30f;
+                var home = Object.FindAnyObjectByType<HomeInteriorRoot>();
+                var player = home.Player;
+                var actor = player.GameObject.transform;
+                var interactor = player.Interactor;
+                var cabinet = home.Wardrobe;
+                var door = home.Exit.GetComponent<PlayerDoorActionTarget>();
+                yield return Until(() => ReferenceEquals(interactor.ActiveInteractable, home.Bed), "wake prompt");
+                yield return PressE();
+                yield return Until(() => player.Motor.InputEnabled && !home.AnimatedInteraction.IsActive, "wake");
+
+                yield return ApproachDoor();
+                Assert.That(home.InteractionPrompt.PromptKey, Is.EqualTo("interaction.apartment_need_clothes"));
+                yield return PressE();
+                Assert.That(SceneTransitionService.IsTransitioning || door.IsPerforming, Is.False);
+                yield return null;
+                Assert.That(home.InteractionPrompt.PromptKey, Is.EqualTo("interaction.apartment_confirm_clothes"));
+                Assert.That(home.InteractionPrompt.IsFeedbackVisible, Is.False);
+                Assert.That(door.InitialVerticalTolerance, Is.GreaterThanOrEqualTo(
+                    Mathf.Abs(home.Layout.PlayerSpawn.y - door.Gesture.EntryRootPosition.y)));
+
+                player.Motor.Teleport(cabinet.transform.TransformPoint(0f, PlayerFactory.GroundedRootOffset, 1.4f));
+                Physics.SyncTransforms();
+                yield return Until(() => ReferenceEquals(interactor.ActiveInteractable, cabinet), "wardrobe prompt");
+                yield return PressE();
+                yield return Until(() => cabinet.IsOpen, "open wardrobe");
+                var work = HeroOutfit.Workwear;
+                cabinet.SetPreview(new HeroOutfit(null, work.Shirt, work.Trousers, null, slippers: true));
+                cabinet.Close(true);
+                Assert.That(GameSessionState.Outfit.IsDressed, Is.True, "Confirmed outfit must survive an interrupted close");
+                yield return Until(() => !cabinet.IsActive, "apply clothes");
+                Assert.That(GameSessionState.Outfit.IsDressed, Is.True);
+
+                yield return ApproachDoor();
+                Assert.That(home.InteractionPrompt.GetDisplayedTextAt(Time.unscaledTime),
+                    Is.EqualTo("E — выйти в подъезд / Q — глазок"));
+                yield return PressE();
+                Assert.That(SceneTransitionService.IsTransitioning, Is.True,
+                    $"Door ignored E at {actor.position:F4}, dock {door.Gesture.EntryRootPosition:F4}, " +
+                    $"phase {home.AnimatedInteraction.Phase}, input {interactor.InputEnabled}, " +
+                    $"claimed {interactor.InteractKeyClaimed}, feedback {home.InteractionPrompt.IsFeedbackVisible}");
+                yield return FinishTransition(SceneIds.StairwellInterior);
+
+                IEnumerator ApproachDoor()
+                {
+                    player.Motor.Teleport(home.Layout.PlayerSpawn);
+                    actor.rotation = door.Plan.EntryRotation;
+                    home.CameraFollow.RotateYaw(Mathf.DeltaAngle(home.CameraFollow.WalkingYaw, 180f));
+                    home.CameraFollow.Snap();
+                    Physics.SyncTransforms();
+                    yield return null;
+                    input.Press(keys.wKey, queueEventOnly: true);
+                    for (int i = 0; i < 45; ++i) yield return null;
+                    input.Release(keys.wKey, queueEventOnly: true);
+                    yield return null;
+                    Assert.That(actor.position.z, Is.LessThan(-3.2f), actor.position.ToString("F4"));
+                    Assert.That(interactor.ActiveInteractable, Is.SameAs(home.Exit),
+                        $"At {actor.position:F4} input {interactor.InputEnabled}, claimed {interactor.InteractKeyClaimed}, " +
+                        $"phase {home.AnimatedInteraction.Phase}, prompt {home.InteractionPrompt.PromptKey}");
+                }
+
+                IEnumerator PressE()
+                {
+                    input.Press(keys.eKey, queueEventOnly: true);
+                    yield return null;
+                    input.Release(keys.eKey, queueEventOnly: true);
+                    yield return null;
+                }
+
+                IEnumerator Until(Func<bool> ready, string step)
+                {
+                    for (int i = 0; i < 900 && !ready(); ++i) yield return null;
+                    Assert.That(ready(), Is.True, $"{step} at {actor.position:F4}, {home.InteractionPrompt.PromptKey}");
+                }
+
+                IEnumerator FinishTransition(string scene)
+                {
+                    float deadline = Time.realtimeSinceStartup + 60f;
+                    while (SceneTransitionService.IsTransitioning && Time.realtimeSinceStartup < deadline)
+                        yield return null;
+                    Assert.That(SceneTransitionService.IsTransitioning, Is.False);
+                    Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(scene));
+                }
+            }
+            finally
+            {
+                Time.captureDeltaTime = delta;
+                GameInput.HandleApplicationFocus(focused);
+                input.TearDown();
+                GameSessionState.BeginNewGame();
+            }
+        }
+
         [UnityTest]
         public IEnumerator HomePeephole_QLooksAndReturns_EOpens()
         {
@@ -582,7 +690,7 @@ namespace BarPromenade.Tests.PlayMode
                 yield return null;
                 Assert.That(player.Interactor.ActiveInteractable, Is.SameAs(home.Exit));
                 Assert.That(home.InteractionPrompt.GetDisplayedTextAt(Time.unscaledTime),
-                    Is.EqualTo("E — открыть дверь / Q — дверной глазок"));
+                    Is.EqualTo("E — выйти в подъезд / Q — глазок"));
                 float far = camera.farClipPlane;
                 float dryGain = ReadMix(HomeToiletUnderwaterEffect.GainParameter);
                 float dryCutoff = ReadMix(HomeToiletUnderwaterEffect.CutoffParameter);

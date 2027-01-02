@@ -1545,7 +1545,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
 - sole `Resources/Player/Player3DV2` in all roots, arms/portrait.
   `1.75 m`:31 body bones/55 actions. Sculpted face, stubble to beard.
   Olive M-65/four pocket flaps/right repair; oxblood 1460s/welt/ankle flex.
-  `PlayerWardrobe`:Home UI/session/checkpoint. Shirt/jacket/jeans+belt/boots.
+  `PlayerWardrobe` commits on «Готово» before the cabinet closes. Session/checkpoint. Shirt/jacket/jeans+belt/boots.
   Story/Debug Home in briefs. E wakes Debug. Leaving for the landing requires trousers and a shirt or jacket. Q still works in briefs. Bare feet, slippers or owned street shoes persist across doors and checkpoints. Pistol belt, both shoulder straps and compact holster over shirt or on skin after first equip. Stowing keeps pistol inside. Jacket hides gear. Mirrors follow. Left wrist ink. Swept hair/12 bones.
   Rigged elbow folds, pocket bulge, rain hunch. No live or baked cloth.
   Editor authoring/scarf-sling policy stay;garment folds/joint volume.
@@ -2074,13 +2074,13 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   attached after stow. Glass:gravity-level fill;opaque can:opening liquid/inventory ml.
   Empty glass may fracture;aluminium never fractures/uses glass audio;bounded
   metal/wood/hardfloor/softground impacts. Session travel retains state;save deferred.
-- Home `12 x 8 x 2.9 m`, ceiling underside `2.86 m`, `X[-7,5]`: clear routes.
+- Home `13.2 × 8 × 2.9 m`, ceiling underside `2.86 m`, `X[-8.2,5]`.
   Blender `home_interior_v1`/`interior_kit`: geometry; Unity: collision/actions/
   lights/cameras/live sleep deformation.
   `ApartmentEntranceDoor`:solid aged timber/four recessed panels,frame,
   architraves/threshold/hardware for CombatTest/labyrinth;opening `1.32 m`.
   Locked room `13.04 m²`, `X[-2.80,1.46], Z[0.82,3.88]`;
-  west wall thickened to `X=-3.28` at stove. Kitchen and inner bounds unchanged.
+  west wall thickened to `X=-3.28` at stove. 4.57 m kitchen, 1.2 m prep counter left of the sink.
   Bars, padlocks, chain. E grips lever, key missing. Q lifts flap and fades into a loop. Mouse surveys bedroom, Q reseals and restores Home. No entry.
   Sleep is on the unfolded `2.55 x 1.15 m` west sofa, back west/head south.
   SW bookcase/radio face east. SE armchair, side table, CRT/VHS, radiator and curtains.

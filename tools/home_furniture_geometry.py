@@ -201,9 +201,9 @@ def household_cloth(size, day, style):
     return kit.scaled(kit.translated((verts,faces),[-(a+b)/2 for a,b in zip(lo,hi)]),scales)
 
 
-def household_plate(size):
+def household_plate(size, segments=24):
     width,height,depth=size
     profile=((.38,-.5),(.46,-.5),(.48,-.40),(.51,-.37),(.70,-.17),
              (.96,.26),(1,.39),(.98,.50),(.93,.50),(.70,.12),(.48,-.18),(.25,-.19))
-    geometry=kit.lathe([(r*width/2,h*height) for r,h in profile],24)
+    geometry=kit.lathe([(r*width/2,h*height) for r,h in profile],segments)
     return kit.scaled(geometry,(1,depth/width,1))

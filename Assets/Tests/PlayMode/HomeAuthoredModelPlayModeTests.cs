@@ -294,8 +294,8 @@ namespace BarPromenade.Tests.PlayMode
             AssertSleepingHeadSupport(hero);
             using (var captures = new HomeCaptures(camera))
             {
-                CaptureDetail(captures, "day-07-narrow-sofa-sleeping", new Vector3(-3.90f, 1.65f, -.20f),
-                    new Vector3(-6.285f, .65f, -.175f), 62f);
+                CaptureDetail(captures, "day-07-narrow-sofa-sleeping", new Vector3(-5.10f, 1.65f, -.20f),
+                    new Vector3(-7.485f, .65f, -.175f), 62f);
                 home.FixedCamera.RestoreGameplayCamera();
             }
             Assert.That(home.Bed.RequestWake(), Is.True);
@@ -615,13 +615,13 @@ namespace BarPromenade.Tests.PlayMode
             CaptureDetail(captures, prefix + "-painting", new Vector3(HomeWallPainting.FrameCenter.x, 1.98f, -.40f),
                 HomeWallPainting.FrameCenter, 52f);
             CaptureDetail(captures, prefix + "-kitchen", new Vector3(-4.65f, 2.05f, .65f),
-                new Vector3(-4.95f, 1.05f, 2.90f), 66f);
+                new Vector3(-5.63f, 1.05f, 2.90f), 66f);
             CaptureDetail(captures, prefix + "-stove", new Vector3(-3.65f, 1.90f, 1.10f),
                 new Vector3(-3.685f, .88f, 2.85f), 48f);
-            CaptureDetail(captures, prefix + "-sleeping-sofa", new Vector3(-3.80f, 1.70f, -.15f),
-                new Vector3(-6.285f, .70f, -.175f), 65f);
-            CaptureDetail(captures, prefix + "-bookcase", new Vector3(-4.45f, 1.55f, -2.50f),
-                new Vector3(-6.31f, 1.10f, -3.435f), 62f);
+            CaptureDetail(captures, prefix + "-sleeping-sofa", new Vector3(-5.00f, 1.70f, -.15f),
+                new Vector3(-7.485f, .70f, -.175f), 65f);
+            CaptureDetail(captures, prefix + "-bookcase", new Vector3(-5.65f, 1.55f, -2.50f),
+                new Vector3(-7.51f, 1.10f, -3.435f), 62f);
             CaptureDetail(captures, prefix + "-sofa-table-closed-room", new Vector3(-.90f, 2.80f, -3.40f),
                 new Vector3(-3.55f, 1.02f, -.05f), 78f);
             CaptureDetail(captures, prefix + "-closed-room-door", new Vector3(.65f, 1.65f, -1.90f),
@@ -730,15 +730,15 @@ namespace BarPromenade.Tests.PlayMode
             }
             Assert.That(authoredRenderers, Is.GreaterThan(20), "Home did not instantiate its authored environment.");
             Assert.That(collisionPairs, Is.GreaterThan(5), "No real authored structure was checked against collision.");
-            Assert.That(root.Layout.RoomSize, Is.EqualTo(new Vector2(12f, 8f)));
-            Assert.That(root.Layout.RoomBounds.center, Is.EqualTo(new Vector2(-1f, 0f)));
+            Assert.That(root.Layout.RoomSize, Is.EqualTo(new Vector2(13.2f, 8f)));
+            Assert.That(root.Layout.RoomBounds.center, Is.EqualTo(new Vector2(-1.6f, 0f)));
             Bounds floor = BoundsOf(root, "Home Floor");
-            Assert.That(floor.center.x, Is.EqualTo(-1f).Within(.01f));
-            Assert.That(floor.size.x, Is.EqualTo(12f).Within(.01f));
+            Assert.That(floor.center.x, Is.EqualTo(-1.6f).Within(.01f));
+            Assert.That(floor.size.x, Is.EqualTo(13.2f).Within(.01f));
             Assert.That(floor.size.z, Is.EqualTo(8f).Within(.01f));
             Bounds bed = BoundsOf(root, "Home Bed Frame");
-            Assert.That(bed.min.x, Is.EqualTo(-6.86f).Within(.01f));
-            Assert.That(bed.max.x, Is.EqualTo(-5.71f).Within(.01f));
+            Assert.That(bed.min.x, Is.EqualTo(-8.06f).Within(.01f));
+            Assert.That(bed.max.x, Is.EqualTo(-6.91f).Within(.01f));
             Assert.That(bed.size.x, Is.EqualTo(1.15f).Within(.01f),
                 "Only sofa depth narrows; its full sleeping length remains unchanged.");
             Assert.That(bed.min.z, Is.EqualTo(-1.45f).Within(.01f));
@@ -756,8 +756,8 @@ namespace BarPromenade.Tests.PlayMode
                 "The hero sleeps on the single sofa; the obsolete second sofa must be gone.");
             Assert.That(root.Layout.TryGetFurniture(HomeFurnitureKind.Sofa, out _), Is.False);
             Bounds cupboard = BoundsOf(root, "Home Battered Cabinet");
-            Assert.That(cupboard.min.x, Is.EqualTo(-6.86f).Within(.01f));
-            Assert.That(cupboard.max.x, Is.EqualTo(-5.76f).Within(.01f));
+            Assert.That(cupboard.min.x, Is.EqualTo(-8.06f).Within(.01f));
+            Assert.That(cupboard.max.x, Is.EqualTo(-6.96f).Within(.01f));
             Assert.That(cupboard.min.z, Is.EqualTo(-3.76f).Within(.01f));
             Assert.That(cupboard.max.z, Is.EqualTo(-3.11f).Within(.01f));
             Assert.That(Vector3.Dot(root.Room.Find("Home Battered Cabinet").TransformDirection(Vector3.back),
@@ -769,7 +769,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(root.OcclusionRegistry.TryGetGroup("home.furniture.camera-junk", out _), Is.False,
                 "The removed junk pile must not leave an occlusion owner behind.");
             Assert.That(root.Layout.TryGetFurniture(HomeFurnitureKind.Kitchen, out HomeFurnitureFootprint kitchen), Is.True);
-            Assert.That(kitchen.Bounds.xMin, Is.EqualTo(-6.65f).Within(.001f));
+            Assert.That(kitchen.Bounds.xMin, Is.EqualTo(-7.85f).Within(.001f));
             Assert.That(kitchen.Bounds.xMax, Is.EqualTo(-3.28f).Within(.001f));
             Assert.That(kitchen.Bounds.height, Is.EqualTo(.82f).Within(.001f));
             Assert.That(kitchen.Bounds.yMax, Is.EqualTo(root.Layout.InnerRoomBounds.yMax).Within(.001f));

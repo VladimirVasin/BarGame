@@ -1103,10 +1103,11 @@
     },
     {
       "key": "interaction.apartment_door",
-      "value": "E — открыть дверь / Q — дверной глазок"
+      "value": "E — выйти в подъезд / Q — глазок"
     },
     {"key":"interaction.apartment_dress","value":"Сначала оденьтесь у шкафа"},
     {"key":"interaction.apartment_need_clothes","value":"Оденьтесь у шкафа / Q — глазок"},
+    {"key":"interaction.apartment_confirm_clothes","value":"Выберите одежду в шкафу и нажмите «Готово» / Q — глазок"},
     {"key":"interaction.apartment_need_trousers","value":"Наденьте штаны / Q — глазок"},
     {"key":"interaction.apartment_need_top","value":"Наденьте футболку или куртку / Q — глазок"},
     {

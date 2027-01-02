@@ -11,24 +11,24 @@ import interior_kit as kit
 
 ROOM_HEIGHT = 2.9
 CEILING_UNDERSIDE = ROOM_HEIGHT - .04
-SHELL = (-7.0, -4.0, 5.0, 4.0)
+SHELL = (-8.2, -4.0, 5.0, 4.0)
 LOCKED = (-2.80, .82, 1.46, 3.88)
 # Thicken only the west wall to the existing kitchen run; the room stays shut.
 LOCKED_WALL_WEST = -3.28
 LOCKED_COLLISION = (LOCKED_WALL_WEST, *LOCKED[1:])
 UPPER_KITCHEN_DROP = .35
-SLEEP = (-6.86, -1.45, -5.71, 1.10)
+SLEEP = (-8.06, -1.45, -6.91, 1.10)
 SOFA_DEPTH = 1.15
 SOFA_DEPTH_SCALE = SOFA_DEPTH / 1.75
 TABLE = (-2.65, -.45, -1.20, .75)
-KITCHEN = (-6.65, 3.06, -3.28, SHELL[3] - .12)
+KITCHEN = (-7.85, 3.06, -3.28, SHELL[3] - .12)
 COUNTER_Z = (KITCHEN[1] + KITCHEN[3]) * .5
 TOP_Z = COUNTER_Z - .02
 FRIDGE_Z = KITCHEN[3] - .38
 FRIDGE_X = -4.6645
 SEAT_TOP = (-1.925, .48, -1.0)
 CHAIR_POSITION = (-1.925, .51, -1.015)
-BOOKCASE = (-6.86,-3.76,-5.76,-3.11)
+BOOKCASE = (-8.06,-3.76,-6.96,-3.11)
 PAINTING_IMAGE_SIZE = (1.34, 1.34 * 941 / 1672, .006)
 PAINTING_FRAME_SIZE = (1.40, .82, .045)
 PAINTING_FRAME_CENTER = (-.97, 1.98, .745)
@@ -46,12 +46,12 @@ SHEETS = {
 def turned_sleep_position(position):
     """Original authored local +X footward becomes world +Z, back to the west."""
     x,y,z=position
-    return (-6.285-(z+.375)*SOFA_DEPTH_SCALE,y,-.175+(x+5.475))
+    return (-7.485-(z+.375)*SOFA_DEPTH_SCALE,y,-.175+(x+5.475))
 
 
 def turned_bookcase_position(position):
     x,y,z=position
-    return (-6.31-(z-1.70),y,-3.435+(x+6.425))
+    return (-7.51-(z-1.70),y,-3.435+(x+6.425))
 
 
 def cuboid(center, size, cut=.008):
@@ -63,7 +63,7 @@ def combined(*pieces):
 
 
 def sink_countertop(size):
-    x,y,z=size; hole_x=-.08463; half_x=.385; half_z=.235
+    x,y,z=size; hole_x=x*.5-.78988; half_x=.385; half_z=.235
     left=hole_x-half_x;right=hole_x+half_x
     return combined(cuboid(((-x*.5+left)*.5,0,0),(left+x*.5,y,z)),
                     cuboid(((right+x*.5)*.5,0,0),(x*.5-right,y,z)),
@@ -180,11 +180,11 @@ def configure_fixed(fixed):
         if name.startswith("Home Camera Corner "):
             del fixed[name]
     for name, size, sheet in (
-        ("Home Floor", (12,.16,8), "RoomPlanks"),
-        ("Home Ceiling", (12.48,.16,8.48), "CeilingPlaster"),
-        ("Home Back Wall", (12,ROOM_HEIGHT,.24), "RoomWallpaper"),
+        ("Home Floor", (13.2,.16,8), "RoomPlanks"),
+        ("Home Ceiling", (13.68,.16,8.48), "CeilingPlaster"),
+        ("Home Back Wall", (13.2,ROOM_HEIGHT,.24), "RoomWallpaper"),
         ("Home Left Wall", (.24,ROOM_HEIGHT,8), "RoomWallpaper"),
-        ("Home Entry Wall Left", (5.70,ROOM_HEIGHT,.24), "RoomWallpaper"),
+        ("Home Entry Wall Left", (6.90,ROOM_HEIGHT,.24), "RoomWallpaper"),
         ("Home Scarred Table", (1.45,.10,1.20), "RoomLaminate"),
         ("Home Bed Frame", (2.55,.38,SOFA_DEPTH), "RoomUpholstery"),
         ("Home Bed Crooked Blanket", (1.1475,.12,.315*SOFA_DEPTH_SCALE), "RoomUpholstery"),
@@ -335,9 +335,9 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
         geometry=home_locked_door.cut_leaf((1.05,2.20,.08),(.68,1.10,.855)),collider=True)
     # Thin routed trim and skirt carry the room's scale without creating clutter.
     for name, center, size in (
-        ("Home West Skirting",(-6.855,.095,0),(.05,.19,7.72)),
-        ("Home North Skirting West",(-6.74,.095,3.855),(.18,.19,.05)),
-        ("Home South Skirting West",(-4.13,.095,-3.855),(5.38,.19,.05)),
+        ("Home West Skirting",(-8.055,.095,0),(.05,.19,7.72)),
+        ("Home North Skirting West",(-7.94,.095,3.855),(.18,.19,.05)),
+        ("Home South Skirting West",(-4.73,.095,-3.855),(6.58,.19,.05)),
         ("Home South Skirting East",(3.10,.095,-3.855),(3.60,.19,.05)),
         ("Home Locked Room Skirting",((LOCKED_WALL_WEST+.285)*.5,.095,.795),(.285-LOCKED_WALL_WEST,.19,.05)),
     ):
@@ -351,16 +351,16 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
     home_behind_flap.build(b)
 
     # Kitchen hardware follows its cabinets and never overlaps the refrigerator gap.
-    for i,x in enumerate((-6.23,-5.68)):
+    for i,x in enumerate((-6.23,-5.68,-7.48,-6.88)):
         add(f"Home Kitchen Cabinet Door {i}",(.51,.72,.055),(x,.48,3.025),"RoomLaminate",group="home.furniture.kitchen.left")
         add(f"Home Kitchen Cabinet Pull {i}",(.14,.025,.045),(x,.70,2.975),"PaintedMetal",group="home.furniture.kitchen.left",tint=(.36,.35,.30,1))
         add(f"Home Kitchen Drawer Front {i}",(.51,.13,.055),(x,.875,3.022),"RoomLaminate",group="home.furniture.kitchen.left")
         add(f"Home Kitchen Drawer Pull {i}",(.15,.022,.035),(x,.875,2.975),"PaintedMetal",group="home.furniture.kitchen.left")
     # The refrigerator backs onto plaster. End both tiled runs at its recess.
-    for side, x, width in (("Left",-5.94475,1.4105), ("Right",-3.68475,.8095)):
+    for side, x, width in (("Left",-6.54475,2.6105), ("Right",-3.68475,.8095)):
         add("Home Kitchen Splashback " + side,(width,.5275,.028),(x,1.29375,3.866),
             "RoomLaminate",tint=(.48,.49,.42,1))
-    for i,x in enumerate((-6.36,-6.08,-5.8,-5.52,-3.82,-3.55)):
+    for i,x in enumerate((-6.36,-6.08,-5.8,-5.52,-3.82,-3.55,-6.64,-6.92,-7.2,-7.48,-7.76)):
         add(f"Home Kitchen Splashback Joint {i}",(.009,.52,.003),(x,1.29375,3.8505),
             "Plain",tint=(.28,.29,.25,1))
     # Two ordinary upper cupboards, with frame joinery and separate shallow doors.
@@ -500,7 +500,7 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
             pile=plate_count%2
             center=(-5.435,1.0475+(plate_count//2)*.011,3.20+pile*.44)
             add(f"Day{day} Kitchen Plate {i}",size,center,"Enamel",day=day,
-                geometry=furniture.household_plate(size),group="home.furniture.kitchen.left")
+                geometry=furniture.household_plate(size,segments=20),group="home.furniture.kitchen.left")
             plate_count+=1
         for i in range(day+1):
             angle=day*1.3+i*2.399
@@ -526,8 +526,9 @@ def add_decor(b, cloth, dish, cylinder, irregular_patch):
 
 
 def preview_poses():
-    poses={"Home Floor":(-1,-.08,0),"Home Back Wall":(-1,ROOM_HEIGHT*.5,4),
-            "Home Left Wall":(-7,ROOM_HEIGHT*.5,0),"Home Bed Frame":(-5.475,.22,-.375),
+    poses={"Home Floor":(-1.6,-.08,0),"Home Back Wall":(-1.6,ROOM_HEIGHT*.5,4),
+            "Home Ceiling":(-1.6,ROOM_HEIGHT+.04,0),"Home Entry Wall Left":(-4.75,ROOM_HEIGHT*.5,-4),
+            "Home Left Wall":(-8.2,ROOM_HEIGHT*.5,0),"Home Bed Frame":(-5.475,.22,-.375),
             "Home Bed Mattress":(-5.475,.47,-.375),"Home Pillow":(-6.299,.6035,-.375),
             "Home Bed Crooked Blanket":(-5.025,.60,.17),
             "Home Sleeping Sofa Back":(-5.475,.80,.380),
@@ -539,11 +540,11 @@ def preview_poses():
             "Home Weaver Painting Image":PAINTING_IMAGE_CENTER,
             "Home Battered Cabinet":(-6.425,1.125,1.70),
             "Home Cabinet Shelf 1":(-6.475,.46,1.227),"Home Cabinet Shelf 2":(-6.475,1.08,1.227),
-            "Home Alarm Clock Nightstand":(-6.285,.36,-1.84),
-            "Home Alarm Clock Nightstand Top":(-6.285,.745,-1.84),
-            "Alarm Clock Body":(-6.285,.853,-1.84),"Alarm Clock Face":(-6.2094,.853,-1.84),
-            "Alarm Clock Snooze":(-6.294,.9448,-1.84),
-            "Home Kitchen Counter Left":(-5.94475,.48,COUNTER_Z),"Home Kitchen Top Left":(-5.94475,.98,TOP_Z),
+            "Home Alarm Clock Nightstand":(-7.485,.36,-1.84),
+            "Home Alarm Clock Nightstand Top":(-7.485,.745,-1.84),
+            "Alarm Clock Body":(-7.485,.853,-1.84),"Alarm Clock Face":(-7.4094,.853,-1.84),
+            "Alarm Clock Snooze":(-7.494,.9448,-1.84),
+            "Home Kitchen Counter Left":(-6.54475,.48,COUNTER_Z),"Home Kitchen Top Left":(-6.54475,.98,TOP_Z),
             "Home Kitchen Counter Right":(-3.68475,.48,COUNTER_Z),"Home Kitchen Top Right":(-3.68475,.98,TOP_Z),
             "Home Refrigerator Cabinet Left":(-5.1395,1.12,FRIDGE_Z),"Home Refrigerator Cabinet Right":(-4.1895,1.12,FRIDGE_Z),
             "Home Refrigerator Cabinet Top":(-4.6645,2.125,FRIDGE_Z),"Home Refrigerator Cabinet Bottom":(-4.6645,.115,FRIDGE_Z),
@@ -552,7 +553,7 @@ def preview_poses():
         poses[name]=turned_sleep_position(poses[name])
     # Keep the folded strip clear of the unchanged sleeper's shoulder/hand
     # corridor; it is folded against the back, rather than underneath him.
-    poses["Home Bed Crooked Blanket"]=(-6.725,.60,.275)
+    poses["Home Bed Crooked Blanket"]=(-7.925,.60,.275)
     for name in bookcase_binding_names():
         poses[name]=turned_bookcase_position(poses[name])
     return poses

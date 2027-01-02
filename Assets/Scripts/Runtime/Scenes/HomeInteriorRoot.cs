@@ -700,7 +700,10 @@ namespace BarPromenade
                 PlayerDoorActionPlan.CreateStationary(
                     exitObject.transform.position,
                     transform.TransformPoint(localDock),
-                    transform.TransformDirection(Vector3.back)));
+                    transform.TransformDirection(Vector3.back)),
+                // The entry spawn is above the boards while the capsule settles.
+                // Only the initial approach gets this allowance. Keep the grip dock grounded.
+                Mathf.Abs(Layout.PlayerSpawn.y - localDock.y) + PlayerMotor.InteractionVerticalTolerance);
             doorAction.BindTravel(DoorView.FlatOut, transform.TransformPoint(Vector3.back * (Layout.RoomSize.y * .5f)));
         }
 

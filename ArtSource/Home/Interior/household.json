@@ -1,7 +1,7 @@
 {
   "name": "Household",
   "bounds_min": [
-    -6.8805,
+    -8.0805,
     0.0,
     -3.882
   ],
@@ -364,30 +364,6 @@
       ]
     },
     {
-      "name": "D13Table_Iron",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D13Table_Oak",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D13Table_Shadow",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
       "name": "D14Balcony_Oak",
       "position": [
         0.0,
@@ -437,6 +413,14 @@
     },
     {
       "name": "D14Table_Ivory",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D14Table_Oak",
       "position": [
         0.0,
         0.0,
@@ -677,6 +661,14 @@
     },
     {
       "name": "D17Kitchen_Shadow",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "D17Kitchen_Veneer",
       "position": [
         0.0,
         0.0,
@@ -1340,14 +1332,6 @@
       ]
     },
     {
-      "name": "D44Table_Oak",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
       "name": "D44Table_Ochre",
       "position": [
         0.0,
@@ -1389,22 +1373,6 @@
     },
     {
       "name": "D45Kitchen_Moss",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D45Table_Iron",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D45Table_Shadow",
       "position": [
         0.0,
         0.0,
@@ -1693,14 +1661,6 @@
     },
     {
       "name": "D55Table_Ivory",
-      "position": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "D55Table_Oak",
       "position": [
         0.0,
         0.0,
@@ -2428,43 +2388,43 @@
       ]
     }
   ],
-  "triangles": 75784,
-  "geometry_signature": "2066f484ce2ea95d8b52024c661d534428650e82cc9f4bb4277f2128796689a2",
+  "triangles": 77004,
+  "geometry_signature": "b994ca981b040522ed2cd4619e1efdcb735238d182d880f73306345f3d8f1f3c",
   "calendar": [
     {
       "day": 1,
-      "batches": 98,
-      "triangles": 18956
+      "batches": 97,
+      "triangles": 19452
     },
     {
       "day": 2,
-      "batches": 99,
-      "triangles": 19116
+      "batches": 98,
+      "triangles": 19612
     },
     {
       "day": 3,
-      "batches": 101,
-      "triangles": 19652
+      "batches": 100,
+      "triangles": 20148
     },
     {
       "day": 4,
-      "batches": 105,
-      "triangles": 21060
+      "batches": 104,
+      "triangles": 21556
     },
     {
       "day": 5,
-      "batches": 108,
-      "triangles": 21752
+      "batches": 106,
+      "triangles": 22248
     },
     {
       "day": 6,
-      "batches": 103,
-      "triangles": 23244
+      "batches": 104,
+      "triangles": 23824
     },
     {
       "day": 7,
-      "batches": 101,
-      "triangles": 24100
+      "batches": 102,
+      "triangles": 24680
     }
   ],
   "tracks": {
@@ -2939,6 +2899,13 @@
         "Corner"
       ]
     ],
+    "CuttingBoard": [
+      [
+        1,
+        7,
+        "Kitchen"
+      ]
+    ],
     "Spice0": [
       [
         1,
@@ -3203,18 +3170,6 @@
       [
         1,
         4,
-        "Table"
-      ]
-    ],
-    "CuttingBoard": [
-      [
-        1,
-        3,
-        "Table"
-      ],
-      [
-        4,
-        5,
         "Table"
       ]
     ],

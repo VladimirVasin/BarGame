@@ -220,9 +220,10 @@ namespace BarPromenade
             Light light = CreatePracticalLight("Home Kitchen Practical Light", origin,
                 HomeDayNightController.DayKitchenLampColor, HomeDayNightController.DayKitchenLampIntensity, 2.1f);
             light.type = LightType.Spot;
-            light.transform.localRotation = Quaternion.LookRotation(drain.Position - origin, Vector3.up);
-            light.spotAngle = 96f;
-            light.innerSpotAngle = 58f;
+            // Aim through the left half of the basin so the same lamp reaches the board.
+            light.transform.localRotation = Quaternion.LookRotation(drain.Position + Vector3.left * .28f - origin, Vector3.up);
+            light.spotAngle = 121f;
+            light.innerSpotAngle = 74f;
             return light;
         }
 

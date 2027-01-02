@@ -452,7 +452,7 @@
   post0;unmeasured;§6/16/21/art9.
 
 - **Accepted exception 2026-10-30 — Home ceiling, stove wall and room shots:**
-  Shell 12×8×2.9 m, clear 2.86 m. West wall X=-3.28 meets unchanged stove,
+  Clear 2.86 m. Locked west wall X=-3.28 meets unchanged stove,
   skirting and collision. Sealed area stays. Storage and utensils lower at
   scale, shorter flue, pendant/light Y=2.35, dust below ceiling.
   Art §7, story §6/16/21. Six lights, particle cap and effect owners stay.
@@ -1037,12 +1037,12 @@
   Baked GI/APV Deferred: no offline bake geometry/stable bindings. Requires matching
   time/door scenarios, shader sampling/import proof, bounded loading/memory.
 - **Accepted exception 2026-10-21, Home remodel — explicit user decision:**
-  Apartment `12 x 8 m`, same locked room `13.04 m²`; art §7/story §6/§11.
+  User 2027-01-02 extends Home west to 13.2 × 8 m. Kitchen 4.57 m, prep 1.2 m left of sink. Locked 13.04 m². Art §7, story §6/§11.
   Door/reply/contents/bathroom/balcony stay.
   Sofa `2.55 x 1.15 m`: back west, head/pillow/clock south, sleep frame `-90°`.
   Table flush to locked-room front, wholly inside its width; chair south/dock east.
   Corner junk/slippers/late junk are removed. Bookcase/radio move to
-  `X[-6.86,-5.76], Z[-3.76,-3.11]`, yaw `-90°`, shelves facing east.
+  `X[-8.06,-6.96], Z[-3.76,-3.11]`, yaw `-90°`, shelves facing east.
   `home_interior_remodel.py`/shared kit own living geometry; five local sheets
   leave other donors intact. Four-burner cooker/oven, hollow sink, storage and
   utensils are visual, without cooking gameplay. Sleep keeps rig contacts/live

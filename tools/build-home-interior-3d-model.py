@@ -28,7 +28,7 @@ import home_interior_remodel as remodel
 import home_furniture_geometry as furniture
 import home_furniture_charts as charts
 
-VERSION = "2.4.0"
+VERSION = "2.5.0"
 SOURCE = ROOT / "ArtSource/Home/Interior"
 MODEL = ROOT / "Assets/Home/Interior/Models/HomeInterior3D.fbx"
 SHOWER_CURTAIN_FRONT_Z = 2.384
@@ -592,7 +592,7 @@ def add_bindings(b):
         "Home Balcony North Rail Cap":((2.42,.07,.18),"PaintedMetal"),
     }
     # Exact sizes of the counter runs follow the measured refrigerator gap.
-    for side,width in (("Left",1.4105),("Right",.8095)):
+    for side,width in (("Left",2.6105),("Right",.8095)):
         fixed["Home Kitchen Counter "+side]=((width,.92,.82),"WornLaminate")
         fixed["Home Kitchen Top "+side]=((width,.10,.86),"WornLaminate")
     for i,width in enumerate((.32,.30,.31,.27),1):
@@ -854,7 +854,7 @@ def validate(b):
         return heights
     # Ray-test the exported solids themselves: the drain is not a painted
     # disc, and neither the enamel floor nor the water covers its opening.
-    if vertical_hits("Home Kitchen Top Left",-.08463,0):
+    if vertical_hits("Home Kitchen Top Left",.51537,0):
         errors.append("kitchen counter caps its sink opening")
     sink_floor=vertical_hits("Home Sink",0,0)
     if not sink_floor or max(sink_floor)>-.064:
@@ -917,7 +917,7 @@ def validate(b):
            ("main",(-.80,-3.65,2.82,.82)),
            ("bathroom-access",(1.72,.50,2.82,3.15)),
            ("balcony-access",(2.55,-1.34,4.65,.34)),
-           ("sofa-approach",(-5.58,-.39,-3.425,.31)),
+           ("sofa-approach",(-6.78,-.39,-3.425,.31)),
            ("fridge-dock",(-4.9345,2.03,-4.1145,2.77))]
     waypoints=[(-.62,-2.15),(-3.775,-2.15),(-3.775,2.40),(-4.5245,2.40)]
     for i,(a,c) in enumerate(zip(waypoints,waypoints[1:])):
@@ -925,7 +925,7 @@ def validate(b):
                       max(a[0],c[0])+.35,max(a[1],c[1])+.35)))
     supports={"home.bed.surface-clutter":remodel.SLEEP,
               "home.furniture.bookcase":remodel.BOOKCASE,
-              "home.furniture.kitchen.left":(-6.65,2.93,-5.2395,remodel.KITCHEN[3])}
+              "home.furniture.kitchen.left":(remodel.KITCHEN[0],2.93,-5.2395,remodel.KITCHEN[3])}
     placements={}
     parts_by_name={part["name"]:part for part in b.parts}
     west_wall=parts_by_name["Home Locked Room West Wall"]
@@ -1172,6 +1172,7 @@ def main():
                         "ShowerCollectedWater":list(SHOWER_WATER_POSITION),
                         "EntryDoorFloor":[0,0,-4],
                         "LockedRoomDoor":[.68,1.1,.855],
+                        "KitchenPrep":[-7.21,1.03,3.34],
                         "DiningChairSeat":list(remodel.SEAT_TOP)},
              "remodel_contract":{"shell_bounds_xz":list(remodel.SHELL),"room_height":remodel.ROOM_HEIGHT,
                                   "ceiling_underside_y":remodel.CEILING_UNDERSIDE,
@@ -1181,7 +1182,7 @@ def main():
                                   "chair_position":list(remodel.CHAIR_POSITION),"sofa_support_heights_unchanged":True,
                                   "sofa_depth":remodel.SOFA_DEPTH,"sleep_cross_axis_scale":remodel.SOFA_DEPTH_SCALE,
                                   "sleep_assembly_yaw":-90,"sleep_head":"south","sleep_back":"west",
-                                  "alarm_clock_nightstand_xz":[-6.285,-1.84],
+                                  "alarm_clock_nightstand_xz":[-7.485,-1.84],
                                   "bookcase_bounds_xz":list(remodel.BOOKCASE),"bookcase_yaw":-90,
                                   "camera_corner_junk_removed":True,
                                   "painting_image_uv":"full image, U eastward, V upward; south-facing front",

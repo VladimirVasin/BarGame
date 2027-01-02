@@ -16,7 +16,7 @@ namespace BarPromenade
         private Quaternion towardDoors;
         private Pose approachView;
         private float approachLens, amount, yaw, progress, reveal, adjust;
-        private bool positioned, closing, confirm, dragging, fitting, atHandles;
+        private bool positioned, closing, adjustCollar, dragging, fitting, atHandles;
         private VillageWorkroomHandContacts hands;
         private NpcHeroUpperBodyPose.Binding pose;
         private Transform rightHand, rightUpper;
@@ -92,7 +92,7 @@ namespace BarPromenade
             if (!CanInteract(interactor) || !modal.TryCaptureAndDisable(interactor, home.CameraFollow, home.IntoxicationHud))
                 return;
             home.InteractionPrompt.SetPrompt(string.Empty);
-            positioned = closing = confirm = dragging = fitting = atHandles = false;
+            positioned = closing = adjustCollar = dragging = fitting = atHandles = false;
             yaw = amount = progress = reveal = adjust = 0;
             if (hands == null)
             {
@@ -131,11 +131,17 @@ namespace BarPromenade
         internal void Close(bool apply)
         {
             if (!IsActive || closing) return;
-            confirm = apply && IsOpen;
-            if (confirm && !preview.Equals(GameSessionState.Outfit)) adjust = AdjustmentSeconds;
+            // Commit on «Готово». A blocked step back to the handles must not undo dressing.
+            if (apply && IsOpen)
+            {
+                var previous = GameSessionState.Outfit;
+                adjustCollar = preview.Jacket != null && preview.Jacket != previous.Jacket;
+                if (!preview.Equals(previous)) adjust = AdjustmentSeconds;
+                GameSessionState.Outfit = preview;
+            }
+            else SetOriginal();
             closing = true;
             dragging = false;
-            if (!confirm) SetOriginal();
         }
 
         private void SetOriginal()
@@ -149,7 +155,7 @@ namespace BarPromenade
             if (SceneTransitionService.IsTransitioning || GameSessionState.BlackoutPending ||
                 clothes.HasAppearanceLease || clothes.IsVisibilityLocked)
             {
-                Release(false);
+                Release();
                 return;
             }
             if (GameInput.WasPressed(GameInputAction.Cancel)) Close(false);
@@ -159,24 +165,24 @@ namespace BarPromenade
             stand.y = handles.y = motor.transform.position.y;
             if (closing)
             {
-                if (!positioned) { Release(false); return; }
+                if (!positioned) { Release(); return; }
                 if (adjust > 0f) { adjust = Mathf.Max(0f, adjust - dt); return; }
                 if (!atHandles)
                 {
                     reveal = Mathf.MoveTowards(reveal, 0f, dt / .76f);
                     atHandles = motor.MoveTowardsInteractionPose(handles, towardDoors, dt);
-                    if (motor.InteractionPoseMoveStalled) Release(false);
+                    if (motor.InteractionPoseMoveStalled) Release();
                     return;
                 }
                 progress = Mathf.MoveTowards(progress, 0f, dt / Duration);
                 Animate(Mathf.InverseLerp(.31f, .92f, progress));
-                if (progress <= 0) Release(confirm);
+                if (progress <= 0) Release();
                 return;
             }
             if (!positioned)
             {
                 positioned = atHandles = motor.MoveTowardsInteractionPose(handles, towardDoors, dt);
-                if (motor.InteractionPoseMoveStalled) Release(false);
+                if (motor.InteractionPoseMoveStalled) Release();
                 if (positioned)
                 {
                     var camera = home.CameraFollow.Camera;
@@ -197,7 +203,7 @@ namespace BarPromenade
                 reveal = Mathf.MoveTowards(reveal, 1f, dt / .76f);
                 fitting = motor.MoveTowardsInteractionPose(stand, transform.rotation, dt, walkBackward: true)
                     && reveal >= 1f;
-                if (motor.InteractionPoseMoveStalled) Release(false);
+                if (motor.InteractionPoseMoveStalled) Release();
                 return;
             }
             int vertical = GameInput.ReadMenuVerticalSelectionDelta(GameInputContext.Menu);
@@ -255,7 +261,7 @@ namespace BarPromenade
                 var actor = home.Player.GameObject.transform;
                 float u = 1f - adjust / AdjustmentSeconds;
                 float pull = Mathf.Sin(Mathf.PI * u);
-                bool collar = HomeQuietMoments.Wear < .7f && preview.Jacket != GameSessionState.Outfit.Jacket && preview.Jacket != null;
+                bool collar = HomeQuietMoments.Wear < .7f && adjustCollar;
                 Vector3 hem = actor.position + Vector3.up * ((collar ? 1.38f : .99f) - u * .105f)
                     + actor.forward * .19f;
                 Vector3 side = actor.right * (collar ? .105f : .16f);
@@ -280,14 +286,13 @@ namespace BarPromenade
             hand.rotation = Quaternion.Slerp(Quaternion.identity, align, weight) * hand.rotation;
         }
 
-        private void OnDisable() => Release(false);
+        private void OnDisable() => Release();
 
-        private void Release(bool apply)
+        private void Release()
         {
             if (!IsActive) return;
             pose?.Restore();
-            if (apply) GameSessionState.Outfit = preview;
-            else if (!closing || confirm) SetOriginal();
+            if (!closing) SetOriginal();
             if (home && home.Player.Motor) home.Player.Motor.CancelInteractionPoseMove();
             if (left && right) Animate(0, silent: true);
             else if (visual) visual.FittingWeight = 0f;

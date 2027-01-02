@@ -320,10 +320,10 @@ def design():
         for alias in aliases:
             aliasrow=dict(row);aliasrow['key']=domain+':'+alias;entries.setdefault(aliasrow['key'],aliasrow)
     shell={
-        'north':('XY',([-7,0,3.88],[5,home_height,4.12])),
-        'west':('ZY',([-7.12,0,-4],[-6.88,home_height,4])),
+        'north':('XY',([-8.2,0,3.88],[5,home_height,4.12])),
+        'west':('ZY',([-8.32,0,-4],[-8.08,home_height,4])),
         'east':('ZY',([4.88,0,-4],[5.12,home_height,4])),
-        'south':('XY',([-7,0,-4.12],[5,home_height,-3.88])),
+        'south':('XY',([-8.2,0,-4.12],[5,home_height,-3.88])),
         'bathwest':('ZY',([1.46,0,.65],[1.64,home_height,3.866])),
         'bathfront':('XY',([1.55,0,.56],[4.65,home_height,.74])),
         'lockedfront':('XY',([-3.28,0,.82],[1.46,home_height,1.0])),
@@ -341,7 +341,7 @@ def design():
         aliases=list(p.get('aliases',[]))
         if p.get('semantic_name') and p['semantic_name']!=name:aliases.append(p['semantic_name'])
         if name in ('Home Floor','Home Ceiling'):
-            bounds=([-7,-.16,-4],[5,0,4]) if name=='Home Floor' else ([-7.24,home_height-.04,-4.24],[5.24,home_height+.12,4.24])
+            bounds=([-8.2,-.16,-4],[5,0,4]) if name=='Home Floor' else ([-8.44,home_height-.04,-4.24],[5.24,home_height+.12,4.24])
             add('home',name,family,p,projection='XZ',room_bounds=bounds,aliases=aliases)
         elif group:
             projection,bounds=shell[group]
@@ -411,6 +411,9 @@ def design():
       'right':('ZY',([4.16,0,-4.8],[4.44,7.3,4.8])),
     }
     for alias,p in stair_aliases.items():
+        # Only the regular stairwell builds the Walkup batches and third flight.
+        # They never enter ApplyCorruptedSurfaces and have their own metre finishes.
+        if alias.startswith(("Walkup ", "Third Stair ")) or alias == "Third Floor":continue
         if alias in ('Black Void','Door Leaf','Handle Lever','Handle Spindle','Left Door Frame','Right Door Frame','Door Lintel','Door Threshold','Threshold Floor'):continue
         family=stair_family(alias);group=None
         for direction in room_planes:

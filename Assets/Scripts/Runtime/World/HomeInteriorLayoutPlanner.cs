@@ -16,7 +16,7 @@ namespace BarPromenade
         public static HomeInteriorLayoutPlan Generate()
         {
             Rect walkableBounds =
-                new Rect(-6.65f, -3.65f, 11.30f, 7.30f);
+                new Rect(-7.85f, -3.65f, 12.50f, 7.30f);
             Rect entryCorridor =
                 new Rect(-0.80f, -3.65f, 1.60f, 2.15f);
             Rect bathroomBounds =
@@ -58,14 +58,14 @@ namespace BarPromenade
                 new HomeFurnitureFootprint(
                     "sleeping-sofa",
                     HomeFurnitureKind.Bed,
-                    new Rect(-6.86f, -1.45f, HomeBedInteractionPlan.FurnitureDepth,
+                    new Rect(-8.06f, -1.45f, HomeBedInteractionPlan.FurnitureDepth,
                         HomeBedInteractionPlan.FurnitureLength),
                     1.08f,
                     true),
                 new HomeFurnitureFootprint(
                     "kitchen",
                     HomeFurnitureKind.Kitchen,
-                    new Rect(-6.65f, KitchenBack - CounterDepth, 3.37f, CounterDepth),
+                    new Rect(-7.85f, KitchenBack - CounterDepth, 4.57f, CounterDepth),
                     1.08f,
                     true),
                 new HomeFurnitureFootprint(
@@ -83,13 +83,13 @@ namespace BarPromenade
                 new HomeFurnitureFootprint(
                     "bookcase",
                     HomeFurnitureKind.Bookcase,
-                    new Rect(-6.86f, -3.76f, 1.10f, 0.65f),
+                    new Rect(-8.06f, -3.76f, 1.10f, 0.65f),
                     2.35f,
                     true),
                 new HomeFurnitureFootprint("entry-rack", HomeFurnitureKind.HallRack,
                     new Rect(-2.938f, -3.875f, 1.83f, .40f), 2.23f, true),
                 new HomeFurnitureFootprint("kitchen-bin", HomeFurnitureKind.WasteBin,
-                    new Rect(-6.78f, 1.69f, .38f, .38f), .395f, true),
+                    new Rect(-7.98f, 1.69f, .38f, .38f), .395f, true),
                 // South of the folding door. Keep the entry-to-bathroom aisle clear.
                 new HomeFurnitureFootprint("tv-trolley", HomeFurnitureKind.Television,
                     new Rect(2.86f, -3.80f, 1.42f, .70f), .60f, true),
@@ -119,7 +119,7 @@ namespace BarPromenade
                     true)
             };
             var plan = new HomeInteriorLayoutPlan(
-                new Vector2(12f, RoomDepth),
+                new Vector2(13.2f, RoomDepth),
                 RoomHeight,
                 walkableBounds,
                 new Vector3(0f, 0.12f, -2.15f),
@@ -131,7 +131,7 @@ namespace BarPromenade
                 zones,
                 paths,
                 furniture,
-                new Vector2(-1f, 0f));
+                new Vector2(-1.6f, 0f));
             HomeInteriorLayoutValidator.ValidateOrThrow(plan);
             return plan;
         }

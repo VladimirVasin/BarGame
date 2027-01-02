@@ -272,7 +272,7 @@ namespace BarPromenade
 
             Vector3 bodySize = CabinetSize;
             // Keep the refrigerator and its right counter in place when
-            // the left counter is shortened for the corner cupboard.
+            // extending the prep surface to the west.
             const float bodyCenterFromKitchenRight = 1.3845f;
             var rootPosition = new Vector3(
                 kitchen.Bounds.xMax - bodyCenterFromKitchenRight,

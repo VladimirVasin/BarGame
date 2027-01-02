@@ -413,8 +413,8 @@ namespace BarPromenade.Tests.EditMode
                     HomeInteriorLayoutValidator.ValidateOrThrow(
                         plan),
                 Throws.Nothing);
-            Assert.That(plan.RoomSize, Is.EqualTo(new Vector2(12f, 8f)));
-            Assert.That(plan.RoomBounds.center, Is.EqualTo(new Vector2(-1f, 0f)));
+            Assert.That(plan.RoomSize, Is.EqualTo(new Vector2(13.2f, 8f)));
+            Assert.That(plan.RoomBounds.center, Is.EqualTo(new Vector2(-1.6f, 0f)));
             Assert.That(plan.RoomHeight, Is.EqualTo(2.9f));
             Assert.That(
                 plan.Zones.Select(zone => zone.Kind),

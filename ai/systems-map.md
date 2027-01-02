@@ -213,7 +213,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Hero drunk muttering | A seeded stage-dependent clock drives short authored mutters, slurring and an owned speech bubble. | `HeroMutterModel`, `HeroMutterLines` | Current |
 | Hero nausea bouts | Motion and sips pace bouts. Walking gauge, relief and soiling. | `HeroNauseaClock`, `HeroNauseaGaugeModel`, `AlcoholMotion` | Current |
 | Bar interior and exterior | Fitted counter, taps, booths. Worn WC, shared door, exclusive access and broken mirror. | `BarInteriorLayout*`, `BarWashroom*`, `InteriorHingedDoorInteraction` | Current |
-| Home | Q views, F rest, table, L lights. | `HomeQuietMoments`, `HomeDiningSeatView`, `HomePracticalLighting` | Current |
+| Home | 4.57 m kitchen, Q views, F rest, table, L lights. | `HomeQuietMoments`, `HomeDiningSeatView`, `HomePracticalLighting` | Current |
 | Apartment appearance | Home F9 presets 1–7. Independent of sleep and date. | `HomeApartmentDressing`, `HomeApartmentDay{Rules,Controller}` | Current |
 | Ordinary stairwell | Shoulder view. Locked grille. | `StairwellLayoutPlanner`, `PlayerCameraFollow.Stairwell` | Current |
 | After sleep | Puzzle pickups, crowbar wakes crowd. Safe room 3/retry. | `StairwellLabyrinth*`, `StairwellPickup*`, `StairwellEncounter*` | Current |

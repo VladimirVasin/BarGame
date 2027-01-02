@@ -137,6 +137,17 @@ namespace BarPromenade.Tests.PlayMode
                 Bounds housing = Part("Home Kitchen Task Fixture");
                 Bounds lens = Part("Home Kitchen Task Diffuser");
                 Bounds sink = Part("Home Sink");
+                var top = Part("Home Kitchen Top Left");
+                Assert.That(Part("Home Floor").size.x, Is.EqualTo(13.2f).Within(.01f));
+                Assert.That(Part("Home Left Wall").max.x, Is.EqualTo(-8.08f).Within(.01f));
+                Assert.That(top.min.x, Is.EqualTo(-7.85f).Within(.005f));
+                Assert.That(sink.min.x - top.min.x, Is.GreaterThan(1.38f));
+                Assert.That(Part("Home Kitchen Rack Rail -6.64").min.x - top.min.x, Is.GreaterThan(1.19f));
+                Assert.That(top.max.y, Is.EqualTo(1.03f).Within(.002f));
+                Assert.That(home.Room.Find("Home Kitchen Counter Left").GetComponent<BoxCollider>()
+                    .bounds.Contains(new Vector3(-7.21f, .7f, 3.34f)), Is.True);
+                Assert.That(Part("Home Bed Frame").min.x, Is.EqualTo(-8.06f).Within(.01f));
+                Assert.That(home.Layout.WalkableBounds.Contains(new Vector2(-7.21f, 2.53f)), Is.True);
                 Assert.That(housing.max.y, Is.EqualTo(shelf.min.y).Within(.001f));
                 Assert.That(lens.max.y, Is.EqualTo(housing.min.y).Within(.001f));
                 Assert.That(housing.min.x, Is.GreaterThan(Part("Home Kitchen Shelf Bracket -6.4").max.x));
@@ -161,6 +172,8 @@ namespace BarPromenade.Tests.PlayMode
                         view.fieldOfView = 65f;
                         CaptureCurrentCamera(view, SceneIds.HomeInterior, name);
                     }
+                    Photo("sink-prep", new Vector3(-5.7f, 1.88f, 1.50f), new Vector3(-6.96f, 1.13f, 3.28f));
+                    Photo("sink-west", new Vector3(-3.32f, 1.94f, -.6f), new Vector3(-7.16f, 1.04f, 1.14f));
                     Photo("sink-fridge", new Vector3(-5.8f, 1.44f, .94f), new Vector3(-5.56f, 1.58f, 3.05f));
                     Photo("sink-counter", new Vector3(-5.48f, 1.78f, 2.10f), new Vector3(-6.04f, 1.25f, 3.45f));
                     Photo("sink-top", new Vector3(-6.38f, 1.85f, 3.04f), new Vector3(-5.66f, 1.01f, 3.63f));

@@ -5,6 +5,10 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2027-01-02
 
+Home commits the outfit on confirmation before walking back to the handles. Allow the initial spawn offset at the flat exit. Keep final grip tolerance and Q. `HomeExit_WakeDressAndWalkToLanding` stopped during slow wake. Extended the test wait. `check-docs.py`.
+
+Extend Home west, keep the sink cutout fixed to the fridge end. Move bed, storage and their dressing. Reuse kitchen light and finishes. Exclude normal-only walkup batches from damage masks. `build-home-interior-3d-model.py`, `build-home-household-3d-model.py`, `build-home-corruption-textures.py`, `HomeSinkLight`.
+
 Home F uses the held-item handoff for lying awake, the mirror and sitting at the sealed door. Flap shock and wear affect posture, ignition and compressor return. Table vodka reuses one swallow. L switches local circuits, night sweep reuses the window light. Cost unmeasured. `HomeRoutine_HandsRestAndReturnControl`, `HomeInspectionFlap_QRevealsAndReseals_EStillLocked`, `check-docs.py`.
 
 ## 2027-01-01

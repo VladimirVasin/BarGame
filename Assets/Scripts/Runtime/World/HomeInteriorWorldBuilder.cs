@@ -984,8 +984,8 @@ namespace BarPromenade
                 "Home Sink",
                 room,
                 new Vector3(
-                    leftCounter.center.x -
-                    leftCounter.width * 0.06f,
+                    // Locate the bowl from the fixed fridge end, in the authored cutout.
+                    leftCounter.xMax - .78988f,
                     1.01f,
                     leftCounter.center.y - CounterFrontLip * .5f),
                 new Vector3(

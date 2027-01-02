@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
   "design_id": "home_interior_v1",
-  "generator_version": "2.4.0",
-  "signature": "847931ce0d187089f8a9a26dbffc396b9b2b6e7d1d342f1e62fe619f8ee83de8",
+  "generator_version": "2.5.0",
+  "signature": "0d9e56a3cce64a52ef04688686312a85d6334cffe210914f61994276c77a4449",
   "coordinates": "Unity local metres +X east +Y up +Z north",
   "source_conversion": "Y/Z swap and face rewinding; FBX -Z forward Y up",
   "report": {
-    "part_count": 427,
-    "triangle_count": 92772,
+    "part_count": 440,
+    "triangle_count": 92472,
     "inspection_triangles": 17924,
     "day_decor_counts": [
-      129,
-      134,
-      139,
+      142,
+      147,
       152,
-      170,
-      190,
-      208
+      165,
+      183,
+      203,
+      221
     ],
     "positive_volume": true,
     "measured_bounds": true,
@@ -67,17 +67,17 @@
         0
       ],
       "size": [
-        12,
+        13.2,
         0.16,
         8
       ],
       "bounds_min": [
-        -6.0,
+        -6.6,
         -0.08,
         -4.0
       ],
       "bounds_max": [
-        6.0,
+        6.6,
         0.08,
         4.0
       ],
@@ -117,17 +117,17 @@
         0
       ],
       "size": [
-        12.48,
+        13.68,
         0.16,
         8.48
       ],
       "bounds_min": [
-        -6.24,
+        -6.84,
         -0.08,
         -4.24
       ],
       "bounds_max": [
-        6.24,
+        6.84,
         0.08,
         4.24
       ],
@@ -167,17 +167,17 @@
         0
       ],
       "size": [
-        12,
+        13.2,
         2.9,
         0.24
       ],
       "bounds_min": [
-        -6.0,
+        -6.6,
         -1.45,
         -0.12
       ],
       "bounds_max": [
-        6.0,
+        6.6,
         1.45,
         0.12
       ],
@@ -317,17 +317,17 @@
         0
       ],
       "size": [
-        5.7,
+        6.9,
         2.9,
         0.24
       ],
       "bounds_min": [
-        -2.85,
+        -3.45,
         -1.45,
         -0.12
       ],
       "bounds_max": [
-        2.85,
+        3.45,
         1.45,
         0.12
       ],
@@ -3451,17 +3451,17 @@
         0
       ],
       "size": [
-        1.4105,
+        2.6105,
         0.92,
         0.82
       ],
       "bounds_min": [
-        -0.70525,
+        -1.30525,
         -0.46,
         -0.41
       ],
       "bounds_max": [
-        0.70525,
+        1.30525,
         0.46,
         0.41
       ],
@@ -3503,17 +3503,17 @@
         0
       ],
       "size": [
-        1.4105,
+        2.6105,
         0.1,
         0.86
       ],
       "bounds_min": [
-        -0.7052499999999999,
+        -1.30525,
         -0.05,
         -0.43000000000000005
       ],
       "bounds_max": [
-        0.7052499999999999,
+        1.30525,
         0.05,
         0.43000000000000005
       ],
@@ -9679,7 +9679,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -6.855,
+        -8.055,
         0.095,
         0
       ],
@@ -9729,7 +9729,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -6.74,
+        -7.94,
         0.095,
         3.855
       ],
@@ -9779,7 +9779,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -4.13,
+        -4.73,
         0.095,
         -3.855
       ],
@@ -9789,17 +9789,17 @@
         0
       ],
       "size": [
-        5.38,
+        6.58,
         0.19,
         0.05
       ],
       "bounds_min": [
-        -2.69,
+        -3.29,
         -0.095,
         -0.025
       ],
       "bounds_max": [
-        2.69,
+        3.29,
         0.095,
         0.025
       ],
@@ -12130,6 +12130,422 @@
       "finish_tile": 7
     },
     {
+      "name": "Home Kitchen Cabinet Door 2",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "home.furniture.kitchen.left",
+      "sheet": "RoomLaminate",
+      "tint": [
+        0.42,
+        0.44,
+        0.37,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -7.48,
+        0.48,
+        3.025
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.51,
+        0.72,
+        0.055
+      ],
+      "bounds_min": [
+        -0.255,
+        -0.36,
+        -0.0275
+      ],
+      "bounds_max": [
+        0.255,
+        0.36,
+        0.0275
+      ],
+      "triangles": 140,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture",
+      "finish_tile": 4
+    },
+    {
+      "name": "Home Kitchen Cabinet Pull 2",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "home.furniture.kitchen.left",
+      "sheet": "PaintedMetal",
+      "tint": [
+        0.36,
+        0.35,
+        0.3,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -7.48,
+        0.7,
+        2.975
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.14,
+        0.025,
+        0.045
+      ],
+      "bounds_min": [
+        -0.07,
+        -0.0125,
+        -0.0225
+      ],
+      "bounds_max": [
+        0.07,
+        0.0125,
+        0.0225
+      ],
+      "triangles": 84,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture_metal",
+      "finish_tile": 7
+    },
+    {
+      "name": "Home Kitchen Drawer Front 2",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "home.furniture.kitchen.left",
+      "sheet": "RoomLaminate",
+      "tint": [
+        0.42,
+        0.44,
+        0.37,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -7.48,
+        0.875,
+        3.022
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.51,
+        0.13,
+        0.055
+      ],
+      "bounds_min": [
+        -0.255,
+        -0.065,
+        -0.0275
+      ],
+      "bounds_max": [
+        0.255,
+        0.065,
+        0.0275
+      ],
+      "triangles": 140,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture",
+      "finish_tile": 4
+    },
+    {
+      "name": "Home Kitchen Drawer Pull 2",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "home.furniture.kitchen.left",
+      "sheet": "PaintedMetal",
+      "tint": [
+        0.24,
+        0.29,
+        0.27,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -7.48,
+        0.875,
+        2.975
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.15,
+        0.022,
+        0.035
+      ],
+      "bounds_min": [
+        -0.075,
+        -0.011,
+        -0.0175
+      ],
+      "bounds_max": [
+        0.075,
+        0.011,
+        0.0175
+      ],
+      "triangles": 84,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture_metal",
+      "finish_tile": 7
+    },
+    {
+      "name": "Home Kitchen Cabinet Door 3",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "home.furniture.kitchen.left",
+      "sheet": "RoomLaminate",
+      "tint": [
+        0.42,
+        0.44,
+        0.37,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -6.88,
+        0.48,
+        3.025
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.51,
+        0.72,
+        0.055
+      ],
+      "bounds_min": [
+        -0.255,
+        -0.36,
+        -0.0275
+      ],
+      "bounds_max": [
+        0.255,
+        0.36,
+        0.0275
+      ],
+      "triangles": 140,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture",
+      "finish_tile": 4
+    },
+    {
+      "name": "Home Kitchen Cabinet Pull 3",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "home.furniture.kitchen.left",
+      "sheet": "PaintedMetal",
+      "tint": [
+        0.36,
+        0.35,
+        0.3,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -6.88,
+        0.7,
+        2.975
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.14,
+        0.025,
+        0.045
+      ],
+      "bounds_min": [
+        -0.07,
+        -0.0125,
+        -0.0225
+      ],
+      "bounds_max": [
+        0.07,
+        0.0125,
+        0.0225
+      ],
+      "triangles": 84,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture_metal",
+      "finish_tile": 7
+    },
+    {
+      "name": "Home Kitchen Drawer Front 3",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "home.furniture.kitchen.left",
+      "sheet": "RoomLaminate",
+      "tint": [
+        0.42,
+        0.44,
+        0.37,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -6.88,
+        0.875,
+        3.022
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.51,
+        0.13,
+        0.055
+      ],
+      "bounds_min": [
+        -0.255,
+        -0.065,
+        -0.0275
+      ],
+      "bounds_max": [
+        0.255,
+        0.065,
+        0.0275
+      ],
+      "triangles": 140,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture",
+      "finish_tile": 4
+    },
+    {
+      "name": "Home Kitchen Drawer Pull 3",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "home.furniture.kitchen.left",
+      "sheet": "PaintedMetal",
+      "tint": [
+        0.24,
+        0.29,
+        0.27,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -6.88,
+        0.875,
+        2.975
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.15,
+        0.022,
+        0.035
+      ],
+      "bounds_min": [
+        -0.075,
+        -0.011,
+        -0.0175
+      ],
+      "bounds_max": [
+        0.075,
+        0.011,
+        0.0175
+      ],
+      "triangles": 84,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture_metal",
+      "finish_tile": 7
+    },
+    {
       "name": "Home Kitchen Splashback Left",
       "semantic_name": "",
       "aliases": [],
@@ -12147,7 +12563,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -5.94475,
+        -6.54475,
         1.29375,
         3.866
       ],
@@ -12157,17 +12573,17 @@
         0
       ],
       "size": [
-        1.4105,
+        2.6105,
         0.5275,
         0.028
       ],
       "bounds_min": [
-        -0.70525,
+        -1.30525,
         -0.26375,
         -0.014
       ],
       "bounds_max": [
-        0.70525,
+        1.30525,
         0.26375,
         0.014
       ],
@@ -12498,6 +12914,256 @@
       "max_day": 7,
       "position": [
         -3.55,
+        1.29375,
+        3.8505
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.009,
+        0.52,
+        0.003
+      ],
+      "bounds_min": [
+        -0.0045,
+        -0.26,
+        -0.0015
+      ],
+      "bounds_max": [
+        0.0045,
+        0.26,
+        0.0015
+      ],
+      "triangles": 68,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": []
+    },
+    {
+      "name": "Home Kitchen Splashback Joint 6",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "shell",
+      "sheet": "Plain",
+      "tint": [
+        0.28,
+        0.29,
+        0.25,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -6.64,
+        1.29375,
+        3.8505
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.009,
+        0.52,
+        0.003
+      ],
+      "bounds_min": [
+        -0.0045,
+        -0.26,
+        -0.0015
+      ],
+      "bounds_max": [
+        0.0045,
+        0.26,
+        0.0015
+      ],
+      "triangles": 68,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": []
+    },
+    {
+      "name": "Home Kitchen Splashback Joint 7",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "shell",
+      "sheet": "Plain",
+      "tint": [
+        0.28,
+        0.29,
+        0.25,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -6.92,
+        1.29375,
+        3.8505
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.009,
+        0.52,
+        0.003
+      ],
+      "bounds_min": [
+        -0.0045,
+        -0.26,
+        -0.0015
+      ],
+      "bounds_max": [
+        0.0045,
+        0.26,
+        0.0015
+      ],
+      "triangles": 68,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": []
+    },
+    {
+      "name": "Home Kitchen Splashback Joint 8",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "shell",
+      "sheet": "Plain",
+      "tint": [
+        0.28,
+        0.29,
+        0.25,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -7.2,
+        1.29375,
+        3.8505
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.009,
+        0.52,
+        0.003
+      ],
+      "bounds_min": [
+        -0.0045,
+        -0.26,
+        -0.0015
+      ],
+      "bounds_max": [
+        0.0045,
+        0.26,
+        0.0015
+      ],
+      "triangles": 68,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": []
+    },
+    {
+      "name": "Home Kitchen Splashback Joint 9",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "shell",
+      "sheet": "Plain",
+      "tint": [
+        0.28,
+        0.29,
+        0.25,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -7.48,
+        1.29375,
+        3.8505
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.009,
+        0.52,
+        0.003
+      ],
+      "bounds_min": [
+        -0.0045,
+        -0.26,
+        -0.0015
+      ],
+      "bounds_max": [
+        0.0045,
+        0.26,
+        0.0015
+      ],
+      "triangles": 68,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": []
+    },
+    {
+      "name": "Home Kitchen Splashback Joint 10",
+      "semantic_name": "",
+      "aliases": [],
+      "patterns": [],
+      "role": "decor",
+      "group": "shell",
+      "sheet": "Plain",
+      "tint": [
+        0.28,
+        0.29,
+        0.25,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        -7.76,
         1.29375,
         3.8505
       ],
@@ -16591,7 +17257,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -6.31,
+        -7.51,
         2.4,
         -3.435
       ],
@@ -16641,7 +17307,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -6.119999999999999,
+        -7.32,
         2.41,
         -3.435
       ],
@@ -16691,7 +17357,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -6.119,
+        -7.319,
         2.41,
         -3.6600000000000006
       ],
@@ -16741,7 +17407,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -6.119,
+        -7.319,
         2.41,
         -3.6350000000000002
       ],
@@ -16791,7 +17457,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -6.119,
+        -7.319,
         2.41,
         -3.6100000000000008
       ],
@@ -16841,7 +17507,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -6.119,
+        -7.319,
         2.41,
         -3.5850000000000004
       ],
@@ -16891,7 +17557,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -6.119,
+        -7.319,
         2.41,
         -3.560000000000001
       ],
@@ -16941,7 +17607,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -6.119,
+        -7.319,
         2.41,
         -3.5350000000000006
       ],
@@ -16991,7 +17657,7 @@
       "min_day": 1,
       "max_day": 7,
       "position": [
-        -6.119,
+        -7.319,
         2.41,
         -3.5100000000000002
       ],
@@ -17323,7 +17989,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -17629,7 +18295,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -17857,7 +18523,7 @@
       "min_day": 3,
       "max_day": 3,
       "position": [
-        -6.610285714285714,
+        -7.8102857142857145,
         0.602,
         0.7299999999999993
       ],
@@ -18089,7 +18755,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -18141,7 +18807,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -18419,7 +19085,7 @@
       "min_day": 4,
       "max_day": 4,
       "position": [
-        -6.610285714285714,
+        -7.8102857142857145,
         0.602,
         0.7299999999999993
       ],
@@ -18807,7 +19473,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -18859,7 +19525,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -18911,7 +19577,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -19239,7 +19905,7 @@
       "min_day": 5,
       "max_day": 5,
       "position": [
-        -6.610285714285714,
+        -7.8102857142857145,
         0.702,
         0.7299999999999993
       ],
@@ -19779,7 +20445,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -19831,7 +20497,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -19883,7 +20549,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -19935,7 +20601,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -20313,7 +20979,7 @@
       "min_day": 6,
       "max_day": 6,
       "position": [
-        -6.610285714285714,
+        -7.8102857142857145,
         0.702,
         0.7299999999999993
       ],
@@ -20905,7 +21571,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -20957,7 +21623,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -21009,7 +21675,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -21061,7 +21727,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -21113,7 +21779,7 @@
         0.0175,
         0.125
       ],
-      "triangles": 572,
+      "triangles": 476,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,
@@ -21541,7 +22207,7 @@
       "min_day": 7,
       "max_day": 7,
       "position": [
-        -6.610285714285714,
+        -7.8102857142857145,
         0.602,
         0.7299999999999993
       ],
@@ -21797,7 +22463,7 @@
       "min_day": 5,
       "max_day": 6,
       "position": [
-        -6.281714285714286,
+        -7.481714285714286,
         0.655,
         -1.6653345369377348e-16
       ],
@@ -21849,7 +22515,7 @@
       "min_day": 7,
       "max_day": 7,
       "position": [
-        -5.978114285714286,
+        -7.178114285714286,
         0.716,
         0.6239999999999994
       ],
@@ -21901,7 +22567,7 @@
       "min_day": 6,
       "max_day": 6,
       "position": [
-        -6.176571428571429,
+        -7.376571428571429,
         0.76,
         0.2599999999999996
       ],
@@ -22709,6 +23375,11 @@
       1.1,
       0.855
     ],
+    "KitchenPrep": [
+      -7.21,
+      1.03,
+      3.34
+    ],
     "DiningChairSeat": [
       -1.925,
       0.48,
@@ -22717,7 +23388,7 @@
   },
   "remodel_contract": {
     "shell_bounds_xz": [
-      -7.0,
+      -8.2,
       -4.0,
       5.0,
       4.0
@@ -22737,9 +23408,9 @@
       3.88
     ],
     "sleep_bounds_xz": [
-      -6.86,
+      -8.06,
       -1.45,
-      -5.71,
+      -6.91,
       1.1
     ],
     "table_bounds_xz": [
@@ -22760,13 +23431,13 @@
     "sleep_head": "south",
     "sleep_back": "west",
     "alarm_clock_nightstand_xz": [
-      -6.285,
+      -7.485,
       -1.84
     ],
     "bookcase_bounds_xz": [
-      -6.86,
+      -8.06,
       -3.76,
-      -5.76,
+      -6.96,
       -3.11
     ],
     "bookcase_yaw": -90,
