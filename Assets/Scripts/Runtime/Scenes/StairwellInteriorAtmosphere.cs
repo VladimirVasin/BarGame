@@ -14,7 +14,7 @@ namespace BarPromenade
     public sealed class StairwellInteriorAtmosphere : MonoBehaviour
     {
         private const int Tubes = 3;
-        public const int MaximumPracticalLights = Tubes + 2; // One window on each half-landing.
+        public const int MaximumPracticalLights = Tubes + 2 + 1; // Two windows and the flat 2 ceiling lamp.
         public const int MaximumDustParticles = 14;
         public const int MaximumActiveLabyrinthLights = 8;
         public const int MaximumLabyrinthShadowLights = 2;
@@ -550,6 +550,17 @@ namespace BarPromenade
                 AddTube("Apartment Landing Light", ApartmentEmitterPosition, new Color(.89f, .72f, .47f), 6.8f);
                 AddWindow("Middle Landing Window", 3.61f, 5.6f, true);
                 AddWindow("Upper Landing Window", 6.81f, 5.1f, false);
+                var bowl = StairwellInteriorModelLibrary.Load().UniqueBinding("Walkup Porch glass", "Box");
+                var source = StairwellAuthoredPart.Vector(bowl.position) + Vector3.down * (bowl.Size.y * .5f + .035f);
+                Light porch = CreatePracticalLight("Flat 2 Light", source, Color.white,
+                    3.2f, 3.42f, 0f, false, flicker: false);
+                porch.type = LightType.Spot;
+                porch.transform.localRotation = Quaternion.LookRotation(new Vector3(.29f, -1f, 0f), Vector3.forward);
+                porch.spotAngle = 134f;
+                porch.innerSpotAngle = 79f;
+                porch.useColorTemperature = true;
+                porch.colorTemperature = 3250f;
+                practicalLights.Add(porch);
             }
         }
 

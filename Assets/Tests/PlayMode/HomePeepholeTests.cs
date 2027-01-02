@@ -272,6 +272,7 @@ namespace BarPromenade.Tests.PlayMode
         [UnityTest, PrebuildSetup(typeof(HomeInteriorCaptureAssetsSetup))]
         public IEnumerator HomeInspectionFlap_QRevealsAndReseals_EStillLocked()
         {
+            bool lens = GraphicsEffectsSettings.IntoxicationLensFxEnabled;
             var input = new InputTestFixture();
             input.Setup();
             var keyboard = InputSystem.AddDevice<Keyboard>();
@@ -281,6 +282,7 @@ namespace BarPromenade.Tests.PlayMode
             try
             {
                 Time.captureDeltaTime = 1f / 24f;
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
                 GameSessionState.BeginNewGame();
                 GameSessionState.TryStartGameTimeAt(5 * 60 + 5);
                 GameSessionState.PrepareHomeArrival(HomeArrivalKind.Normal);
@@ -348,6 +350,8 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(player.Motor.InputEnabled || player.Interactor.InputEnabled, Is.False);
                 Assert.That(home.Room.Find("Home Locked Room Collision").GetComponent<BoxCollider>().enabled, Is.True);
                 Capture("portrait");
+                Assert.That(flap.Echo, Is.Zero);
+                Assert.That(BarPromenade.Rendering.InspectionOptics.For(camera), Is.Not.Null);
                 Transform body = home.Room.Find("Bedroom behind shutter/Suspension");
                 var lamp = body.parent.Find("Home Locked Room Interior Shade").GetComponent<Light>();
                 var window = body.parent.Find("Curtain light").GetComponent<Light>();
@@ -394,8 +398,11 @@ namespace BarPromenade.Tests.PlayMode
                 float footTravel = 0f;
                 float headStep = 0f, hairLag = 0f;
                 float minimumOpening = 1f, swing = 0f;
+                float darkest = lamp.intensity, echo = 0f;
                 for (int i = 0; i < 65; i++)
                 {
+                    darkest = Mathf.Min(darkest, lamp.intensity);
+                    echo = Mathf.Max(echo, flap.Echo);
                     minimumOpening = Mathf.Min(minimumOpening, eye.localScale.y);
                     swing = Mathf.Max(swing, Quaternion.Angle(body.localRotation, rest));
                     headStep = Mathf.Max(headStep, Quaternion.Angle(previousHead, eye.parent.localRotation));
@@ -445,9 +452,14 @@ namespace BarPromenade.Tests.PlayMode
                             Assert.That(middle, Is.GreaterThan(.02f));
                         }
                     }
-                    if ((i >= 10 && i <= 16) || i == 19 || i == 45) Capture("motion-" + i);
+                    if ((i >= 10 && i <= 16) || i == 19 || (i >= 36 && i <= 49)) Capture("motion-" + i);
                     yield return null;
                 }
+                Assert.That(echo, Is.GreaterThan(.8f));
+                Assert.That(darkest, Is.LessThan(.1f));
+                Assert.That(score.NormalizedGain, Is.EqualTo(1f).Within(.001f));
+                if (Environment.GetEnvironmentVariable("BP_FLAP_FRAMES") == "1")
+                    Assert.That(flap.HasExposures, Is.True);
                 Assert.That(minimumOpening, Is.LessThan(.15f));
                 Assert.That(swing, Is.GreaterThan(.5f));
                 Assert.That(headStep, Is.GreaterThan(8f));
@@ -462,12 +474,48 @@ namespace BarPromenade.Tests.PlayMode
                 for (int i = 0; i < 10; i++) yield return null;
                 Capture("pan");
                 Assert.That(Quaternion.Angle(pose.rotation, camera.transform.rotation), Is.InRange(2f, 18f));
+                // Track the live eye, then move the view while its image is held.
+                for (int i = 0; i < 180 && flap.FaceHold < .95f; ++i)
+                {
+                    if (i % 8 == 0)
+                    {
+                        Vector3 point = camera.transform.InverseTransformPoint(eye.position);
+                        var aim = new Vector2(Mathf.Atan2(point.x, point.z), Mathf.Atan2(point.y, point.z));
+                        input.Set(mouse.delta, aim * (Mathf.Rad2Deg / .065f), queueEventOnly: true);
+                    }
+                    if (i == 43 || i == 50) Capture("gaze-" + i);
+                    yield return null;
+                }
+                Assert.That(flap.FaceHold, Is.GreaterThan(.9f));
+                Vector3 frozen = eye.position;
+                var heldPose = camera.transform.rotation;
+                Capture("held");
+                input.Set(mouse.delta, new Vector2(-108, -39), queueEventOnly: true);
+                for (int i = 0; i < 3; ++i) yield return null;
+                Assert.That(Vector3.Distance(eye.position, frozen), Is.LessThan(.001f));
+                Assert.That(Quaternion.Angle(heldPose, camera.transform.rotation), Is.GreaterThan(1f));
+                Capture("held-pan");
+                for (int i = 0; i < 12; ++i) yield return null;
+                Assert.That(flap.FaceHold, Is.Zero);
+                Capture("release");
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = false;
+                yield return null;
+                yield return null;
+                Assert.That(BarPromenade.Rendering.InspectionOptics.For(camera), Is.Null);
+                Assert.That(flap.HasExposures, Is.False);
+                Assert.That(flap.Viewing && flap.Revealed && score.Source.loop, Is.True);
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
+                yield return null;
+                yield return null;
+                Assert.That(BarPromenade.Rendering.InspectionOptics.For(camera), Is.Not.Null);
                 input.Press(keyboard.qKey, queueEventOnly: true);
                 yield return null;
                 input.Release(keyboard.qKey, queueEventOnly: true);
                 for (int i = 0; i < 120 && !player.Interactor.InputEnabled; ++i) yield return null;
                 yield return null;
                 Assert.That(flap.Revealed || flap.Viewing || BarMinigameModalLock.IsAnyLocked, Is.False);
+                Assert.That(flap.HasExposures, Is.False);
+                Assert.That(BarPromenade.Rendering.InspectionOptics.For(camera), Is.Null);
                 Assert.That(home.Music.IsPlaybackSuppressed, Is.False);
                 Assert.That(camera.nearClipPlane, Is.EqualTo(near));
                 Assert.That(player.Motor.InputEnabled && player.Interactor.InputEnabled, Is.True);
@@ -509,6 +557,8 @@ namespace BarPromenade.Tests.PlayMode
                 Capture("late");
                 Assert.That(home.Music.IsPlaybackSuppressed, Is.True);
                 flap.enabled = false;
+                Assert.That(flap.HasExposures, Is.False);
+                Assert.That(BarPromenade.Rendering.InspectionOptics.For(camera), Is.Null);
                 Assert.That(home.Music.IsPlaybackSuppressed, Is.False);
                 Assert.That(flap.Revealed || home.InteractionPrompt.HasHeldPage ||
                     BarMinigameModalLock.IsAnyLocked || home.CameraFollow.PresentationSuspended, Is.False);
@@ -534,6 +584,7 @@ namespace BarPromenade.Tests.PlayMode
             }
             finally
             {
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = lens;
                 Time.captureDeltaTime = previousDelta;
                 GameCursor.SetApplicationFocused(focused);
                 input.TearDown();

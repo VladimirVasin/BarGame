@@ -22,7 +22,14 @@ namespace BarPromenade
         private HomeInspectionMusicPlayer score;
         private bool ownsMusic;
         private float elapsed;
-        private Light sideLight, windowLight;
+        private Light sideLight, windowLight, bedside;
+        private Renderer shade;
+        private Color shadeTint;
+        private readonly InspectionOptics optics = new();
+        private float clock, gaze, arrestAt, pull, tear, echo, hold, dim, rack;
+        internal bool HasExposures => optics.HasHistory;
+        internal float FaceHold => Mathf.Max(hold, 0f);
+        internal float Echo => echo;
         private Vector3 boltRest;
         private HomePeephole.ContactPose contact;
         private VillageWorkroomHandContacts hands;
@@ -86,7 +93,10 @@ namespace BarPromenade
                     renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     if (part.group == "Shade")
                     {
-                        var lamp = item.AddComponent<Light>();
+                        shade = renderer;
+                        shadeTint = part.Tint;
+                        bedside = item.AddComponent<Light>();
+                        var lamp = bedside;
                         lamp.type = LightType.Point;
                         lamp.range = 1.58f;
                         lamp.useColorTemperature = true;
@@ -184,7 +194,6 @@ namespace BarPromenade
 
         private void AnimateSuspension()
         {
-            if (!GameTimeScaleRuntime.IsPaused) elapsed += Time.deltaTime;
             // Swing across the sightline. The ribs trace a shallow arc and
             // the feet travel farther than the head. The wall pins stay fixed.
             float drift = Mathf.Sin(2.18f * elapsed) * (.85f + .43f * Mathf.Exp(-elapsed * .31f));
@@ -216,7 +225,7 @@ namespace BarPromenade
                 * Quaternion.Euler(1.9f * breath - 3f * turn, 5f * turn + 23f * hit,
                     2.8f * turn + 1.42f * Mathf.Sin(2.58f * elapsed - .76f));
             float lag = follow - hit;
-            hair.localRotation = Quaternion.AngleAxis(5f * lag + 1.9f * Mathf.Sin(2.18f * elapsed - 1f), rollAxis)
+            hair.localRotation = Quaternion.AngleAxis(5f * lag + 1.9f * Mathf.Sin(2.18f * clock - 1f), rollAxis)
                 * Quaternion.AngleAxis(6f * lag, Vector3.up);
             float beat = Mathf.Repeat(elapsed, 9.87f);
             float blink = Ease(4.82f, 4.965f, beat) * (1f - Ease(5.04f, 5.29f, beat));
@@ -248,7 +257,8 @@ namespace BarPromenade
                     return;
                 }
                 GameCursor.Capture(this, CursorLockMode.Locked, false);
-                elapsed = 0f;
+                elapsed = clock = gaze = 0f;
+                arrestAt = -1f;
                 leaving = false;
                 pan = target = Vector2.zero;
             }
@@ -282,7 +292,7 @@ namespace BarPromenade
             }
             Vector2 mouse = GameInput.ReadContextualMouseDelta() * .065f;
             target.x = Mathf.Clamp(target.x + mouse.x, -13f, 13f);
-            target.y = Mathf.Clamp(target.y - mouse.y, -10f, 10f);
+            target.y = Mathf.Clamp(target.y - mouse.y, -21f, 10f);
             pan = Vector2.Lerp(pan, target, 1f - Mathf.Exp(-12f * Time.deltaTime));
         }
 
@@ -290,6 +300,7 @@ namespace BarPromenade
         {
             if (leaving) return true;
             leaving = true;
+            optics.Clear();
             if (Viewing)
             {
                 Visits++;
@@ -368,14 +379,75 @@ namespace BarPromenade
             opening = next;
             hinge.localRotation = Quaternion.Euler(136f * opening, 0f, 0f);
             if (bedroom.activeSelf != (opening > 0f)) bedroom.SetActive(opening > 0f);
-            if (opening > 0f) AnimateSuspension();
-            sideLight.intensity = 2.42f * Ease(.74f, .956f, t);
+            if (opening > 0f)
+            {
+                AdvancePerception();
+                AnimateSuspension();
+            }
+            sideLight.intensity = 2.42f * Ease(.74f, .956f, t) * (1f - .88f * dim);
             windowLight.intensity = 5.8f * Ease(.42f, .79f, t);
             float retreat = leaving ? actor.PhaseProgress : 0f;
             float recoil = Aftershock * Ease(.49f, .66f, retreat) * (1f - Ease(.80f, 1f, retreat));
             contact.ApplyFlap(room, mount, hands, Grip, Mathf.Max(Ease(.045f, .215f, t), recoil),
                 Ease(.56f, .90f, t), Ease(.115f, .28f, t) * (1f - Ease(.55f, .66f, t)), recoil);
             Frame(t);
+        }
+
+        private static float Pulse(float age, float attack, float sustain, float end) =>
+            Ease(0f, attack, age) * (1f - Ease(sustain, end, age));
+
+        // The pose clock stops on eye contact. Hair and the optical clock run
+        // on, then the pose continues from exactly where it was interrupted.
+        private void AdvancePerception()
+        {
+            float dt = GameTimeScaleRuntime.IsPaused ? 0f : Time.deltaTime;
+            clock += dt;
+            bool enabledFx = !leaving && GraphicsEffectsSettings.IntoxicationLensFxEnabled;
+            float since = arrestAt < 0f ? -1f : clock - arrestAt;
+            bool still = enabledFx && since >= 0f && since < .96f;
+            if (!still) elapsed += dt;
+            pull = tear = echo = hold = rack = 0f;
+            float eclipse = 0f;
+            if (enabledFx && since < 0f)
+            {
+                // Time starts as the hinge lifts, about 2.4 s into the push.
+                // A missed instant, a split at the eye, then a clear portrait.
+                hold = -Pulse(elapsed - 2.04f, .035f, .104f, .15f);
+                tear = .54f * Pulse(elapsed - 3.37f, .024f, .082f, .138f);
+                pull = .16f * Pulse(elapsed - .79f, 1.2f, 2.39f, 3.49f);
+            }
+            if (enabledFx && (since < 0f || since > 3.4f) && elapsed > 5.05f)
+            {
+                float phase = Mathf.Repeat(elapsed, 11.67f);
+                // Follow the three existing spasm beats. Alternate which one
+                // takes the light, leaving most movements entirely clean.
+                bool alternate = Mathf.Repeat(elapsed, 23.34f) >= 11.67f;
+                float age = phase - (alternate ? 4.52f : 5.82f);
+                float minor = phase - 9.4f;
+                float tension = Pulse(age + .75f, .67f, .76f, .94f);
+                pull = .89f * tension + .15f * Pulse(minor + .65f, .56f, .69f, 1.14f);
+                echo = Pulse(age + .03f, .082f, .22f, .51f) + .56f * Pulse(minor, .09f, .16f, .38f);
+                tear = (alternate ? -1f : 1f) * Pulse(age - .045f, .024f, .091f, .142f)
+                    - .41f * Pulse(minor - .12f, .022f, .056f, .113f);
+                eclipse = Pulse(age - .13f, .11f, .31f, 1.14f);
+                rack = tension - Pulse(age - .095f, .15f, .24f, .66f);
+            }
+            if (still)
+            {
+                hold = Pulse(since - .57f, .045f, .261f, .35f);
+                tear = -Pulse(since - .85f, .025f, .066f, .11f);
+            }
+            if (!enabledFx) optics.Clear();
+            SetBedside(eclipse);
+        }
+
+        private void SetBedside(float amount)
+        {
+            if (dim == amount) return;
+            dim = amount;
+            if (bedside) bedside.intensity = .72f * (1f - .97f * amount);
+            if (shade) RuntimePrimitiveFactory.SetColor(shade, Color.Lerp(shadeTint,
+                new Color(.13f, .072f, .04f, shadeTint.a), amount));
         }
 
         private void Frame(float t)
@@ -400,14 +472,31 @@ namespace BarPromenade
             float boltCloseUp = Ease(.04f, .255f, t) * (1f - Ease(.36f, .54f, t));
             view.fieldOfView = Mathf.Lerp(fov, 61f - 13f * boltCloseUp - 21f * Ease(.68f, .827f, t) + 15f * settle, arc);
             float distance = Vector3.Distance(view.transform.position, Vector3.Lerp(Grip, mount.position, push));
-            CinematicDepthOfField.SetOwnedFocusDistance(this, Mathf.Lerp(Mathf.Max(.32f, distance),
-                Vector3.Distance(view.transform.position, room.TransformPoint(Abdomen)), Ease(.699f, .827f, t)));
+            Vector3 abdomen = room.TransformPoint(Abdomen);
+            float focus = Mathf.Lerp(Mathf.Max(.32f, distance),
+                Vector3.Distance(view.transform.position, abdomen), Ease(.699f, .827f, t));
+            if (rack > 0f) focus = Mathf.Lerp(focus, Vector3.Distance(view.transform.position, eyelids.position), rack);
+            else if (rack < 0f) focus = Mathf.Lerp(focus, 3.85f, -rack);
+            CinematicDepthOfField.SetOwnedFocusDistance(this, focus);
+            CinematicDepthOfField.SetOwnedFocalLength(this, 30f + 44f * Mathf.Abs(rack));
+            if (leaving || opening <= 0f || !GraphicsEffectsSettings.IntoxicationLensFxEnabled) return;
+            Vector3 eyePoint = view.WorldToViewportPoint(eyelids.position);
+            if (Viewing && arrestAt < 0f && !GameTimeScaleRuntime.IsPaused && GameCursor.ApplicationFocused)
+            {
+                var offset = new Vector2((eyePoint.x - .5f) * view.aspect, eyePoint.y - .5f);
+                gaze = offset.sqrMagnitude < .085f * .085f ? gaze + Time.deltaTime : 0f;
+                if (gaze >= 1.6f && echo == 0f && pull == 0f && dim == 0f) arrestAt = clock;
+            }
+            optics.Present(view, clock, eyePoint, view.WorldToViewportPoint(abdomen),
+                view.WorldToViewportPoint(room.TransformPoint(Subject)), pull, tear, echo, hold);
         }
 
         private void OnDisable() => Release();
 
         private void Release()
         {
+            optics.Clear();
+            SetBedside(0f);
             ReleaseMusic();
             if (!modal.IsLocked) return;
             if (score) score.FollowInteractionClock = false;

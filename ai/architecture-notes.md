@@ -5544,14 +5544,12 @@
   E tries the locked lever. Only `home.lockedRoomDoor.missingKey` answers.
   Flat keys never work. No search, quest or clue. Act III removal is separate.
 - **Accepted exception — 2027-01-01, user, story §3/6/11/16/18 and art §7.**
-  Bars, padlocks, chain and hinged inspection flap face the flat in all presets.
-  E braces left on the bar, right on lever. From day one Q lifts only the flap.
-  Only here he sees a pregnant woman suspended in bloodied gauze in the bedroom.
-  One eye and mouth exposed. Identity and pregnancy unconfirmed. No entry or voice.
-  Q fades Home, loops unfiltered music at lift, restores on close. Abdomen first.
-  Torso twisted, wrist and knee up. Jerks reach feet. Hair lags. Web sways, room ends pinned.
-  Amber bedside lamp, cold curtain gap, shelf and quilt trim. Mouse looks, Q returns.
-  Reuse world rig, camera and Home finishes.
+  Bars, padlocks, chain and flap face into the flat in all presets. E braces left hand on bar, right on lever. Q lifts only the flap from day one.
+  Only here, pregnant figure suspended in bloodied gauze. Abdomen first, one eye and mouth.
+  Identity/pregnancy unconfirmed. No entry/voice. Home fades, unfiltered loop until close.
+  Twist, wrist/knee up, jerks to feet, hair lag. Web sways on fixed pins. Amber lamp, cold curtain gap, shelf, quilt trim.
+  Shared rig/camera/finishes. Mouse looks, Q returns. User 2027-01-02: shutter-only tears,
+  two exposures, focus pull, lamp dip and gaze hold. No grade, UI or audio change.
 - **Accepted architecture exception — 2026-09-05, explicit user request —
   seven appearances of the apartment:** 1 modest/kept, 2–7 ordinary
   neglect. Separate from acts/world0–5/intoxication. Final balcony seal

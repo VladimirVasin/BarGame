@@ -377,6 +377,95 @@ Shader "Hidden/BarPromenade/SceneComposite"
             }
             ENDHLSL
         }
+
+        // Only the locked bedroom. Viewport coordinates here are bottom-up,
+        // independent of the active RenderGraph colour target's UV origin.
+        Pass
+        {
+            Name "BedroomPerception"
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex Vert
+            #pragma fragment FragBedroom
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+
+            TEXTURE2D(_ShutterRecent);
+            TEXTURE2D(_ShutterOlder);
+            float4 _ShutterFrame;    // held eye, signed aspect, seconds
+            float4 _ShutterAnatomy;  // projected eye, abdomen
+            float4 _ShutterCue;      // perspective pull, signed tear, echoes, face/full hold
+            float4 _ShutterOffsets;  // pan since each exposure
+
+            half4 FragBedroom(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float2 uv = input.texcoord;
+                float2 up = float2(1, sign(_ShutterFrame.z));
+                float2 metric = float2(abs(_ShutterFrame.z), 1);
+                float2 p = .5 + (uv - .5) * up;
+                float2 eye = _ShutterAnatomy.xy;
+                float2 belly = _ShutterAnatomy.zw;
+                float2 head = (p - eye - float2(.012, -.035)) * metric;
+                float2 trunk = (p - belly) * metric;
+                float2 ribs = (p - lerp(belly, eye, .53)) * metric;
+                float body = min(length(head * float2(6.1, 5.2)),
+                    min(length(trunk * float2(4.2, 2.55)), length(ribs * float2(4, 4.6))));
+                float figure = 1 - smoothstep(.55, 1.15, body);
+
+                // Bend straight seams at the walls and press the ceiling down.
+                // The gauze around the abdomen stays legible at the centre.
+                float2 edge = p - .5;
+                float field = smoothstep(.10, .73, length(edge * metric));
+                float2 offset = _ShutterCue.x * field * (1 - .95 * figure) *
+                    float2(-edge.x * .082, .042 * (p.y + .15) + .016 * sin(9 * p.x + _ShutterFrame.w));
+                float tear = _ShutterCue.y;
+                float y = p.y - eye.y;
+                float slice = 1 - smoothstep(.013, .015, abs(y));
+                slice -= .58 * (1 - smoothstep(.006, .008, abs(y + .043)));
+                slice += .30 * (1 - smoothstep(.023, .025, abs(y + .242)));
+                slice -= .8 * (1 - smoothstep(.003, .005, abs(y - .031)));
+                offset.x += .061 * tear * slice;
+                offset *= smoothstep(0, .085, min(.5 - abs(edge.x), .5 - abs(edge.y)));
+                // Pin the live head itself. Spreading the pan over a wider area
+                // keeps it connected to the neck without painting a second face.
+                if (_ShutterCue.w > 0)
+                {
+                    float2 pan = eye - _ShutterFrame.xy;
+                    float travel = length(pan * metric);
+                    float lockWeight = _ShutterCue.w * (1 - smoothstep(.14, .31, travel));
+                    float2 centre = eye - lockWeight * pan + float2(.012, -.035);
+                    float radius = length((p - centre) * metric * float2(1.1, 1));
+                    float lockMask = 1 - smoothstep(.086, .235 + 1.35 * travel, radius);
+                    offset += pan * lockWeight * lockMask;
+                }
+                float2 at = uv + offset * up;
+                half4 live = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, at, 0);
+
+                // One short double edge at the periphery, with no colour split.
+                float fringe = field * abs(_ShutterCue.x) * (1 - figure);
+                half3 split = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp,
+                    at - .021 * edge * up * fringe, 0).rgb;
+                live.rgb = lerp(live.rgb, split, .35 * fringe);
+
+                UNITY_BRANCH
+                if (_ShutterCue.w < 0)
+                {
+                    half3 held = SAMPLE_TEXTURE2D_LOD(_ShutterRecent, sampler_LinearClamp, uv, 0).rgb;
+                    live.rgb = lerp(live.rgb, held, -_ShutterCue.w);
+                }
+                else if (_ShutterCue.z > 0)
+                {
+                    float2 drift = _ShutterOffsets.xy * up;
+                    half3 a = SAMPLE_TEXTURE2D_LOD(_ShutterRecent, sampler_LinearClamp, at + drift, 0).rgb;
+                    half3 b = SAMPLE_TEXTURE2D_LOD(_ShutterOlder, sampler_LinearClamp,
+                        at + _ShutterOffsets.zw * up, 0).rgb;
+                    float strength = _ShutterCue.z * figure * (1 - smoothstep(.025, .095, length(drift)));
+                    live.rgb = lerp(live.rgb, .64 * a + .36 * b, .57 * strength);
+                }
+                return live;
+            }
+            ENDHLSL
+        }
     }
     Fallback Off
 }

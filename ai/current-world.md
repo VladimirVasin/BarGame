@@ -1929,7 +1929,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   The left palm loads with the grip. Hinges creak under movement. Local
   doors include the lodge. Other travel uses a separate Blender door in
   `DoorTransition`. Its unscaled 1.6 s shot opens onto black before activation.
-- `StairwellInterior`:sleep keeps lower shell,breaks roof/seals descent.
+- `StairwellInterior` solid base, junk, flat 2 lamp. Sleep keeps lower shell,breaks roof/seals descent.
   Domestic→shaft/machines/loops/abyss;gravity/3P,fixed below. E:weave/delivery/birds/mounted levers;hero hidden,
   rig/grips/UI margins kept. A/D/←→ select;E queues1 short action;Q exits.
   Selection:bone contour/dark edge/wash. Back-wall cabinet→lamp;
@@ -2081,10 +2081,10 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   architraves/threshold/hardware for CombatTest/labyrinth;opening `1.32 m`.
   Locked room `13.04 m²`, `X[-2.80,1.46], Z[0.82,3.88]`;
   west wall thickened to `X=-3.28` at stove. 4.57 m kitchen, 1.2 m prep counter left of the sink.
-  Bars, padlocks, chain. E grips lever, key missing. Q lifts flap and fades into a loop. Mouse surveys bedroom, Q reseals and restores Home. No entry.
+  Bars, padlocks, chain. E lever, key missing. Q flap, music loop. Mouse pans. Jerks split the image, eye contact freezes the face. Q restores Home. No entry.
   Sleep is on the unfolded `2.55 x 1.15 m` west sofa, back west/head south.
   SW bookcase/radio face east. SE armchair, side table, CRT/VHS, radiator and curtains.
-  A `3.37 m` full kitchen includes four burners/oven, hollow sink, storage,
+  Kitchen has four burners/oven, hollow sink, storage,
   worktop/utensils; upper storage lowers at original scale, flue shortens.
   Cooking is visual only. Table top `0.83 m` is flush to
   the locked-room front, wholly inside its width; table/chair share `X=-1.925`.

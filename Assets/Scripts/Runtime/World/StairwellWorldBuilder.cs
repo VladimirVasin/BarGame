@@ -237,11 +237,11 @@ namespace BarPromenade
                 StairwellSurfaceProjection.BoxXZ);
             // The stair core is narrower than the entrance and the residential halls.
             // Visual walls have reveals. Simple continuous proxies also stop the camera.
-            void Barrier(string name, Vector3 position, Vector3 size)
+            void Barrier(string name, Vector3 position, Vector3 size, float yaw = 0f)
             {
                 var host = new GameObject(name);
                 host.transform.SetParent(root, false);
-                host.transform.localPosition = position;
+                host.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
                 host.AddComponent<BoxCollider>().size = size;
             }
             Barrier("Street wall", new(0, height/2, -4.8f), new(width, height, wallThickness));
@@ -269,10 +269,17 @@ namespace BarPromenade
                 }
             }
             Barrier("Postal bank", new(.97f,1.3f,-4.54f), new(2.48f,1.06f,.3f));
-            Barrier("Utility closet", new(.83f,1.31f,-2.245f), new(2.16f,2.62f,.17f));
+            // Keep the recess open above and in front of the stored objects.
+            Barrier("Pram", new(.92f,.4f,-1.655f), new(.94f,.8f,.59f), 24f);
+            Barrier("Pram hood", new(1.135f,.95f,-1.75f), new(.48f,.3f,.48f), 24f);
+            Barrier("Crutches", new(1.71f,.69f,-1.96f), new(.28f,1.38f,.44f));
+            Barrier("Stored chair", new(.117f,.48f,-.769f), new(.46f,.96f,.45f), 23f);
+            Barrier("Stored sacks", new(.096f,.34f,-1.364f), new(.47f,.68f,.48f));
+            Barrier("Packed furniture", new(.83f,.639f,.257f), new(2.06f,1.278f,.835f));
+            Barrier("Landing foundation", new(0,.68f,1.975f), new(3.8f,1.36f,2.55f));
             Barrier("Fuses", new(-2.87f,3.2f,-2.407f), new(1.04f,6.4f,.216f));
             // These groups use metre UVs on every face rather than unit-box UVs.
-            void Finish(string name, StairwellSurfaceKind kind, Color tint)
+            GameObject Finish(string name, StairwellSurfaceKind kind, Color tint)
             {
                 var part = StairwellAuthoredVisualFactory.CreateAnchoredPart("Walkup " + name, root,
                     Vector3.zero, Quaternion.identity, tint);
@@ -283,6 +290,7 @@ namespace BarPromenade
                 renderer.GetPropertyBlock(block);
                 block.SetVector("_BaseMap_ST", new Vector4(tile, tile, .5f, .5f));
                 renderer.SetPropertyBlock(block);
+                return part;
             }
             Finish("Limewash", StairwellSurfaceKind.WallPaint, new(.57f,.546f,.46f));
             Finish("Dado", StairwellSurfaceKind.WallPaint, new(.26f,.34f,.29f));
@@ -290,6 +298,10 @@ namespace BarPromenade
             Finish("Grime", StairwellSurfaceKind.Damage, new(.217f,.26f,.205f));
             Finish("Repair", StairwellSurfaceKind.WallPaint, new(.32f,.37f,.31f));
             Finish("Soffits", StairwellSurfaceKind.Concrete, new(.32f,.33f,.29f));
+            var foundation = Finish("Stair base", StairwellSurfaceKind.Concrete, new(.42f,.425f,.38f));
+            var support = foundation.AddComponent<MeshCollider>();
+            support.sharedMesh = foundation.GetComponent<MeshFilter>().sharedMesh;
+            support.convex = true;
             Finish("Steel", StairwellSurfaceKind.CorrodedMetal, new(.18f,.236f,.207f));
             Finish("Oxide", StairwellSurfaceKind.CorrodedMetal, new(.34f,.19f,.116f));
             Finish("Joinery", StairwellSurfaceKind.DirtyWood, new(.26f,.17f,.11f));
@@ -300,6 +312,10 @@ namespace BarPromenade
             Finish("Leather", StairwellSurfaceKind.Debris, new(.252f,.121f,.072f));
             Finish("Locked grille", StairwellSurfaceKind.CorrodedMetal, new(.123f,.176f,.15f));
             Finish("Paper", StairwellSurfaceKind.Debris, new(.518f,.482f,.355f));
+            var bowl = StairwellInteriorModelLibrary.Load().UniqueBinding("Walkup Porch glass", "Box");
+            StairwellAuthoredVisualFactory.CreateBox("Walkup Porch glass", root,
+                StairwellAuthoredPart.Vector(bowl.position), bowl.Size, new Color(2.4f,1.87f,1.22f),
+                CityNightResources.EmissiveMaterial, false);
             var windowMap = Resources.Load<Texture2D>("PlayerHome/ExteriorTextures/PlayerHomeExteriorWindowGlassAlbedo");
             foreach (string glass in new[] { "Walkup Glass", "Walkup High glass" })
             {

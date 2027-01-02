@@ -255,6 +255,72 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        [PrebuildSetup(typeof(StairwellAuthoredAssetsSetup))]
+        public IEnumerator UnderStairs_OpenRecessKeepsHallClear()
+        {
+            GameSessionState.PrepareStairwellArrival(StairwellArrivalKind.StreetDoor);
+            StairwellInteriorRoot root = null;
+            yield return LoadSceneAndWaitForRoot(value => root = value);
+            yield return WaitUntil(() => root.IsInitialized, "Stairwell did not initialize.");
+            yield return null;
+            Physics.SyncTransforms();
+            Transform space = root.World.Root;
+            if (Environment.GetEnvironmentVariable("BP_NICHE_FRAMES") == "1")
+            {
+                Assert.That(AudioListener.volume, Is.Zero);
+                Camera camera = Camera.main;
+                Transform lens = camera.transform;
+                Pose saved = new Pose(lens.position, lens.rotation);
+                try
+                {
+                    Capture("stairs", new Vector3(-1.16f, 1.7f, -2.68f));
+                    Capture("hall", new Vector3(.56f, 1.34f, -4.23f));
+                    Capture("high", new Vector3(1.69f, 2.33f, -3.75f), new Vector3(.28f,.52f,-1.05f));
+                    Capture("door", new Vector3(.68f, 1.61f, -3.14f), new Vector3(4f,1.46f,-3.72f));
+                    Capture("side", new Vector3(1.23f, 1.32f, -2.42f), new Vector3(-.35f,.48f,-.58f));
+                }
+                finally { lens.SetPositionAndRotation(saved.position, saved.rotation); }
+
+                void Capture(string label, Vector3 position, Vector3? target = null)
+                {
+                    lens.position = space.TransformPoint(position);
+                    lens.LookAt(space.TransformPoint(target ?? new Vector3(1f, .64f, -1.61f)));
+                    AreaCaptureFixture.CaptureCurrentCamera(camera, "Tooling/StairNiche", label, 1280, 720);
+                }
+            }
+
+            var foundation = space.Find("Walkup Stair base").GetComponent<MeshCollider>();
+            foreach (float z in new[] { -1.63f, -.8f, .56f })
+            {
+                var ray = new Ray(space.TransformPoint(new Vector3(0f,.09f,z)), -space.right);
+                Assert.That(foundation.Raycast(ray, out RaycastHit side, .27f), Is.True);
+                Assert.That(side.distance, Is.EqualTo(.232f).Within(.01f));
+            }
+            Light porch = root.Atmosphere.transform.Find("Flat 2 Light").GetComponent<Light>();
+            Assert.That(porch.isActiveAndEnabled && porch.intensity > 0f, Is.True);
+            Assert.That(porch.shadows, Is.EqualTo(LightShadows.None));
+            foreach (float y in new[] { .05f, 1.04f, 2.37f })
+            {
+                Vector3 offset = space.TransformPoint(new Vector3(4.03f,y,-3.72f)) - porch.transform.position;
+                Assert.That(offset.magnitude, Is.LessThan(porch.range));
+                Assert.That(Vector3.Angle(porch.transform.forward, offset), Is.LessThan(porch.spotAngle * .5f));
+            }
+
+            Vector3 origin = space.TransformPoint(new Vector3(.92f, .62f, -3f));
+            Assert.That(Physics.Raycast(origin, space.forward, out RaycastHit hit, 1.7f, ~0,
+                QueryTriggerInteraction.Ignore), Is.True);
+            Assert.That(hit.collider.name, Is.EqualTo("Pram"));
+            Assert.That(hit.distance, Is.GreaterThan(1f));
+            Assert.That(Physics.Raycast(origin + Vector3.up, space.forward, 1.7f, ~0,
+                QueryTriggerInteraction.Ignore), Is.False);
+            // Street stair to the apartment on the right, including shoulder room.
+            Vector3 start = space.TransformPoint(new Vector3(-1.05f,.38f,-3.08f));
+            Assert.That(Physics.CapsuleCast(start, start + Vector3.up * 1.15f, .32f,
+                space.right, 4.45f, ~0, QueryTriggerInteraction.Ignore), Is.False);
+            Assert.That(root.World.UpperBlocker.enabled, Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator
             Scene_PlayerMotorCrossesGroundFloorSeamWithForwardInput()
         {

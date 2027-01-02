@@ -628,6 +628,8 @@ namespace BarPromenade.Rendering
                     live = smaa.Record(graph, live, optical);
                     SmaaApplied = true;
                 }
+                var inspection = InspectionOptics.For(frameData.Get<UniversalCameraData>().camera);
+                if (inspection != null) live = inspection.Record(graph, live, material);
                 if (peephole)
                 {
                     TextureHandle glass = CreateTexture(graph, source, "Door Peephole");

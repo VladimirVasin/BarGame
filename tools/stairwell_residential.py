@@ -4,6 +4,7 @@ from collections import defaultdict
 from random import Random
 
 import interior_kit as kit
+from stairwell_clutter import under_stairs
 
 
 def residential(add, box, swap, move, turn):
@@ -240,6 +241,20 @@ def residential(add, box, swap, move, turn):
     windows(block, pipe, speck)
     gate(block, pipe, slope)
     lobby(block, pipe, speck, rng)
+    under_stairs(groups, box, move, turn)
+    # The lower pour meets the sloped slab halfway through its thickness.
+    # Leave the upper flights open. The first landing closes the back of the recess.
+    section = [(-2.05, 0), (.7, 0), (.7, 1.48), (-2.05, .013)]
+    groups["Stair base"].append(move(turn(kit.prism(section, 1.636), -90), (-1.05, 0, 0)))
+    block("Soffits", 0, .685, 1.975, 3.8, 1.37, 2.55, .006)
+
+    # Flush enamel ceiling rose, rolled rim and opal bowl over the second flat.
+    for finish, profile in (
+        ("Iron", [(.184,2.875), (.192,2.889), (.192,2.923), (.158,2.963)]),
+        ("Brass", [(.181,2.863), (.19,2.881)]),
+        ("Porch glass", [(.055,2.748), (.128,2.773), (.17,2.821), (.175,2.87)]),
+    ):
+        groups[finish].append(move(kit.lathe(profile, 12), (3.46, 0, -3.72)))
     for label, solids in groups.items():
         geometry = kit.merge_all(solids)
         lo, hi = kit.bounds(geometry)
@@ -391,15 +406,10 @@ def gate(block, pipe, slope):
 
 
 def lobby(block, pipe, speck, rng):
-    # Ventilated utility closet beneath return stair.
-    block("Iron", 1.05, 1.29, -2.236, 1.72, 2.58, 0.084)
-    for i in range(13):
-        block("Steel", 0.26 + 0.132 * i, 1.31, -2.296, 0.026, 2.62, 0.039)
-    for y in (0.08, 1.91, 2.58):
-        block("Steel", 1.05, y, -2.306, 1.75, 0.06, 0.054, 0.005)
-    for i in range(8):
-        block("Grime", 1.05, 0.87 + 0.078 * i, -2.329, 0.94, 0.043, 0.053, 0.004)
-    block("Iron", 0, 1.47, -2.222, 0.45, 2.94, 0.15)
+    # Continue the worn lower paint into the open ground-floor recess.
+    block("Dado", 1.891, .57, -.8, .018, 1.14, 3)
+    block("Iron", 1.89, 1.15, -.8, .02, .025, 3)
+    block("Iron", 1.88, .054, -.8, .04, .108, 3, .004)
     block("Iron", -1.78, 2.203, -4.541, 0.39, 0.109, 0.127, 0.011)
     block("Steel", -1.553, 2.32, -4.49, 0.482, 0.039, 0.06, 0.006)
     block("Mat", -1.388, 0.009, -4.11, 1.837, 0.018, 0.971, 0.008)
