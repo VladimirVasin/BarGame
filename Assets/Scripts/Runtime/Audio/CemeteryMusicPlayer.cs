@@ -2,7 +2,7 @@ namespace BarPromenade
 {
     /// <summary>
     /// The optional theme of a place rather than of a scene. It lives in the
-    /// City root beside `city_theme` and is parked silent until the hero is
+    /// City root beside the street playlist and is parked silent until the hero is
     /// standing on the cemetery grounds.
     /// </summary>
     public sealed class CemeteryMusicPlayer : SceneMusicPlayer

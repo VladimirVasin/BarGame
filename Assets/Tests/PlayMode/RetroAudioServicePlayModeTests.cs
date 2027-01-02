@@ -181,7 +181,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 player.ActiveClip.name,
                 Is.EqualTo(CityMusicPlayer.TrackName));
-            Assert.That(player.Source.loop, Is.True);
+            Assert.That(player.Source.loop, Is.False);
             Assert.That(player.Source.spatialBlend, Is.Zero);
             Assert.That(
                 player.Source.outputAudioMixerGroup,

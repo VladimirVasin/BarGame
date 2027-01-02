@@ -6204,7 +6204,7 @@
   echo parameter fails authoring. EditMode coverage checks DSP routing, send
   targets and critical snapshot values.
 - **Accepted — Scene-local music with guarded fades:** Scene roots own
-  `{City,Bar,Supermarket,Stairwell,Home}MusicPlayer`; matching
+  `{Bar,Supermarket,Stairwell,Home}MusicPlayer`. Matching
   `Resources/Audio/<Name>Music/<snake_name>_theme` loads only its named clip.
   Optional slots fail silent. `SceneMusicPlayer` waits for clip data and owns
   looping Music-bus playback/unscaled gain. Ordinary themes: non-spatial/12 kHz.
@@ -6239,23 +6239,16 @@
   `HomeSmokingMusicPlayer`: `BeginFromStart` waits for a clear mix, deferred
   playback uses `FadeInSeconds`; `Exiting` uses `BeginRuleFadeOut`, rather than
   the shorter camera-return ramp.
-- **Accepted — Music bound to a place, not only to a scene:** `City` keeps
-  `city_theme` as its default and hands the mix to a place theme whenever the
-  hero stands on grounds that have one. `CityLocationMusicDirector` holds a
-  table of `CityLocationMusicSlot` (`locationId`, world-XZ `Rect`, player) and
-  resolves the active place each frame through the pure
-  `CityLocationMusicZones.Resolve`, which keeps the active place until the
-  hero is `ExitMarginMeters` (`4 m`) clear of its grounds — without that hold
-  a walk along a fence would flap the mix, and every flap costs a full
-  fade-out and fade-in. The handover is the shared rule at its one length —
-  `MusicMix.FadeOutSeconds`, the same `4 s` as a scene change — so there is a
-  single number for scene/place handoffs. Place themes are parked
-  with
-  `FadeOutAndPause(0f)` at initialization and resume from their own sample, so
-  leaving and returning continues both tracks where they stopped. A slot whose
-  optional clip is absent is dropped at initialization rather than accepted —
-  an empty slot must never be able to silence the city. The first observation
-  performs no handover: whatever the hero is standing in simply owns the mix.
+- **Accepted 2027-01-02, user — City music.** Menu retains `city_theme`.
+  City streams `city_theme_01` through `03` one at a time. Start on 01,
+  shuffle without repeats per round or across the boundary. Keep the sample,
+  queue and 15–30 s interval in the session across doors. Reset on New Game.
+  `CityLocationMusicDirector` passes the mix to a place theme on entry.
+  `CityLocationMusicSlot` holds ID, XZ rectangle and player.
+  `CityLocationMusicZones.Resolve` holds until `4 m` outside to avoid repeated
+  handoffs at the fence. Use the shared exit fade. Park with `FadeOutAndPause(0f)`
+  at initialization, resume each from its own sample. Skip empty slots.
+  First observation plays the selected theme directly.
   The only slot today is the cemetery, whose grounds come from
   `CityCemeteryPlan.Grounds`; a seed without a cemetery contributes no slot.
 - **Accepted — Retro SFX:** `RecordedFoley` slices mono CC0/public-domain takes by variant

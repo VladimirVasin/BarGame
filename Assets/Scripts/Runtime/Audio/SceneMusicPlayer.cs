@@ -96,6 +96,8 @@ namespace BarPromenade
 
         protected abstract string TrackResourcePath { get; }
         protected virtual AudioClip LoadThemeClip() => Resources.Load<AudioClip>(TrackResourcePath);
+        protected virtual bool LoopTrack => true;
+        protected virtual bool DelayPlayback => false;
         protected virtual bool PlayOnLoad => true;
         protected virtual bool InitiallySuppressed => false;
         protected virtual float SuppressionFadeOutSeconds => MusicMix.FadeOutSeconds;
@@ -448,7 +450,7 @@ namespace BarPromenade
         private void ConfigureSource()
         {
             audioSource.playOnAwake = false;
-            audioSource.loop = true;
+            audioSource.loop = LoopTrack;
             audioSource.spatialBlend = 0f;
             audioSource.dopplerLevel = 0f;
             audioSource.volume = 0f;
@@ -598,7 +600,7 @@ namespace BarPromenade
                 return;
             }
             MusicMix.ReleaseFadeOut(audioSource);
-            if (MusicMix.IsFadeOutActive)
+            if (MusicMix.IsFadeOutActive || DelayPlayback)
             {
                 CancelFade();
                 fadeInDeferred = true;
@@ -622,7 +624,7 @@ namespace BarPromenade
 
         private void RefreshDeferredFadeIn()
         {
-            if (!fadeInDeferred || MusicMix.IsFadeOutActive)
+            if (!fadeInDeferred || DelayPlayback || MusicMix.IsFadeOutActive)
             {
                 return;
             }

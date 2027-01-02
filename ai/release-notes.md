@@ -8,19 +8,21 @@ Earlier notes: [`release-notes-2026-11.md`](archive/release-notes-2026-11.md).
 
 ### 2027-01-02
 
+В городе меняются треки. В меню прежняя тема. `CityPlaylist_ResumesAcrossDoorAndWaitsBetweenRecordings`.
+
 В бар и обратно без склеек. `EnterAndExitBar_ReturnsToSameBarInSameCity`.
 
 У парка открылась школа №3. По будням к восьми ребята идут на уроки. На переменах во дворе играют в мяч, в ливень остаются внутри. После уроков и в выходные их можно встретить на площадках. К вечеру классы гаснут, крыльцо остаётся освещённым. `CitySchoolDay`.
 
 В подъезде завал, у №2 свет. E — постучать к соседям или подёргать решётку. `UnderStairs_OpenRecessKeepsHallClear`, `NeighbourKnocksAndLockedWicket`.
 
-В окошке на рывках двоится силуэт, меркнет лампа и рвётся кадр. Задержите взгляд на глазу. Сбои отключаются в «Эффектах опьянения». `HomeInspectionFlap_QRevealsAndReseals_EStillLocked`.
+В окошке при рывках двоится силуэт, меркнет лампа, рвётся кадр. Смотрите на глаз. Отключение в «Эффектах опьянения». `HomeInspectionFlap_QRevealsAndReseals_EStillLocked`.
 
 «Готово» сохраняет одежду сразу. У выхода подсказка напоминает подтвердить одежду в шкафу. `HomeExit_WakeDressAndWalkToLanding` требует повторной проверки.
 
-Квартира стала шире на 1,2 м. Слева от мойки появилась столешница с разделочной доской и ножом. `HomeSinkLight`.
+Квартира шире на 1,2 м. Слева от мойки столешница с доской и ножом. `HomeSinkLight`.
 
-Дома F позволяет полежать без сна, сесть у двери после осмотра окошка или задержаться у зеркала. ЛКМ у зеркала — коснуться лица, ПКМ — умыться. За столом герой наливает водку в рюмку. L переключает местный свет. `HomeRoutine_HandsRestAndReturnControl`, `HomeInspectionFlap_QRevealsAndReseals_EStillLocked`.
+Дома F — полежать без сна, сесть после окошка у двери или встать к зеркалу. Там ЛКМ — коснуться лица, ПКМ — умыться. За столом наливает водку в рюмку. L — местный свет. `HomeRoutine_HandsRestAndReturnControl`, `HomeInspectionFlap_QRevealsAndReseals_EStillLocked`.
 
 ### 2027-01-01
 

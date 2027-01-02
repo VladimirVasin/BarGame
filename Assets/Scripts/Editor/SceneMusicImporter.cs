@@ -31,7 +31,10 @@ namespace BarPromenade.Editor
         public static readonly string[] ResourcePaths =
         {
             MainMenuMusicPlayer.ResourcePath,
-            CityMusicPlayer.ResourcePath,
+            MainMenuMusicPlayer.FallbackPath,
+            CityMusicPlayer.Tracks[0],
+            CityMusicPlayer.Tracks[1],
+            CityMusicPlayer.Tracks[2],
             HomeMusicPlayer.ResourcePath,
             HomeInspectionMusicPlayer.ResourcePath,
             PrologueNightmareMusicPlayer.ResourcePath,

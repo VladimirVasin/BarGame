@@ -177,7 +177,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(cityRoot.DebugWindow.IsInitialized, Is.True);
             Assert.That(cityRoot.Music, Is.Not.Null);
             Assert.That(cityRoot.Music.Source, Is.Not.Null);
-            Assert.That(cityRoot.Music.Source.loop, Is.True);
+            Assert.That(cityRoot.Music.Source.loop, Is.False);
             Assert.That(cityRoot.Music.Source.playOnAwake, Is.False);
             Assert.That(cityRoot.Music.Source.spatialBlend, Is.Zero);
             Assert.That(cityRoot.Music.ActiveClip, Is.Not.Null);

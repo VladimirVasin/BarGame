@@ -26,7 +26,10 @@ namespace BarPromenade.Tests.EditMode
         private static readonly string[] ThemeResourcePaths =
         {
             MainMenuMusicPlayer.ResourcePath,
-            CityMusicPlayer.ResourcePath,
+            MainMenuMusicPlayer.FallbackPath,
+            CityMusicPlayer.Tracks[0],
+            CityMusicPlayer.Tracks[1],
+            CityMusicPlayer.Tracks[2],
             HomeMusicPlayer.ResourcePath,
             HomeInspectionMusicPlayer.ResourcePath,
             PrologueNightmareMusicPlayer.ResourcePath,

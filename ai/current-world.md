@@ -932,8 +932,10 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
 - deterministic street lamps with geometry batched into `48 m` spatial
   chunks, focused lower-pole collision proxies, fixed shadowless Spots
   and slow out-of-phase amber traffic signals generated from the road graph;
-- scene loops under `Resources/Audio/`: `{City,Bar,Supermarket,Stairwell,Church,Home}Music/`
+- scene loops under `Resources/Audio/`: `{Bar,Supermarket,Stairwell,Church,Home}Music/`
   with matching snake-case `_theme` names. Optional slots fail silent.
+  CityMusic/city_theme_01–03 shuffle once per round, 01 first. No adjacent repeats.
+  Session retains position and 15–30 s gaps. Menu keeps city_theme.
   `church_theme` only behind the entrance curtain. Crossing in fades up over 1 s,
   leaving or cancelling fades down over 1.5 s. The loft follows service time.
   `AlpineVillageMusicPlayer` adds `AlpineVillageMusic/alpine_village_theme`,
@@ -942,7 +944,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Suppressed before playback; normal scene exits.
   User gain `1.00`, master −15.2 LUFS.
   `MusicMix`: unscaled `4 s` out→silence→`1 s` in; no overlap, waits for clip data.
-  Eight remasters use source trims/Music `-11.5 dB` target `-36.5 LUFS` after Master `-6 dB`.
+  Remasters use source trims/Music `-11.5 dB` target `-36.5 LUFS` after Master `-6 dB`.
   Ordinary themes: `12 kHz` low-pass; action transients kept.
   The bar is diegetic: `bar_theme` sits on the visible jukebox grille with
   full linear positioning across the room, a `120 Hz–5.6 kHz` cabinet band,
@@ -974,7 +976,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   drift. Power, station selection and a separate playhead for each station
   survive area changes. An empty station stays selected without music or a
   fallback track. Radio power
-  suppresses `city_theme` before its first start after a
+  suppresses the playlist before its first start after a
   City load and while the location director selects it. Power-off immediately
   stops radio music/hiss and any detached tail, preserving the station and
   playhead. Starting the passenger's exit invokes this same power switch only

@@ -16,6 +16,91 @@ namespace BarPromenade.Tests.PlayMode
             MusicMix.ClearFadeOuts();
         }
 
+        [Test]
+        public void CityPlaylist_ShufflesCompleteRoundsWithoutBoundaryRepeats()
+        {
+            var queue = new CityMusicPlaylist(3, 17);
+            Assert.That(queue.Track, Is.Zero);
+            int last = -1;
+            for (int round = 0; round < 12; round++)
+            {
+                int seen = 0;
+                for (int i = 0; i < 3; i++)
+                {
+                    Assert.That(queue.Track, Is.Not.EqualTo(last));
+                    last = queue.Track;
+                    seen |= 1 << last;
+                    queue.FinishTrack();
+                    Assert.That(queue.GapSeconds, Is.InRange(15f, 30f));
+                }
+                Assert.That(seen, Is.EqualTo(7));
+            }
+
+            queue.SkipMissing();
+            queue.SkipMissing();
+            int only = queue.Track;
+            Assert.That(only, Is.InRange(0, 2));
+            queue.FinishTrack();
+            Assert.That(queue.Track, Is.EqualTo(only));
+            queue.SkipMissing();
+            Assert.That(queue.Track, Is.EqualTo(-1));
+        }
+
+        [UnityTest]
+        public IEnumerator CityPlaylist_ResumesAcrossDoorAndWaitsBetweenRecordings()
+        {
+            CityMusicPlayer.ResetSession();
+            CityMusicPlayer city = CreatePlayer();
+            yield return WaitForThemeReady(city);
+            city.AdvanceFade(MusicMix.FadeInSeconds);
+            Assert.That(city.ActiveClip.name, Is.EqualTo("city_theme_01"));
+            Assert.That(city.Source.loop, Is.False);
+            city.Source.timeSamples = city.ActiveClip.frequency * 30;
+            yield return null;
+            Assert.That(city.RequestSceneExitFade(), Is.True);
+            secondMusicObject = new GameObject("Returning street");
+            var next = secondMusicObject.AddComponent<CityMusicPlayer>();
+            yield return WaitForThemeReady(next);
+            Assert.That(next.Source.isPlaying, Is.False);
+            city.AdvanceFade(MusicMix.FadeOutSeconds);
+            yield return null;
+            Assert.That(next.Source.time, Is.InRange(29f, 33f));
+
+            var heard = new System.Collections.Generic.HashSet<string>();
+            for (int i = 0; i < 3; i++)
+            {
+                AudioClip clip = next.ActiveClip;
+                Assert.That(heard.Add(clip.name), Is.True);
+                Assert.That(clip.channels, Is.EqualTo(2));
+                Assert.That(clip.loadType, Is.EqualTo(AudioClipLoadType.Streaming));
+                next.AdvanceFade(MusicMix.FadeInSeconds);
+                next.Source.timeSamples = clip.samples - clip.frequency / 2;
+                float deadline = Time.realtimeSinceStartup + 5f;
+                while (next.ActiveClip == clip && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(next.ActiveClip, Is.Not.SameAs(clip));
+                yield return WaitForThemeReady(next);
+                Assert.That(next.Source.isPlaying, Is.False);
+                Assert.That(next.Playlist.GapSeconds, Is.GreaterThan(0f));
+                next.SetPlaybackSuppressed(true, 0f);
+                float remaining = next.Playlist.GapSeconds;
+                yield return null;
+                Assert.That(next.Playlist.GapSeconds, Is.EqualTo(remaining));
+                next.SetPlaybackSuppressed(false);
+                next.Playlist.AdvanceGap(30f);
+                yield return null;
+                Assert.That(next.Source.isPlaying, Is.True);
+            }
+            CollectionAssert.AreEquivalent(new[] { "city_theme_01", "city_theme_02", "city_theme_03" }, heard);
+            Object.Destroy(secondMusicObject);
+            yield return null;
+            secondMusicObject = new GameObject("Menu");
+            var menu = secondMusicObject.AddComponent<MainMenuMusicPlayer>();
+            yield return WaitForThemeReady(menu);
+            Assert.That(menu.ActiveClip.name, Is.EqualTo("city_theme"));
+            Assert.That(menu.Source.loop, Is.True);
+        }
+
         [UnityTest]
         public IEnumerator Awake_StartsThemeAtZeroAndFadesToTargetGain()
         {
@@ -459,6 +544,7 @@ namespace BarPromenade.Tests.PlayMode
                 Object.Destroy(secondMusicObject);
             }
 
+            CityMusicPlayer.ResetSession();
             MusicMix.ClearFadeOuts();
             yield return null;
         }

@@ -5,6 +5,8 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2027-01-02
 
+City shuffle retains sample and gaps across doors. Menu keeps original. Gain-only masters. Cost unmeasured. `CityPlaylist_ResumesAcrossDoorAndWaitsBetweenRecordings`, `check-music-masters.py`.
+
 Bar. Share one hinge. Carry ambience and restore the speaker at seal. Keep actors live across handoffs. Move the lantern, hand and drink targets with the room. Cost unmeasured. `EnterAndExitBar_ReturnsToSameBarInSameCity`, `check-docs.py`.
 
 School replaces an ordinary east lot. Home routes share fair paving and respect child links. The street pool leases pupils around classes, weather and weekends. Recess uses existing rigs. Brick, inset glazing and porch lights reuse City finishes and power. ImageGen school panel registered to the live survey. Cost unmeasured. `build-city-school-3d-model.py`, `CitySchoolDay`, `check-docs.py`.

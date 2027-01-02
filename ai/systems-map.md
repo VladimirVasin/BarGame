@@ -161,7 +161,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Runtime cloth rags | Visible cloth uses shared bounded wind response and explicit attachment constraints. | `ClothPanelFactory`, `CityClothWindRegistry` | Current |
 | City wind | City/Home share gusts. Soil trees shed into drifts that part underfoot. | `CityWindField`, `CityWindDressing*`, `CityLeafField`, `CitySoilTrees`, `CityRidgeVegetationPlan` | Current |
 | City vegetation | City/Home grass off paths, Ridge trees and shrubs. | `CityGrass{Plan,Surface,Field}`, `CityRidgeVegetationPlan` | Current |
-| Scene and place music | Saved switch, lodge, radio, warehouse. Empty cemetery keeps city music. | `MusicMix`, `CityMusicTape`, `SceneMusicPlayer`, `CombatWarehouseMusicPlayer` | Current |
+| Scene and place music | City shuffle, menu loop, lodge, radio, warehouse. | `MusicMix`, `CityMusicPlaylist`, `CityMusicTape`, `SceneMusicPlayer`, `CombatWarehouseMusicPlayer` | Current |
 | Common audio mix | 48 kHz stereo, dry UI, intoxication. Speech lowers music. | `GameAudioMixer`,`CombatWarehouseAmbiencePlayer` | Current |
 | Local work audio | Walls filter active machinery and contacts. Arrival horn has a longer tail. | `CityWorkAudio`, `CityPortSound`, `CityCanneryController.{Sound,ProcessSound}`, `CityLaundryController` | Current |
 | Intoxication sound perception | Separate eased audio persists across scenes; speech/music→0.25× over VHS, caption scatter. Sober restores. | `IntoxicationPerceptionRules`, `NpcSpeechVoice`, `SceneMusicPlayer`, `IntoxicationAudioDriver` | Current |

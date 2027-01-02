@@ -730,6 +730,7 @@ namespace BarPromenade
             graveWork.Reset();
             FerrymanRide = LastRouteFerrymanRideStage.NotTaken;
             CarDashboard = LastRouteCarDashboardState.Default;
+            CityMusicPlayer.ResetSession();
             LastRouteRadioMusicPlayer.ResetSession();
             LastRouteRideSpeechSession.ResetSession();
             MothersHouseMotherSpeechSession.ResetSession();
