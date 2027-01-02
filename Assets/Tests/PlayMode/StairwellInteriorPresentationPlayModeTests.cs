@@ -256,6 +256,90 @@ namespace BarPromenade.Tests.PlayMode
 
         [UnityTest]
         [PrebuildSetup(typeof(StairwellAuthoredAssetsSetup))]
+        public IEnumerator NeighbourKnocksAndLockedWicket()
+        {
+            GameSessionState.PrepareStairwellArrival(StairwellArrivalKind.StreetDoor);
+            StairwellInteriorRoot root = null;
+            yield return LoadSceneAndWaitForRoot(value => root = value);
+            yield return WaitUntil(() => root.IsInitialized, "Stairwell did not initialize.");
+            yield return null;
+            var space = root.World.Root;
+            var hinge = space.Find("Wicket hinge");
+            var player = root.Player;
+            bool capture = Environment.GetEnvironmentVariable("BP_STAIR_ACTION_FRAMES") == "1";
+            if (capture) Assert.That(AudioListener.volume, Is.Zero);
+            bool focused = GameCursor.ApplicationFocused;
+            float delta = Time.captureDeltaTime;
+            var probe = root.gameObject.AddComponent<PeepholePoseProbe>();
+            float maxGap = 0f;
+            try
+            {
+                GameCursor.SetApplicationFocused(true);
+                Time.captureDeltaTime = 1f / 24f;
+                Assert.That(space.GetComponentsInChildren<StairwellDoorAttempt>(), Has.Length.EqualTo(4));
+                yield return TryDoor("Third floor latch", new Vector3(-1.1f, 3.24f, -3.54f), true);
+                yield return TryDoor("Neighbour 3", new Vector3(-3.2f, 3.24f, -3.5f));
+                yield return TryDoor("Neighbour 1", new Vector3(-3.2f, .04f, -3.5f));
+                yield return TryDoor("Neighbour 2", new Vector3(3.2f, .04f, -3.72f));
+                Assert.That(maxGap, Is.LessThan(.045f), "Hand missed the contact.");
+            }
+            finally
+            {
+                probe.Sample = null;
+                UnityEngine.Object.Destroy(probe);
+                Time.captureDeltaTime = delta;
+                GameCursor.SetApplicationFocused(focused);
+            }
+
+            IEnumerator TryDoor(string label, Vector3 start, bool gate = false)
+            {
+                var target = space.Find(label).GetComponent<StairwellDoorAttempt>();
+                player.Motor.Teleport(space.TransformPoint(start));
+                player.GameObject.transform.rotation = target.transform.rotation;
+                Physics.SyncTransforms();
+                yield return WaitUntil(() => ReferenceEquals(player.Interactor.ActiveInteractable, target),
+                    label + " did not offer E.");
+                Assert.That(target.PromptKey, Is.EqualTo(gate ?
+                    "interaction.stairwell_grille" : "interaction.neighbour_knock"));
+                yield return null;
+                int contacts = 0;
+                float swing = 0f;
+                bool blocked = true;
+                bool framed = true;
+                probe.Sample = () =>
+                {
+                    if (root.DoorAttempt != target) return;
+                    blocked &= root.World.UpperBlocker.enabled && !root.World.UpperBlocker.isTrigger;
+                    swing = Mathf.Max(swing, Quaternion.Angle(hinge.localRotation, Quaternion.identity));
+                    if (contacts == target.Impacts) return;
+                    contacts++;
+                    Vector3 point = Camera.main.WorldToViewportPoint(target.Target);
+                    framed &= point.z > 0f && point.x > .08f && point.x < .92f && point.y > .08f && point.y < .92f;
+                    maxGap = Mathf.Max(maxGap, Vector3.Distance(target.Grip, target.Target));
+                    if (capture && contacts == 1)
+                        AreaCaptureFixture.CaptureCurrentCamera(Camera.main, "Tooling/StairActions",
+                            gate ? "gate" : "flat" + label[label.Length - 1], 1280, 720);
+                };
+                inputFixture.Press(keyboard.eKey, queueEventOnly: true);
+                yield return null;
+                inputFixture.Release(keyboard.eKey, queueEventOnly: true);
+                yield return WaitUntil(() => root.DoorAttempt == target, label + " ignored E.");
+                yield return WaitUntil(() => !root.AnimatedInteraction.IsActive, label + " never finished.");
+                probe.Sample = null;
+                yield return null;
+                Assert.That(contacts, Is.EqualTo(gate ? 2 : 3), label);
+                Assert.That(framed, Is.True, label + " contact left the view.");
+                Assert.That(blocked, Is.True);
+                Assert.That(swing, Is.InRange(gate ? .6f : 0f, gate ? 1.5f : 0f));
+                Assert.That(hinge.localRotation, Is.EqualTo(Quaternion.identity));
+                Assert.That(root.DoorAttempt, Is.Null);
+                Assert.That(player.Motor.InputEnabled && player.Interactor.InputEnabled, Is.True);
+                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneIds.StairwellInterior));
+            }
+        }
+
+        [UnityTest]
+        [PrebuildSetup(typeof(StairwellAuthoredAssetsSetup))]
         public IEnumerator UnderStairs_OpenRecessKeepsHallClear()
         {
             GameSessionState.PrepareStairwellArrival(StairwellArrivalKind.StreetDoor);

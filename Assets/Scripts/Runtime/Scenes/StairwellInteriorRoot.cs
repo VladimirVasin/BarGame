@@ -31,6 +31,7 @@ namespace BarPromenade
             private set;
         }
         public StairwellStreetExit StreetExit { get; private set; }
+        internal StairwellDoorAttempt DoorAttempt { get; set; }
         public StairwellWarehouseEntrance WarehouseEntrance { get; private set; }
         public StairwellLabyrinthPresentation LabyrinthPresentation { get; private set; }
         public StairwellLabyrinthPuzzles LabyrinthPuzzles { get; private set; }
@@ -390,6 +391,7 @@ namespace BarPromenade
         {
             if (!Layout.IsCorrupted)
             {
+                StairwellDoorAttempt.Install(this);
                 GameObject street =
                     new GameObject("Street Exit Interaction");
                 street.transform.SetParent(transform, false);

@@ -311,6 +311,14 @@ namespace BarPromenade
             Finish("Mat", StairwellSurfaceKind.Debris, new(.173f,.136f,.092f));
             Finish("Leather", StairwellSurfaceKind.Debris, new(.252f,.121f,.072f));
             Finish("Locked grille", StairwellSurfaceKind.CorrodedMetal, new(.123f,.176f,.15f));
+            var hinge = new GameObject("Wicket hinge").transform;
+            hinge.SetParent(root, false);
+            hinge.localPosition = new Vector3(-1.5f, 4.281f, -2.412f);
+            foreach (var moving in new[] {
+                Finish("Wicket", StairwellSurfaceKind.CorrodedMetal, new(.123f,.176f,.15f)),
+                Finish("Wicket plate", StairwellSurfaceKind.CorrodedMetal, new(.092f,.105f,.095f)),
+                Finish("Wicket grip", StairwellSurfaceKind.CorrodedMetal, new(.51f,.358f,.187f)) })
+                moving.transform.SetParent(hinge, true);
             Finish("Paper", StairwellSurfaceKind.Debris, new(.518f,.482f,.355f));
             var bowl = StairwellInteriorModelLibrary.Load().UniqueBinding("Walkup Porch glass", "Box");
             StairwellAuthoredVisualFactory.CreateBox("Walkup Porch glass", root,

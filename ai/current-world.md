@@ -1929,7 +1929,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   The left palm loads with the grip. Hinges creak under movement. Local
   doors include the lodge. Other travel uses a separate Blender door in
   `DoorTransition`. Its unscaled 1.6 s shot opens onto black before activation.
-- `StairwellInterior` solid base, junk, flat 2 lamp. Sleep keeps lower shell,breaks roof/seals descent.
+- `StairwellInterior` base, junk, lit №2. E knock/tug. Sleep keeps base, breaks roof/seals descent.
   Domestic→shaft/machines/loops/abyss;gravity/3P,fixed below. E:weave/delivery/birds/mounted levers;hero hidden,
   rig/grips/UI margins kept. A/D/←→ select;E queues1 short action;Q exits.
   Selection:bone contour/dark edge/wash. Back-wall cabinet→lamp;

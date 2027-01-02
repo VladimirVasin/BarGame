@@ -256,6 +256,8 @@
     {"key":"interaction.flashlight_taken","value":"Фонарик взят."},
     {"key":"inventory.item.chest_flashlight.name","value":"Нагрудный фонарик"},
     {"key":"inventory.item.chest_flashlight.description","value":"Металлический фонарик с зажимом. На корпусе потёртости."},
+    {"key":"interaction.neighbour_knock","value":"E — постучать"},
+    {"key":"interaction.stairwell_grille","value":"E — подёргать решётку"},
     {"key":"interaction.inspect_cat_relief","value":"E — осмотреть"},
     {"key":"interaction.sit_at_table","value":"E — сесть за стол"},
     {"key":"cutscene.warehouse_door_ambush","value":"Нападение у двери"},

@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "design_id": "stairwell_interior_v1",
-  "generator_version": "3.0.3",
-  "signature": "82cc16bcb1507e2220f78df58956935e652ac4ad124e80386548e53b41cd3add",
+  "generator_version": "3.0.4",
+  "signature": "87e96e773ee7775d2cb148d99b0595d9d25b923cc2df5c5a991f1194b51d9a39",
   "report": {
-    "meshes": 140,
+    "meshes": 143,
     "triangles": 47812,
-    "bindings": 377,
+    "bindings": 380,
     "maximum_meshes": 152,
     "maximum_triangles": 48000,
     "flight_support_necks": 192,
@@ -3996,7 +3996,7 @@
         4.680000000000001,
         3.9705
       ],
-      "triangles": 5300,
+      "triangles": 5272,
       "position": [
         0.0,
         4.680000000000001,
@@ -4116,7 +4116,7 @@
         4.4979368770764125,
         3.9715
       ],
-      "triangles": 4320,
+      "triangles": 4208,
       "position": [
         0.0,
         4.424563122923589,
@@ -4266,7 +4266,7 @@
         4.249107902107605,
         3.8209999999999997
       ],
-      "triangles": 3116,
+      "triangles": 3080,
       "position": [
         -0.0019999999999997797,
         4.323392097892395,
@@ -4416,7 +4416,7 @@
         2.2729333333333335,
         1.5652500000000003
       ],
-      "triangles": 1448,
+      "triangles": 1056,
       "position": [
         -1.01375,
         5.472933333333333,
@@ -4425,6 +4425,96 @@
     },
     {
       "name": "StairwellPart_131",
+      "aliases": [
+        "Walkup Wicket"
+      ],
+      "size": [
+        1.0030000000000001,
+        2.1159999999999997,
+        0.17900000000000027
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -0.5015000000000001,
+        -1.0579999999999998,
+        -0.08950000000000014
+      ],
+      "bounds_max": [
+        0.5015000000000001,
+        1.0579999999999998,
+        0.08950000000000014
+      ],
+      "triangles": 504,
+      "position": [
+        -0.9970000000000001,
+        4.36,
+        -2.4295
+      ]
+    },
+    {
+      "name": "StairwellPart_132",
+      "aliases": [
+        "Walkup Wicket plate"
+      ],
+      "size": [
+        0.22199999999999998,
+        0.33399999999999963,
+        0.027000000000000135
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -0.11099999999999999,
+        -0.16699999999999982,
+        -0.013500000000000068
+      ],
+      "bounds_max": [
+        0.11099999999999999,
+        0.16699999999999982,
+        0.013500000000000068
+      ],
+      "triangles": 28,
+      "position": [
+        -0.566,
+        4.278,
+        -2.407
+      ]
+    },
+    {
+      "name": "StairwellPart_133",
+      "aliases": [
+        "Walkup Wicket grip"
+      ],
+      "size": [
+        0.04800000000000004,
+        0.17900000000000027,
+        0.0456507127821677
+      ],
+      "kind": "Box",
+      "style": "residential",
+      "projection": "BoxXY",
+      "bounds_min": [
+        -0.02400000000000002,
+        -0.08950000000000014,
+        -0.02282535639108385
+      ],
+      "bounds_max": [
+        0.02400000000000002,
+        0.08950000000000014,
+        0.02282535639108385
+      ],
+      "triangles": 36,
+      "position": [
+        -0.625,
+        4.281,
+        -2.518
+      ]
+    },
+    {
+      "name": "StairwellPart_134",
       "aliases": [
         "Walkup Paper"
       ],
@@ -4454,7 +4544,7 @@
       ]
     },
     {
-      "name": "StairwellPart_132",
+      "name": "StairwellPart_135",
       "aliases": [
         "Walkup Stair base"
       ],
@@ -4484,7 +4574,7 @@
       ]
     },
     {
-      "name": "StairwellPart_133",
+      "name": "StairwellPart_136",
       "aliases": [
         "Walkup Porch glass"
       ],
@@ -4514,7 +4604,7 @@
       ]
     },
     {
-      "name": "StairwellPart_134",
+      "name": "StairwellPart_137",
       "aliases": [
         "Lower Stair 01",
         "Lower Stair 02",
@@ -4583,7 +4673,7 @@
       ]
     },
     {
-      "name": "StairwellPart_135",
+      "name": "StairwellPart_138",
       "aliases": [
         "Middle Landing",
         "High Landing"
@@ -4614,7 +4704,7 @@
       ]
     },
     {
-      "name": "StairwellPart_136",
+      "name": "StairwellPart_139",
       "aliases": [
         "Apartment Landing",
         "Third Floor"
@@ -4645,7 +4735,7 @@
       ]
     },
     {
-      "name": "StairwellPart_137",
+      "name": "StairwellPart_140",
       "aliases": [
         "Walkup Rail Cap"
       ],
@@ -4675,7 +4765,7 @@
       ]
     },
     {
-      "name": "StairwellPart_138",
+      "name": "StairwellPart_141",
       "aliases": [
         "Middle Landing Back Rail Top"
       ],
@@ -4705,7 +4795,7 @@
       ]
     },
     {
-      "name": "StairwellPart_139",
+      "name": "StairwellPart_142",
       "aliases": [
         "Apartment Door Peephole"
       ],

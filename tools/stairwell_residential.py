@@ -357,17 +357,20 @@ def gate(block, pipe, slope):
             block(metal, x, 5.79, -2.36, 0.023, 0.585, 0.026)
             if divisions == 2:
                 block(metal, x, 4.36, -2.36, 0.027, 2.17, 0.027)
+    # The wicket has play in the padlock. Never move the fixed panels,
+    # fanlight, hinge pins or the railing along the upper flight.
+    leaf = "Wicket"
     for x in (-1.46, -0.52):
-        block(metal, x, 4.36, -2.371, 0.049, 2.116, 0.062, 0.005)
+        block(leaf, x, 4.36, -2.371, 0.049, 2.116, 0.062, 0.005)
     for y in (3.329, 3.684, 4.25, 5.06, 5.389):
-        block(metal, -0.99, y, -2.372, 0.94, 0.048, 0.058, 0.004)
+        block(leaf, -0.99, y, -2.372, 0.94, 0.048, 0.058, 0.004)
     for j in range(7):
-        block(metal, -1.35 + j * 0.12, 4.36, -2.365, 0.027, 2.037, 0.028, 0.003)
+        block(leaf, -1.35 + j * 0.12, 4.36, -2.365, 0.027, 2.037, 0.028, 0.003)
     for y in (3.63, 4.959):
         pipe("Oxide", -1.5, y, -2.412, 0.031, 0.19)
         for k in (-1, 1):
             block(
-                "Steel",
+                leaf if k > 0 else "Steel",
                 -1.5 + k * 0.047,
                 y + k * 0.041,
                 -2.404,
@@ -376,10 +379,10 @@ def gate(block, pipe, slope):
                 0.025,
                 0.002,
             )
-    block("Iron", -0.566, 4.278, -2.407, 0.222, 0.334, 0.027, 0.008)
+    block("Wicket plate", -0.566, 4.278, -2.407, 0.222, 0.334, 0.027, 0.008)
     for y in (4.207, 4.36):
-        block("Steel", -0.625, y, -2.466, 0.026, 0.026, 0.106, 0.003)
-    pipe("Brass", -0.625, 4.281, -2.518, 0.024, 0.179)
+        block(leaf, -0.625, y, -2.466, 0.026, 0.026, 0.106, 0.003)
+    pipe("Wicket grip", -0.625, 4.281, -2.518, 0.024, 0.179)
     for x in (-0.507, -0.448):
         block("Oxide", x, 4.257, -2.466, 0.027, 0.061, 0.103, 0.006)
     # Exposed lock bow and worn keyway.

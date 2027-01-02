@@ -75,12 +75,12 @@ namespace BarPromenade
             right = new Arm(registry, "R", registry.Anchors.RightGrip);
             left = new Arm(registry, "L", registry.Anchors.LeftGrip);
         }
-        public void Apply(Vector3? rightTarget, Vector3? leftTarget, float weight)
+        public void Apply(Vector3? rightTarget, Vector3? leftTarget, float weight, float rightElbowDrop = 0f)
         {
-            if (rightTarget.HasValue) Solve(right, rightTarget.Value, weight, false);
+            if (rightTarget.HasValue) Solve(right, rightTarget.Value, weight, false, rightElbowDrop);
             if (leftTarget.HasValue) Solve(left, leftTarget.Value, weight, true);
         }
-        private void Solve(Arm arm, Vector3 target, float weight, bool isLeft)
+        private void Solve(Arm arm, Vector3 target, float weight, bool isLeft, float elbowDrop = 0f)
         {
             target = Vector3.Lerp(arm.Grip.position, target, Mathf.Clamp01(weight));
             Quaternion rotation = arm.Hand.rotation;
@@ -93,7 +93,8 @@ namespace BarPromenade
             float distance = Mathf.Clamp(delta.magnitude, Mathf.Abs(a - b) + .001f, a + b - .001f);
             Vector3 axis = delta.normalized;
             wrist = shoulder + axis * distance;
-            Vector3 bend = Vector3.ProjectOnPlane(actor.right * (isLeft ? -1f : 1f) - actor.forward * .15f, axis).normalized;
+            Vector3 pole = actor.right * (isLeft ? -1f : 1f) - actor.forward * .15f;
+            Vector3 bend = Vector3.ProjectOnPlane(pole - Vector3.up * elbowDrop, axis).normalized;
             if (bend.sqrMagnitude < .1f) bend = Vector3.ProjectOnPlane(Vector3.up, axis).normalized;
             float along = (a * a - b * b + distance * distance) / (2f * distance);
             Vector3 elbow = shoulder + axis * along + bend * Mathf.Sqrt(Mathf.Max(0f, a * a - along * along));

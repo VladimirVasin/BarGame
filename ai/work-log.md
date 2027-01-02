@@ -5,6 +5,8 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2027-01-02
 
+Ordinary landing. E knocks, waits in silence or tugs the locked wicket. Split moving iron from the fixed frame and collision. Delay contact for a reversing camera, drop the elbow and extend existing light to the far door. Cost unmeasured. `NeighbourKnocksAndLockedWicket`, `check-docs.py`.
+
 Ground the first flight and landing in concrete. Pack the open recess with prams and discarded furniture. Turn the cot and proxy together. Loose newsprint and a stray bottle break up the edge without snagging the player. Light flat two from a shaded ceiling lamp. Reuse worn finishes, no new shadows. Cost unmeasured. `build-stairwell-interior-3d-model.py`, `build-home-corruption-textures.py`, `UnderStairs_OpenRecessKeepsHallClear`, `check-docs.py`.
 
 Bedroom only. Shutter pose and optical clocks separate at eye contact. Warp live face during pan to keep one head. Spasms drive clean exposures, focus and lamp. Lens setting, pause and teardown bound the effect. GPU cost unmeasured. `HomeInspectionFlap_QRevealsAndReseals_EStillLocked`, `check-docs.py`.

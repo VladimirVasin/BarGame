@@ -22,6 +22,18 @@ namespace BarPromenade
                 Mathf.InverseLerp(1.12f, .32f, Vector3.Distance(root, dock)) * Mathf.Clamp01(facing));
             DoorApproach = Mathf.MoveTowards(DoorApproach, approach, 2.4f * dt);
 
+            if (stairwell.DoorAttempt)
+            {
+                // Look over the working shoulder, leaving the latch in view.
+                var action = stairwell.AnimatedInteraction;
+                float side = action.Phase == PlayerAnimatedInteractionPhase.Exiting
+                    ? Mathf.SmoothStep(1f, 0f, action.PhaseProgress) : 1f;
+                float yaw = stairwell.DoorAttempt.ViewYaw(side);
+                targetYaw = Mathf.MoveTowardsAngle(targetYaw, yaw, 270f * dt);
+                targetPitch = Mathf.MoveTowards(targetPitch, Mathf.Lerp(interiorPitch, 10f, side), 48f * dt);
+                return;
+            }
+
             if (stairwell.CatInteraction && stairwell.CatInteraction.OwnsExecution)
             {
                 // Look past the left arm at the tin and the cat, then settle

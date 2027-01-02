@@ -827,7 +827,8 @@ namespace BarPromenade
             if (CloseOrbit && (GameTimeScaleRuntime.IsPaused || PauseMenuController.IsAnyPaused)) return;
             // The capsule, pose and follow spring must advance on the same clock.
             // Cinematic and UI cameras keep their independent time domain.
-            float deltaTime = WalkingView ? Time.deltaTime : Time.unscaledDeltaTime;
+            float deltaTime = WalkingView || (stairwell && stairwell.DoorAttempt)
+                ? Time.deltaTime : Time.unscaledDeltaTime;
             if (!GameTimeScaleRuntime.IsPaused && !PauseMenuController.IsAnyPaused)
                 AdvanceFreeAimHitKick(Time.deltaTime);
             if (fixedPoseActive)
@@ -1464,7 +1465,7 @@ namespace BarPromenade
 
         private void ReadOrbitInput(float deltaTime)
         {
-            Vector2 input = SampleOrbitInputDegrees(deltaTime);
+            Vector2 input = stairwell && stairwell.DoorAttempt ? Vector2.zero : SampleOrbitInputDegrees(deltaTime);
             gaitView.Orbit(input, deltaTime);
             if (stairwell) AdvanceStairwellOrbit(input, deltaTime);
             RotateYaw(input.x);

@@ -19,7 +19,7 @@ import interior_kit as kit
 import bar_parts as bp
 from stairwell_residential import residential
 
-VERSION = '3.0.3'
+VERSION = '3.0.4'
 DESIGN = 'stairwell_interior_v1'
 MODEL_DIR = ROOT / 'Assets/Stairwell/Interior/Models'
 SOURCE_DIR = ROOT / 'ArtSource/Stairwell/Interior'

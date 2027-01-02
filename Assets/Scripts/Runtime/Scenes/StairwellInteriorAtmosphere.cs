@@ -547,7 +547,8 @@ namespace BarPromenade
                 // Keep the door heads readable above the cut-off of the troughs.
                 AddTube("Ground Entrance Light", GroundEmitterPosition, new Color(.58f, .72f, .60f), 6.4f, true);
                 AddTube("Middle Landing Light", MiddleEmitterPosition, new Color(.60f, .72f, .69f), 6.8f);
-                AddTube("Apartment Landing Light", ApartmentEmitterPosition, new Color(.89f, .72f, .47f), 6.8f);
+                // Let the far end of the throw reach the padded door of flat 3.
+                AddTube("Apartment Landing Light", ApartmentEmitterPosition, new Color(.89f, .72f, .47f), 6.8f, range: 7.6f);
                 AddWindow("Middle Landing Window", 3.61f, 5.6f, true);
                 AddWindow("Upper Landing Window", 6.81f, 5.1f, false);
                 var bowl = StairwellInteriorModelLibrary.Load().UniqueBinding("Walkup Porch glass", "Box");
@@ -564,11 +565,12 @@ namespace BarPromenade
             }
         }
 
-        private void AddTube(string label, Vector3 emitter, Color tint, float intensity, bool worn = false)
+        private void AddTube(string label, Vector3 emitter, Color tint, float intensity, bool worn = false,
+            float range = 5.9f)
         {
             // The open trough throws its light down, never up through the next landing.
             Light light = CreatePracticalLight(label, emitter + Vector3.down * .16f, tint,
-                intensity, 5.9f, 0f, false, flicker: false);
+                intensity, range, 0f, false, flicker: false);
             light.transform.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
             light.type = LightType.Spot;
             light.spotAngle = 171f;

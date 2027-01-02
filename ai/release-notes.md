@@ -8,11 +8,11 @@ Earlier notes: [`release-notes-2026-09.md`](archive/release-notes-2026-09.md).
 
 ### 2027-01-02
 
-У лестницы завал, по полу бутылки, у №2 свет. `UnderStairs_OpenRecessKeepsHallClear`.
+В подъезде завал, у №2 свет. E — постучать к соседям или подёргать решётку. `UnderStairs_OpenRecessKeepsHallClear`, `NeighbourKnocksAndLockedWicket`.
 
-За окошком спальни на рывках двоятся движения, меркнет лампа и рвётся кадр. Задержите взгляд на глазу. Сбои отключаются в «Эффектах опьянения». `HomeInspectionFlap_QRevealsAndReseals_EStillLocked`.
+В окошке на рывках двоится силуэт, меркнет лампа и рвётся кадр. Задержите взгляд на глазу. Сбои отключаются в «Эффектах опьянения». `HomeInspectionFlap_QRevealsAndReseals_EStillLocked`.
 
-«Готово» сохраняет одежду сразу. У входной двери подсказка называет выход в подъезд и напоминает подтвердить одежду в шкафу. `HomeExit_WakeDressAndWalkToLanding` требует повторной проверки.
+«Готово» сохраняет одежду сразу. У выхода подсказка напоминает подтвердить одежду в шкафу. `HomeExit_WakeDressAndWalkToLanding` требует повторной проверки.
 
 Квартира стала шире на 1,2 м. Слева от мойки появилась столешница с разделочной доской и ножом. `HomeSinkLight`.
 
