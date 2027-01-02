@@ -76,7 +76,7 @@ namespace BarPromenade.Tests.PlayMode
             follow.Snap();
             yield return null;
 
-            Vector3 focusPoint = player.transform.position + Vector3.up * 1.6f;
+            Vector3 focusPoint = player.transform.position + Vector3.up * 1.50f;
             Vector3 playerToCamera = Vector3.ProjectOnPlane(
                 camera.transform.position - player.transform.position,
                 Vector3.up).normalized;
@@ -90,7 +90,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 Vector3.Angle(
                     camera.transform.forward,
-                    (focusPoint + camera.transform.right * .5f - camera.transform.position).normalized),
+                    (focusPoint + camera.transform.right * .22f - camera.transform.position).normalized),
                 Is.LessThan(0.1f),
                 "Orbit yaw must retain the right-shoulder sight line.");
             Assert.That(
@@ -133,7 +133,7 @@ namespace BarPromenade.Tests.PlayMode
                 float initialCameraY = camera.transform.position.y;
                 Assert.That(
                     follow.CurrentOrbitPitch,
-                    Is.EqualTo(14f).Within(0.001f));
+                    Is.EqualTo(4.5f).Within(0.001f));
 
                 follow.SetOrbitInputEnabled(false);
                 inputFixture.Set(
@@ -145,7 +145,7 @@ namespace BarPromenade.Tests.PlayMode
 
                 Assert.That(
                     follow.TargetOrbitPitch,
-                    Is.EqualTo(14f).Within(0.001f),
+                    Is.EqualTo(4.5f).Within(0.001f),
                     "A modal orbit lock must suppress vertical input too.");
 
                 follow.SetOrbitInputEnabled(true);
@@ -161,7 +161,7 @@ namespace BarPromenade.Tests.PlayMode
 
                 Assert.That(
                     follow.CurrentOrbitPitch,
-                    Is.LessThan(14f),
+                    Is.LessThan(4.5f),
                     "Positive mouse Y must raise the ordinary chase view.");
                 Assert.That(
                     camera.transform.forward.y,
@@ -182,7 +182,7 @@ namespace BarPromenade.Tests.PlayMode
                         player.transform.rotation,
                         playerHeading),
                     Is.LessThan(0.001f));
-                AssertCameraAimsAtFocus(camera, player.transform, 1.6f, 1.9f);
+                AssertCameraAimsAtFocus(camera, player.transform, 1.50f, 1.10f);
 
                 float pitchAfterVertical = follow.TargetOrbitPitch;
                 inputFixture.Set(
@@ -213,7 +213,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(
                     follow.CurrentOrbitPitch,
                     Is.EqualTo(55f).Within(0.001f));
-                AssertCameraAimsAtFocus(camera, player.transform, 1.6f, 1.9f);
+                AssertCameraAimsAtFocus(camera, player.transform, 1.50f, 1.10f);
 
                 follow.RotatePitch(-10000f);
                 follow.Snap();
@@ -223,7 +223,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(
                     follow.CurrentOrbitPitch,
                     Is.EqualTo(-20f).Within(0.001f));
-                AssertCameraAimsAtFocus(camera, player.transform, 1.6f, 1.9f);
+                AssertCameraAimsAtFocus(camera, player.transform, 1.50f, 1.10f);
             }
             finally
             {
@@ -560,11 +560,11 @@ namespace BarPromenade.Tests.PlayMode
             yield return null;
 
 
-            Vector3 focusPoint = player.transform.position + Vector3.up * 1.6f;
+            Vector3 focusPoint = player.transform.position + Vector3.up * 1.50f;
             float unobstructedDistance = GetBackwardDistance(camera, focusPoint);
-            Vector3 cameraPivot = focusPoint + camera.transform.right * .5f;
+            Vector3 cameraPivot = focusPoint + camera.transform.right * .22f;
             GameObject wall = CreateObject("Camera Obstacle");
-            wall.transform.position = cameraPivot - camera.transform.forward * 1.5f;
+            wall.transform.position = cameraPivot - camera.transform.forward * 1.10f;
             BoxCollider wallCollider = wall.AddComponent<BoxCollider>();
             wallCollider.size = new Vector3(4f, 4f, 0.25f);
             Physics.SyncTransforms();
@@ -573,10 +573,10 @@ namespace BarPromenade.Tests.PlayMode
             float actualDistance = GetBackwardDistance(camera, focusPoint);
             Assert.That(
                 unobstructedDistance,
-                Is.EqualTo(1.9f).Within(0.01f));
+                Is.EqualTo(1.10f).Within(0.01f));
             Assert.That(
                 actualDistance,
-                Is.LessThan(1.5f),
+                Is.LessThan(.9f),
                 "An obstacle must pull the camera inward before rendering.");
             Assert.That(
                 Vector3.Angle(
@@ -611,7 +611,7 @@ namespace BarPromenade.Tests.PlayMode
             follow.Snap();
 
             GameObject rightWall = CreateObject("Test right shoulder camera wall");
-            rightWall.transform.position = focusPoint + Vector3.right * .55f;
+            rightWall.transform.position = focusPoint + Vector3.right * .46f;
             BoxCollider rightWallCollider = rightWall.AddComponent<BoxCollider>();
             rightWallCollider.size = new Vector3(.1f, 4f, 8f);
             // More overlapping distant panels than the initial query buffer.
@@ -619,16 +619,16 @@ namespace BarPromenade.Tests.PlayMode
             for (int index = 0; index < 32; index++)
             {
                 GameObject panel = CreateObject("Test right camera wall panel");
-                panel.transform.position = focusPoint + Vector3.right * .7f;
+                panel.transform.position = focusPoint + Vector3.right * .467f;
                 panel.AddComponent<BoxCollider>().size = new Vector3(.1f, 4f, 8f);
             }
             Physics.SyncTransforms();
             yield return null;
             Vector3 offset = Quaternion.Inverse(camera.transform.rotation) *
                 (camera.transform.position - focusPoint);
-            Assert.That(offset.x, Is.InRange(.1f, .25f),
+            Assert.That(offset.x, Is.InRange(.08f, .095f),
                 "The lateral sweep must select the nearest right wall even when its query buffer fills.");
-            Assert.That(-offset.z, Is.EqualTo(1.9f).Within(.001f),
+            Assert.That(-offset.z, Is.EqualTo(1.10f).Within(.001f),
                 "A wall alongside the hero must contract the shoulder offset while keeping the free backward arm.");
             Assert.That(Vector3.Distance(rightWallCollider.ClosestPoint(camera.transform.position),
                 camera.transform.position), Is.GreaterThan(.2f),
@@ -670,10 +670,10 @@ namespace BarPromenade.Tests.PlayMode
             follow.SetCinematicMotionEnabled(false);
 
             Vector3 focusPoint =
-                player.transform.position + Vector3.up * 1.6f;
+                player.transform.position + Vector3.up * 1.50f;
             Assert.That(
                 GetBackwardDistance(camera, focusPoint),
-                Is.EqualTo(1.9f).Within(0.01f),
+                Is.EqualTo(1.10f).Within(0.01f),
                 "The ordinary low-angle shot must retain its full arm.");
 
             follow.RotatePitch(
@@ -684,7 +684,7 @@ namespace BarPromenade.Tests.PlayMode
             float obstructedDistance = GetBackwardDistance(camera, focusPoint);
             Assert.That(
                 obstructedDistance,
-                Is.LessThan(1.2f),
+                Is.LessThan(1.10f),
                 "The masonry below the old roof proxy must pull the " +
                 "camera close before it enters the visible vault.");
             Assert.That(
@@ -695,7 +695,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 Vector3.Angle(
                     camera.transform.forward,
-                    (focusPoint + camera.transform.right * .5f - camera.transform.position).normalized),
+                    (focusPoint + camera.transform.right * .22f - camera.transform.position).normalized),
                 Is.LessThan(0.1f),
                 "Vault avoidance must preserve the right-shoulder sight line.");
         }
@@ -719,8 +719,8 @@ namespace BarPromenade.Tests.PlayMode
                 false);
 
             Vector3 exteriorFocus =
-                exteriorPlayer.transform.position + Vector3.up * 1.6f;
-            AssertCameraAimsAtFocus(exteriorCamera, exteriorPlayer.transform, 1.6f, 1.9f);
+                exteriorPlayer.transform.position + Vector3.up * 1.50f;
+            AssertCameraAimsAtFocus(exteriorCamera, exteriorPlayer.transform, 1.50f, 1.10f);
             Pose resolvedExterior = exteriorFollow.ResolveFollowPose(exteriorPlayer.transform.position);
             Assert.That(Vector3.Distance(resolvedExterior.position, exteriorCamera.transform.position),
                 Is.LessThan(.001f), "A prospective contextual return must resolve the same shoulder pose.");
@@ -734,9 +734,8 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 exteriorCamera.WorldToViewportPoint(
                     exteriorPlayer.transform.position + Vector3.up).y,
-                Is.InRange(0.15f, 0.3f),
-                "The exterior profile must compose the player's center " +
-                "below the middle of the frame.");
+                Is.InRange(.03f, .10f),
+                "The exterior profile should put the belt just above the bottom edge.");
 
             Camera interiorCamera = CreateCamera(Vector3.zero);
             GameObject interiorPlayer =
@@ -753,8 +752,8 @@ namespace BarPromenade.Tests.PlayMode
                 true);
 
             Vector3 interiorFocus =
-                interiorPlayer.transform.position + Vector3.up * 1.5f;
-            AssertCameraAimsAtFocus(interiorCamera, interiorPlayer.transform, 1.5f, 1.9f);
+                interiorPlayer.transform.position + Vector3.up * 1.50f;
+            AssertCameraAimsAtFocus(interiorCamera, interiorPlayer.transform, 1.50f, 1.01f);
             Pose resolvedInterior = interiorFollow.ResolveFollowPose(interiorPlayer.transform.position);
             Assert.That(Vector3.Distance(resolvedInterior.position, interiorCamera.transform.position),
                 Is.LessThan(.001f));
@@ -766,9 +765,22 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 interiorCamera.WorldToViewportPoint(
                     interiorPlayer.transform.position + Vector3.up).y,
-                Is.InRange(0.2f, 0.35f),
-                "The interior profile must compose the player's center " +
-                "below the middle of the frame.");
+                Is.InRange(.03f, .10f),
+                "The interior profile should put the belt just above the bottom edge.");
+
+            // Compare projected landmarks at the reference aspect. Arm length alone
+            // misses a shifted shoulder, a changed pitch or a different field of view.
+            foreach (var profile in new[] { exteriorFollow, interiorFollow })
+            {
+                var lens = profile.Camera;
+                lens.aspect = 16f / 9f;
+                var feet = profile == exteriorFollow ? exteriorPlayer.transform.position : interiorPlayer.transform.position;
+                var crown = lens.WorldToViewportPoint(feet + Vector3.up * 1.75f);
+                Assert.That(crown.x, Is.InRange(.37f, .41f));
+                Assert.That(crown.y, Is.InRange(.71f, .75f));
+                Assert.That(lens.WorldToViewportPoint(feet + Vector3.up * .92f).y, Is.InRange(-.05f, .025f));
+                Assert.That(profile.CurrentOrbitPitch, Is.EqualTo(4.5f).Within(.01f));
+            }
 
             Transform exteriorShoulder = CreateObject("Test exterior firearm shoulder").transform;
             exteriorShoulder.SetParent(exteriorPlayer.transform, false);
@@ -798,7 +810,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(offset.y, Is.EqualTo(0f).Within(.001f),
                     "Firearm aim must use the raised shoulder origin.");
                 Assert.That(offset.z, Is.EqualTo(-1.4f).Within(.001f),
-                    "Both ordinary camera profiles must push closer when firearm aim begins.");
+                    "Firearm aim must keep its own camera arm in both profiles.");
             }
             Pose aimedPose = new Pose(exteriorCamera.transform.position, exteriorCamera.transform.rotation);
             float aimedFieldOfView = exteriorCamera.fieldOfView;
@@ -807,8 +819,8 @@ namespace BarPromenade.Tests.PlayMode
             interiorFollow.ClearFreeAim(this);
             yield return new WaitForSeconds(.3f);
             yield return null;
-            AssertCameraAimsAtFocus(exteriorCamera, exteriorPlayer.transform, 1.6f, 1.9f);
-            AssertCameraAimsAtFocus(interiorCamera, interiorPlayer.transform, 1.5f, 1.9f);
+            AssertCameraAimsAtFocus(exteriorCamera, exteriorPlayer.transform, 1.50f, 1.10f);
+            AssertCameraAimsAtFocus(interiorCamera, interiorPlayer.transform, 1.50f, 1.01f);
             Assert.That(exteriorCamera.WorldToViewportPoint(exteriorFocus).x, Is.LessThan(.5f),
                 "Returning from aim must keep the hero to the left of the right-shoulder sight line.");
             Assert.That(interiorCamera.WorldToViewportPoint(interiorFocus).x, Is.LessThan(.5f));
@@ -821,7 +833,7 @@ namespace BarPromenade.Tests.PlayMode
                 stableFraming: true), Is.True);
             Assert.That(exteriorCamera.transform.position.z - exteriorPlayer.transform.position.z,
                 Is.EqualTo(-1.4f).Within(.001f),
-                "Target-focused firearm aim must share the closer backward arm.");
+                "Target-focused firearm aim must share the firearm camera arm.");
             Assert.That(exteriorCamera.transform.position.y - exteriorPlayer.transform.position.y,
                 Is.EqualTo(1.5f).Within(.001f),
                 "Target-focused firearm aim must share the raised shoulder origin.");
@@ -893,9 +905,9 @@ namespace BarPromenade.Tests.PlayMode
                     player.transform.position += velocity * Mathf.Min(Time.unscaledDeltaTime, .05f);
                     yield return null;
                     Assert.That(Vector3.Distance(follow.CurrentFocusPoint,
-                        player.transform.position + Vector3.up * 1.6f), Is.LessThan(.0001f),
+                        player.transform.position + Vector3.up * 1.50f), Is.LessThan(.0001f),
                         "Movement must not make the focus trail the hero or pull his camera backward.");
-                    AssertCameraAimsAtFocus(camera, player.transform, 1.6f, 1.9f);
+                    AssertCameraAimsAtFocus(camera, player.transform, 1.50f, 1.10f);
                 }
                 Vector3 stoppedCameraPosition = camera.transform.position;
                 for (int frame = 0; frame < 3; frame++)
@@ -903,7 +915,7 @@ namespace BarPromenade.Tests.PlayMode
                     yield return null;
                     Assert.That(Vector3.Distance(camera.transform.position, stoppedCameraPosition),
                         Is.LessThan(.0001f), "Stopping must not leave a delayed camera catch-up.");
-                    AssertCameraAimsAtFocus(camera, player.transform, 1.6f, 1.9f);
+                    AssertCameraAimsAtFocus(camera, player.transform, 1.50f, 1.10f);
                 }
             }
 
@@ -915,16 +927,16 @@ namespace BarPromenade.Tests.PlayMode
             player.transform.position += Vector3.forward * .1f;
             yield return null;
             Assert.That(Vector3.Distance(follow.CurrentFocusPoint,
-                player.transform.position + Vector3.up * 1.6f), Is.LessThan(.0001f),
+                player.transform.position + Vector3.up * 1.50f), Is.LessThan(.0001f),
                 "Disabling teleport snapping must still carry ordinary movement into the camera focus.");
-            AssertCameraAimsAtFocus(camera, player.transform, 1.6f, 1.9f);
+            AssertCameraAimsAtFocus(camera, player.transform, 1.50f, 1.10f);
             snapDistance.SetValue(follow, configuredSnapDistance);
 
             player.transform.position += Vector3.right * 2f;
             yield return null;
 
             Vector3 teleportedFocus =
-                player.transform.position + Vector3.up * 1.6f;
+                player.transform.position + Vector3.up * 1.50f;
             Assert.That(
                 Vector3.Distance(
                     follow.CurrentFocusPoint,
@@ -933,7 +945,7 @@ namespace BarPromenade.Tests.PlayMode
                 "Large target jumps must snap instead of dragging the camera.");
             Assert.That(
                 GetBackwardDistance(camera, teleportedFocus),
-                Is.EqualTo(1.9f).Within(0.001f),
+                Is.EqualTo(1.10f).Within(0.001f),
                 "Teleport snap must apply the exact collision-safe pose.");
 
         }
@@ -950,7 +962,7 @@ namespace BarPromenade.Tests.PlayMode
                 camera.gameObject.AddComponent<PlayerCameraFollow>();
             follow.Initialize(camera, player.transform, false);
 
-            Quaternion baseRotation = Quaternion.Euler(14f, 0f, 0f);
+            Quaternion baseRotation = Quaternion.Euler(4.5f, 0f, 0f);
             float maximumIdleExcursion = 0f;
             float idleDeadline = Time.realtimeSinceStartup + 0.5f;
             while (Time.realtimeSinceStartup < idleDeadline)
@@ -962,7 +974,7 @@ namespace BarPromenade.Tests.PlayMode
                         camera,
                         follow,
                         baseRotation,
-                        1.9f));
+                        1.10f));
                 AssertCinematicCameraKeepsStableYawAndFov(camera, 53f);
             }
 
@@ -981,7 +993,7 @@ namespace BarPromenade.Tests.PlayMode
                         camera,
                         follow,
                         baseRotation,
-                        1.9f));
+                        1.10f));
                 AssertCinematicCameraKeepsStableYawAndFov(camera, 53f);
             }
 
@@ -1006,7 +1018,7 @@ namespace BarPromenade.Tests.PlayMode
                     camera,
                     follow,
                     baseRotation,
-                    1.9f),
+                    1.10f),
                 Is.LessThan(0.002f),
                 "Modal camera suppression must fade the sway to rest.");
         }
@@ -1030,7 +1042,7 @@ namespace BarPromenade.Tests.PlayMode
             try
             {
                 follow.SetIntoxication(1f);
-                float sizeConstant = 1.9f * Mathf.Tan(26.5f * Mathf.Deg2Rad);
+                float sizeConstant = 1.10f * Mathf.Tan(26.5f * Mathf.Deg2Rad);
                 float maximumDeviation = 0f;
                 float previousFieldOfView = camera.fieldOfView;
                 float deadline = Time.realtimeSinceStartup + 10f;
@@ -1234,7 +1246,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             Vector3 basePosition =
 
-                follow.CurrentFocusPoint + baseRotation * Vector3.right * .5f -
+                follow.CurrentFocusPoint + baseRotation * Vector3.right * .22f -
                 baseRotation * Vector3.forward * distance;
             return Vector3.Distance(
                 camera.transform.position,
@@ -1264,7 +1276,7 @@ namespace BarPromenade.Tests.PlayMode
             Camera camera,
             Transform target,
             float focusHeight,
-            float expectedDistance)
+            float expectedDistance, float shoulder = .22f)
         {
             Vector3 focus = target.position + Vector3.up * focusHeight;
             Vector3 offset = Quaternion.Inverse(camera.transform.rotation) *
@@ -1272,9 +1284,9 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 Vector3.Angle(
                     camera.transform.forward,
-                    (focus + camera.transform.right * .5f - camera.transform.position).normalized),
+                    (focus + camera.transform.right * shoulder - camera.transform.position).normalized),
                 Is.LessThan(0.1f));
-            Assert.That(offset.x, Is.EqualTo(.5f).Within(.001f),
+            Assert.That(offset.x, Is.EqualTo(shoulder).Within(.001f),
                 "An unobstructed ordinary view must sit on the hero's right shoulder.");
             Assert.That(-offset.z, Is.EqualTo(expectedDistance).Within(.001f));
         }
@@ -1300,7 +1312,7 @@ namespace BarPromenade.Tests.PlayMode
             follow.Snap();
             yield return null;
 
-            Vector3 rootFocus = player.transform.position + Vector3.up * 1.6f;
+            Vector3 rootFocus = player.transform.position + Vector3.up * 1.50f;
             Assert.That(AimError(camera, rootFocus), Is.LessThan(0.5f));
 
             // A body lying a stride to the side: the focus pans over to
@@ -1365,7 +1377,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             return Vector3.Angle(
                 camera.transform.forward,
-                (focus + camera.transform.right * .5f - camera.transform.position).normalized);
+                (focus + camera.transform.right * .22f - camera.transform.position).normalized);
         }
 
         private Camera CreateCamera(Vector3 position)

@@ -8,11 +8,15 @@ Earlier notes: [`release-notes-2026-11.md`](archive/release-notes-2026-11.md).
 
 ### 2027-01-02
 
+Управление. Страховка, таблички, хват, пол и свет. `HallFixtures`.
+
+Кадр по пояс. `CameraProfiles`.
+
 В городе меняются треки. В меню прежняя тема. `CityPlaylist_ResumesAcrossDoorAndWaitsBetweenRecordings`.
 
 В бар и обратно без склеек. `EnterAndExitBar_ReturnsToSameBarInSameCity`.
 
-У парка открылась школа №3. По будням к восьми ребята идут на уроки. На переменах во дворе играют в мяч, в ливень остаются внутри. После уроков и в выходные их можно встретить на площадках. К вечеру классы гаснут, крыльцо остаётся освещённым. `CitySchoolDay`.
+Школа №3 у парка. Будни с 8. Перемены во дворе, в ливень внутри. После уроков и в выходные — площадки. Вечером крыльцо в свету. `CitySchoolDay`.
 
 В подъезде завал, у №2 свет. E — постучать к соседям или подёргать решётку. `UnderStairs_OpenRecessKeepsHallClear`, `NeighbourKnocksAndLockedWicket`.
 

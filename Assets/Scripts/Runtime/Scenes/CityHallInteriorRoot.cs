@@ -18,23 +18,20 @@ namespace BarPromenade
             GameLog.SetScene(SceneIds.CityHallInterior);
             GameAudioMixer.ApplyProfile(GameAudioProfile.Home);
             Camera = RuntimeSceneSetup.EnsureSmallPublicInterior();
-            CityHallWorld.PlaceModel(CityHallWorld.InteriorResource, transform);
+            SceneAmbientLight.Apply(new Color(.314f,.329f,.302f));
             RecordedFoley.Room(transform, "RoomCityHall");
-            CityHallWorld.Box(transform, "Vestibule floor", new Vector3(0,-.125f,3.4f), new Vector3(7.6f,.25f,7.1f));
-            CityHallWorld.Box(transform, "Ceiling", new Vector3(0,3.64f,3.4f), new Vector3(7.6f,.24f,7.1f));
-            foreach (float x in new[] { -3.7f, 3.7f })
-                CityHallWorld.Box(transform, "Side wall", new Vector3(x,1.8f,3.4f), new Vector3(.20f,3.6f,7.1f));
-            foreach (float z in new[] { -.075f, 6.85f })
-                CityHallWorld.Box(transform, "End wall", new Vector3(0,1.8f,z), new Vector3(7.55f,3.6f,.18f));
-            var bounds = new RoadWalkableArea(new[] { Rect.MinMaxRect(-3.6f,.08f,3.6f,6.74f) });
-            Furniture("Seats", new Vector3(-3.18f,.45f,3.27f), new Vector3(.74f,.92f,2.4f));
-            Furniture("Counter ledge", new Vector3(.53f,.94f,6.43f), new Vector3(3.25f,.1f,.56f));
-            var entrance = AddPractical("Entrance strip", new Vector3(-.96f,3.34f,1.9f), new Vector3(-.42f,.82f,1.14f),
-                new Color(.80f,.89f,.91f), 24f, 5.8f, 123f);
-            AddBallast(entrance);
-            var counter = AddPractical("Counter hood", new Vector3(.53f,2.64f,6.14f), new Vector3(.53f,1.17f,6.53f),
-                new Color(.94f,.93f,.82f), 12f, 3.8f, 114f);
-            PracticalDust.Bind(transform, entrance, counter);
+            CityHallOffices.Child(transform, "City Hall Music", Vector3.zero).gameObject.AddComponent<CityHallMusicPlayer>();
+            Offices = new CityHallOffices(this);
+            Offices.Refresh(Spawn);
+            // The movement area insets each rectangle by the capsule radius.
+            // Overlap the entrance, main hall and clock wing across their full
+            // shared spans. Physical walls close the different rooms on each floor.
+            var bounds = new RoadWalkableArea(new[]
+            {
+                Rect.MinMaxRect(-1.22f, .08f, 1.20f, 2.50f),
+                Rect.MinMaxRect(-1.22f, .50f, 15.50f, 12.10f),
+                Rect.MinMaxRect(8.16f, -5.87f, 15.50f, 12.10f)
+            });
             var ui = new GameObject("Runtime UI");
             ui.transform.SetParent(transform,false);
             var prompt = ui.AddComponent<InteractionPromptView>();
@@ -50,21 +47,20 @@ namespace BarPromenade
             Exit = CityHallDoor.Build(transform, PlayerDoorActionPlan.CreateStationary(
                 new Vector3(.45f,1.05f,.19f), new Vector3(.19f,PlayerFactory.GroundedRootOffset,.85f),
                 Vector3.back), false);
-
-            void Furniture(string name, Vector3 position, Vector3 size)
-            {
-                CityHallWorld.Box(transform,name,position,size);
-                bounds.Exclude(new Rect(position.x - size.x*.5f, position.z - size.z*.5f, size.x, size.z));
-            }
         }
 
+        internal readonly CityHallWritingGrip WritingGrip = new();
+        private void OnDestroy() => WritingGrip.Clear();
+
+        internal CityHallOffices Offices { get; private set; }
         private AudioSource ballast;
         private void LateUpdate()
         {
+            if (!GameTimeScaleRuntime.IsPaused) Offices.Refresh(Player.GameObject.transform.position);
             if (ballast) ballast.volume = .085f * CityPowerGrid.Room;
         }
 
-        private void AddBallast(Light lamp)
+        internal void AddBallast(Light lamp)
         {
             var clip = RecordedFoley.Master("StairPower");
             if (clip == null) return;
@@ -84,7 +80,7 @@ namespace BarPromenade
             hum.Play();
         }
 
-        private Light AddPractical(string name, Vector3 source, Vector3 target, Color color,
+        internal static Light AddPractical(Transform transform, string name, Vector3 source, Vector3 target, Color color,
             float intensity, float range, float angle)
         {
             var light = new GameObject(name).AddComponent<Light>();
@@ -111,6 +107,8 @@ namespace BarPromenade
         {
             GameAudioMixer.ApplyProfile(GameAudioProfile.Home);
             Camera = RuntimeSceneSetup.EnsureSmallPublicInterior();
+            SceneAmbientLight.Apply(new Color(.314f,.329f,.302f));
+            Offices.Refresh(Spawn);
             LocationArrival.EnterInterior(Player, Spawn, Camera, status, hud);
         }
     }

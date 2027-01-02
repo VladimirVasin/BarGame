@@ -65,7 +65,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Red glow peaks at house. WASD/mouse; form seven coasts. Yellow drops rise, eaves frame chair, ridge shifts.
   Late ring, bent 04:59. Hidden body, mouse look, accelerating shaft fall. Slow bedside merge, creak.
   05:00 recoil, guard, scan, sit. Locked view, day centred above bold work line for player. Same strike. E/south stands on first seated frame. Ink scatters as roaches. Clean home/dose.
-  Debug 05:00→location (village first) or combat/lab/vocalizer/back.
+  Debug 05:00→location (village first, City Hall last) or combat/lab/vocalizer/back.
   Back keeps time. Closed Bar rejects pre-reset. Free lamp, empty pawnshop pistol,
   loose round (U loads). AreaLoading or direct interior.
 - Village:lane foot/2m above stationthreshold→mother;Lodge:3m beforeentry→door.
@@ -419,7 +419,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   `CityTerraceDistrictPlan` X83..125/Z31..73,5.743→13.423m,entry7.992%.
   Two raised houses/two OpenGround,144 IDs. House11,8 sits3.84m below street,
   roof12.883 below upper eye15.073. Sheltered3m alley under4.8×2.4m bridge,
-  east exit3×2.4m atX126.4. City Hall: south upper court, two armed guards at grilles, west clock on session minutes, vestibule door, humming entrance strip. Hero/NPC/map use distinct floors.
+  east exit3×2.4m atX126.4. City Hall: south upper court, two armed guards at grilles, west clock on session minutes, entry hum, two intercoms, five offices. Insurance inquiry. Hero/NPC/map use distinct floors.
   Twin 7-tier climbs, tiled outer bends. West 3–4 through house, east 2–3 laundry gallery and 3–4 steps. E leans on gallery, garage roof and summit bridge.
   Shielded stair/court lamps, bevelled curbs, ridge zebras stream with roads. Home bench→truss/ravine/roofs. Bins recessed. Workshop deck has side ramps.
   E:3s/fixed view hides hero/dock per day/30% pawnshop. Esc leaves it. Last sip: Finish.
@@ -1591,9 +1591,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Blocked motion0. Air:world-space inertia/no release brake/limited
   steering/gravity24. Camera-plane only in CombatTest aim.
   Drink scales speed. No fatigue debuff. Scripted approach walks. Back/crawl/back. Street turns 180° before dream. Pulse on wake, E stands. Sprint drains, rest refills. HUD blinks, pack under head. F9 starts it. Sway under touch, tremor and temple hold. Sip clears.
-- City/Bar/Supermarket:third-person chase `1.9 m` ext/int;
-  FOV `53°/57°`,focus `1.6/1.5 m`,hero low.
-  Camera-right `.5 m` matches free aim;aim `1.4 m` back/FOV kept.
+- Exterior/interior chase `1.1/1.01 m`, FOV `53°/57°`, focus `1.5 m`.
+  Right `.22 m`, pitch `4.5°`. Aim `.5 m` right, `1.4 m` back.
   Free/stable gun origin:shoulder+`.4 m`;melee lock+`.2 m`.
   Stable gun lock:same distance/handoff;side/back collision/dolly align.
   Damped follow lag ≤.31 m, sprint FOV +2.6°.
@@ -1605,7 +1604,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   needs fresh presses. Menus free cursor; focus return drops delta.
   `GameCursor` leases; authored cameras keep control. Fullscreen modals
   fade cinematics; balance keeps intoxication/falls;
-- Home orbit (1.1 m, 62°) and fixed views use City tank controls. Held keys keep
+- Home orbit (.92 m, 62°) and fixed views use City tank controls. Held keys keep
   their meaning across views. Bath/balcony furniture, door and rail groups
   test head, chest sides and pelvis for occlusion. Feet can stay hidden.
   Blocking groups fade to their authored `0.15-0.23` visibility floors through

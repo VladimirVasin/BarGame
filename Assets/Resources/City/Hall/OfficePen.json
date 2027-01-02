@@ -1,0 +1,33 @@
+{
+  "name": "OfficePen",
+  "bounds_min": [
+    -0.00761,
+    0.0,
+    -0.008
+  ],
+  "bounds_max": [
+    0.00761,
+    0.155,
+    0.008
+  ],
+  "anchors": [
+    {
+      "name": "Gilt",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Ink",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "triangles": 100,
+  "geometry_signature": "9ef258109145d9f0720689bf9512cb191595b8d2b0c2d9ee21a45df9e488aa50"
+}

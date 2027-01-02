@@ -1,0 +1,25 @@
+{
+  "name": "OfficeReceiver",
+  "bounds_min": [
+    -0.022,
+    -0.1125,
+    -0.0305
+  ],
+  "bounds_max": [
+    0.0535,
+    0.1125,
+    0.0305
+  ],
+  "anchors": [
+    {
+      "name": "Ink",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "triangles": 100,
+  "geometry_signature": "bbc2b6a9118a2adc2823bb5497cd3a217a064fe026f5b9316ed9f5c677688cbe"
+}

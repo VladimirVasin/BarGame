@@ -1,0 +1,33 @@
+{
+  "name": "OfficeStamp",
+  "bounds_min": [
+    -0.039,
+    -0.0555,
+    -0.024
+  ],
+  "bounds_max": [
+    0.039,
+    0.049,
+    0.024
+  ],
+  "anchors": [
+    {
+      "name": "Ink",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Walnut",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "triangles": 116,
+  "geometry_signature": "166604adbcf654a1ce1481cc396e6c5ddbcf6b3acdee2fda28e77fbbd1d382b3"
+}

@@ -34,7 +34,7 @@
   The wipe and burp return to the parent pose. If the pose is unavailable, inventory
   spends the pie directly and plays the bite.
 
-- **Accepted architecture exception — 2026-11-28, City Hall.** User approved government offices at the twin stairs with an interior scene. Story §6 limits the change to the office and its armed guards. City owns the clock, terrace and return. The vestibule uses ordinary door travel and resident arrival.
+- **Accepted architecture exception — 2026-11-28, City Hall.** Story §6. Twin stairs, guards, door. City owns clock, terrace and return. Resident arrival. User 2027-01-02. Bespoke clerk behind glass, two intercoms. Hero and staff speak. Five offices, one insurance quest. No illness link.
 
 - **2026-11-26, children.** Stable faces, skinned trousers, shared maps and metre gait. Five fair spots retain the daytime light floor. Two street slots run from sunrise to sunset and retire off camera. Park and court modules share City light, fog and post. One reservation covers the swing, bars/beam loop and either slide approach. Sockets join stair, rung frame, deck and chute. Children alternate stair and bridge with the rung climb, wait seated for the runout and rejoin along the side. Both seesaw partners share a pivot clock and finish together. Flush pads join paths; seed selects beam or stepping trail and compact balance variants. City and Home use coating outlines for steps and grass.
 
@@ -1366,7 +1366,7 @@
   rustenamel/stains/openscraps/cream tail-belly-head/bottom↑/text-brand0.
   Take/fullkeep/floorIDs/refill0;beam cursorplane/torso-lagpitch/pause-nested/endrestore.
 - **Accepted — 2026-10-14, closer camera and steadier aim:**
-  ChaseR.5/back1.9m;aim.5/1.4m/stable1.4;focus1.6/1.5m;ext=int.
+  2027-01-02 user. Waist-up chase, .22m right, focus 1.5m, pitch 4.5°. Back 1.1m outside, 1.01m inside, .92m home/stairs. Aim .5/1.4m.
   Shoulder:gun+.4m/bar+.2m;prefocusdamp:rootdelta×(1-override).
   travel0lag/override≤.45m/teleport>1.75m snap/FOV-handoff-clearance kept.
   Hitbuffer24→1024retry/cap SphereCastAll/normal2cached0alloc/overflow alloc.
@@ -1386,7 +1386,7 @@
   pitch.84/.88/echo-room/dryUI;warehouse_theme WAV-OGG-MP3/MusicMix kept;
   playhead/Reset-New pre-can3/pause-disable-resume/exit/cache/cleanup
 - **Accepted 2026-10-14, warehouse look:**
-  Orbit≠camera/neutral14°/gun/Spine40-Chest60/down35-up20-yaw20-roll6°;
+  Orbit≠camera/neutral4.5°/gun/Spine40-Chest60/down35-up20-yaw20-roll6°;
   orbit≤35full→90zero/rootlegs/Llight/actionpriority/pausemodal;
   cleanup-hotalloc0/Advance-repeatApply0timebend.
 - **Accepted exception 2026-10-19, chest fixture:** Lcoat:1hardSpot≤60/16m/60–28°+1shortweak hero-onlyPoint/RLbit6/shadow0;dimcoat-hands-chin/openface mostlydark;wall-floorbounce/smooth/5rays10Hz/cam0;Spot:d²/4m/centre|2side/.045↓.22↑;Glow:warmlens-halo/depth/2sharedparticles/20→80°/exposure-free;fog-sky-amb-exposureΔ0/warehouse GIhero3D3→black12m/shared-Lit bakedGI-only;1hero/out-hide-disable-unload0/pause-resetkeep/RLrestore-clean;MPB-clone-pass-rays+0/input-battery0.

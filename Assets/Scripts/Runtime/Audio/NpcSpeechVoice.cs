@@ -81,6 +81,7 @@ namespace BarPromenade
             public float PlayedSeconds;
             public float TargetSeconds;
             public int LastFrame = -1;
+            public bool Intercom;
             public float BaseVolume;
             public float BaseLowPassFrequencyHz = LowPassFrequencyHz;
             public float BasePitch = 1f;
@@ -242,6 +243,7 @@ namespace BarPromenade
             if (service == null || !service.ValidLease(lease)) return;
             service.ClearLine(lease);
             SpeechLine line = service.lines[lease];
+            line.Intercom = role == DefaultNpcPopulation.HallClerk;
             line.Requested = true;
             line.VoiceOrdinal = voiceOrdinal;
             NpcVoiceProfile profile = NpcVoiceCatalog.ProfileAt(voiceOrdinal);
@@ -291,7 +293,7 @@ namespace BarPromenade
             if (!line.Ready || line.Clip == null) return 0f;
             float terminalSeconds = ResolvePcmDuration(line);
             service.ConfigureSource(lease, line.VoiceOrdinal, worldPosition, distanceGain, earshot,
-                VocalizerLowPassFrequencyHz, barrier: barrier);
+                line.Intercom ? 2950f : VocalizerLowPassFrequencyHz, barrier: barrier);
             if (line.Finished)
             {
                 line.PlayedSeconds = terminalSeconds;

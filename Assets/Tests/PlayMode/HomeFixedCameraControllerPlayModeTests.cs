@@ -96,12 +96,12 @@ namespace BarPromenade.Tests.PlayMode
                 Is.EqualTo(53f).Within(0.01f));
             Assert.That(
                 Vector3.Dot(
-                    target.position + Vector3.up * 1.6f - camera.transform.position,
+                    target.position + Vector3.up * 1.50f - camera.transform.position,
                     camera.transform.forward),
-                Is.EqualTo(1.9f).Within(0.001f));
+                Is.EqualTo(1.10f).Within(0.001f));
             Assert.That(Vector3.Dot(camera.transform.position -
-                (target.position + Vector3.up * 1.6f), camera.transform.right),
-                Is.EqualTo(.5f).Within(.001f));
+                (target.position + Vector3.up * 1.50f), camera.transform.right),
+                Is.EqualTo(.22f).Within(.001f));
             Assert.That(
                 Vector3.Angle(
                     GetPlanarCameraArm(camera, target),

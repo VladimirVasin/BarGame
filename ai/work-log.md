@@ -5,7 +5,11 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2027-01-02
 
-City shuffle retains sample and gaps across doors. Menu keeps original. Gain-only masters. Cost unmeasured. `CityPlaylist_ResumesAcrossDoorAndWaitsBetweenRecordings`, `check-music-masters.py`.
+Hall intercom/Qwen/music. Plates, pen, phone arm, stair slab and light. `Insurance_MisdirectionsKeepReferral`, `HallFixtures`.
+
+Waist-up chase. `CameraProfiles`.
+
+City shuffle resumes across doors. Original menu, gain trim. `CityPlaylist_ResumesAcrossDoorAndWaitsBetweenRecordings`, `check-music-masters.py`.
 
 Bar. Share one hinge. Carry ambience and restore the speaker at seal. Keep actors live across handoffs. Move the lantern, hand and drink targets with the room. Cost unmeasured. `EnterAndExitBar_ReturnsToSameBarInSameCity`, `check-docs.py`.
 

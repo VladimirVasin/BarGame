@@ -3,11 +3,11 @@ import argparse
 import importlib.util
 import json
 import math
-from pathlib import Path
 import sys
+from itertools import pairwise
+from pathlib import Path
 
 sys.dont_write_bytecode = True
-import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -145,7 +145,7 @@ def sling():
     path = [(0,.24,-.015),(-.035,.39,-.05),(-.12,.425,-.12),
             (-.18,.405,-.19),(-.17,.23,-.28),(-.09,-.07,-.16),(0,-.28,.018)]
     strap = a.surface("Fabric")
-    for left, right in zip(path,path[1:]):
+    for left, right in pairwise(path):
         from mathutils import Vector
         v, w = Vector(left), Vector(right)
         width = (w-v).cross(Vector((0,0,1))).normalized() * .017
@@ -156,44 +156,16 @@ def sling():
     return a.finish()
 
 
-def interior():
-    a = Assembly("CityHallVestibule")
-    a.box("Concrete", (0,-.125,3.4), (7.6,.25,7.1))
-    a.box("Concrete", (0,3.64,3.4), (7.6,.24,7.1))
-    for x in (-3.7,3.7):
-        a.box("ConcreteWall", (x,1.80,3.4), (.20,3.6,7.1))
-        a.box("SteelDark", (x*.973, .19, 3.4), (.045,.34,6.83))
-    for x in (-2.26,2.26):
-        a.box("ConcreteWall", (x,1.8,-.075), (3.0,3.6,.18))
-    a.box("ConcreteWall", (0,3,-.075), (1.53,1.2,.18))
-    door(a, 0, .02, 1)
-    a.box("ConcreteWall", (0,1.8,6.85), (7.55,3.6,.20))
-    # A single shuttered public counter, a writing ledge and a row of waiting seats.
-    a.box("SteelDark", (.53,1.70,6.69), (3.08,1.62,.14))
-    for i in range(14):
-        a.box("Steel", (.53,1.04+i*.10,6.60), (2.88,.087,.07))
-    a.box("Timber", (.53,.94,6.43), (3.25,.10,.56))
-    for z in (2.45,3.27,4.09):
-        a.box("Timber", (-3.18,.46,z), (.66,.105,.75))
-        a.box("Timber", (-3.46,.80,z), (.09,.58,.75))
-        a.box("SteelDark", (-3.18,.21,z), (.29,.42,.16))
-    # The entrance has an enclosed ceiling strip. A separate hood belongs to the shutter.
-    a.box("SteelDark", (-.96,3.49,1.9), (1.4,.12,.38))
-    a.box("LampGlass", (-.96,3.41,1.9), (1.28,.055,.29))
-    for x in (-.13,1.19):
-        a.box("Steel", (x,2.80,6.45), (.07,.09,.62))
-    a.box("SteelDark", (.53,2.79,6.13), (1.67,.12,.34))
-    a.box("LampGlass", (.53,2.710,6.14), (1.48,.045,.23))
-    return a.finish()
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-dir", type=Path, default=ROOT/"Assets/Resources/City/Hall")
     parser.add_argument("--validate-only", action="store_true")
+    parser.add_argument("--offices-only", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
     args.model_dir.mkdir(parents=True, exist_ok=True)
-    for generate in (exterior, interior, sling):
+    import city_hall_offices
+    city_hall_offices.publish(args)
+    for generate in (() if args.offices_only else (exterior, sling)):
         port.base.reset()
         first = port.describe(generate())
         port.base.reset()

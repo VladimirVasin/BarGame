@@ -30,7 +30,7 @@
 | 12 | `CombatTest` | Warehouse / weapon test |
 | 13 | `PawnshopInterior` | Pawnshop prototype |
 | 14 | `CityRidge` | Additive district |
-| 15 | `CityHallInterior` | Vestibule |
+| 15 | `CityHallInterior` | Offices |
 | 16 | `TheaterInterior` | Hall and stage |
 | 17 | `NewYearSpecial` | Film or solo build |
 

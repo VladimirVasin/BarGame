@@ -47,7 +47,8 @@ namespace BarPromenade
         private float SearchDuration => revisiting ? .80f : DumpsterSearchSeconds;
         private float SearchProgress => Mathf.Clamp01(elapsed / SearchDuration);
 
-        private readonly struct Arm
+        // Shared by the payphone keypad and the City Hall intercom.
+        internal readonly struct Arm
         {
             private readonly Transform upper, lower, hand;
             private readonly AnatomicalHandFrame frame;

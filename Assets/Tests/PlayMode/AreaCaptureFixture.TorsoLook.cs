@@ -45,7 +45,7 @@ namespace BarPromenade.Tests.PlayMode
                 SetOrdinaryTorsoOrbit(root, 0f, 0f);
                 yield return AdvanceTorsoCapture(root, 36);
                 Assert.That(follow.TryGetOrdinaryLookDirection(out _, out float neutral), Is.True);
-                Assert.That(neutral, Is.EqualTo(14f).Within(.001f));
+                Assert.That(neutral, Is.EqualTo(4.5f).Within(.001f));
                 Assert.That(visual.TorsoLookAnglesDegrees.magnitude, Is.LessThan(.5f),
                     "The elevated chase framing must not permanently bend a neutral hero.");
                 Quaternion heading = root.Hero.transform.rotation;

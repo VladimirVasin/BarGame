@@ -1,0 +1,41 @@
+{
+  "name": "OfficeFolder",
+  "bounds_min": [
+    -0.1175,
+    -0.157,
+    -0.019
+  ],
+  "bounds_max": [
+    0.1175,
+    0.157,
+    0.0125
+  ],
+  "anchors": [
+    {
+      "name": "File",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Linen",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Paper",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "triangles": 84,
+  "geometry_signature": "0bd0d8773e24c965e80b991a1550b4a99f90e7ad8598a80146bfa54e7fba0872"
+}

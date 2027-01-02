@@ -158,6 +158,8 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(model.MoveSelection(1), Is.True);
             Assert.That(model.SelectedLocation, Is.EqualTo(NewGameLocation.Theater));
             Assert.That(model.MoveSelection(1), Is.True);
+            Assert.That(model.SelectedLocation, Is.EqualTo(NewGameLocation.CityHall));
+            Assert.That(model.MoveSelection(1), Is.True);
             Assert.That(model.IsBackSelected, Is.True);
             if (confirmBack) Assert.That(model.Confirm(), Is.EqualTo(StartMenuAction.Back));
             else Assert.That(model.ReturnToStartTime(), Is.True);
@@ -173,10 +175,11 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void LocationCatalog_HasDistinctLocalizedChoicesInGameplayScenes()
         {
-            Assert.That(NewGameLocationCatalog.Count, Is.EqualTo(14));
+            Assert.That(NewGameLocationCatalog.Count, Is.EqualTo(15));
             Assert.That(NewGameLocationCatalog.SceneName(NewGameLocation.AlpineVillage), Is.EqualTo(SceneIds.AlpineVillage));
             Assert.That(NewGameLocationCatalog.SceneName(NewGameLocation.SkiLodge), Is.EqualTo(SceneIds.AlpineVillage));
             Assert.That(NewGameLocationCatalog.SceneName(NewGameLocation.Theater), Is.EqualTo(SceneIds.TheaterInterior));
+            Assert.That(NewGameLocationCatalog.SceneName(NewGameLocation.CityHall), Is.EqualTo(SceneIds.CityHallInterior));
             Assert.That(NewGameLocationCatalog.Get((int)NewGameLocation.City + 1), Is.EqualTo(NewGameLocation.Ridge));
             Assert.That((int)NewGameLocation.Count, Is.EqualTo(NewGameLocationCatalog.Count));
             var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -203,9 +206,10 @@ namespace BarPromenade.Tests.EditMode
                 var labels = new HashSet<string>(StringComparer.Ordinal);
                 foreach (string key in keys)
                 {
-                    // Ridge and Theater use the Russian base catalog when the English overlay is active.
+                    // These destinations use the Russian base catalog when the English overlay is active.
                     if (language == "en" && (key == NewGameLocationCatalog.LabelKey(NewGameLocation.Ridge) ||
-                        key == NewGameLocationCatalog.LabelKey(NewGameLocation.Theater))) continue;
+                        key == NewGameLocationCatalog.LabelKey(NewGameLocation.Theater) ||
+                        key == NewGameLocationCatalog.LabelKey(NewGameLocation.CityHall))) continue;
                     Assert.That(values.TryGetValue(key, out string label), Is.True, language + ": " + key);
                     Assert.That(label, Is.Not.Null.And.Not.Empty.And.Not.EqualTo(key));
                     Assert.That(labels.Add(label), Is.True, language + " must distinguish the destinations.");

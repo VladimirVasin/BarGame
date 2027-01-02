@@ -16,7 +16,8 @@ namespace BarPromenade
 
         // Retired IDs 3 and 4 (house and scarf) stay reserved.
         EaseHangover = 5,
-        FindAmmunition = 6
+        FindAmmunition = 6,
+        MedicalInsurance = 7
     }
 
     public enum QuestStatus
@@ -57,14 +58,16 @@ namespace BarPromenade
 
     public readonly struct QuestLogEntry
     {
-        internal QuestLogEntry(QuestId id, QuestStatus status)
+        internal QuestLogEntry(QuestId id, QuestStatus status, int step = 0)
         {
             Id = id;
             Status = status;
+            Step = step;
         }
 
         public QuestId Id { get; }
         public QuestStatus Status { get; }
+        public int Step { get; }
     }
 
     public static class QuestCatalog
@@ -87,6 +90,7 @@ namespace BarPromenade
                 "quest.ammunition.title",
                 "quest.ammunition.active",
                 "quest.ammunition.completed"),
+            new QuestDefinition(QuestId.MedicalInsurance, "quest.hall.title", "quest.hall.0", "quest.hall.done"),
             new QuestDefinition(
                 QuestId.DigTheGrave,
                 "quest.dig_grave.title",

@@ -88,6 +88,12 @@ namespace BarPromenade
         public const string CourtDoorNeighbour = "zzzzzzzz.city.passage-court.neighbour";
         internal const string SchoolCaretaker = "city.school.caretaker";
         internal const string SchoolTeacher = "city.school.teacher";
+        // Sort after the previous permanent cast. Staff 0–29, visitors 30–40.
+        internal const string HallPrefix = "zzzzzzzzzzz.city.hall.";
+        internal const string HallClerk = HallPrefix + "counter";
+        internal static string HallId(int i) => HallPrefix + i;
+        internal static bool HallWoman(int i) => i is 1 or 4 or 6 or 9 or 12 or 14 or 16 or 19 or 20 or
+            22 or 25 or 28 or 29 or 31 or 33 or 34 or 37 or 40;
         public const string CityHallGuardLeft = "city.hall.guard.left";
         public const string CityHallGuardRight = "city.hall.guard.right";
         internal const string CityMilitaryPrefix = "zzzzzzzzzz.city.duty.";
@@ -797,6 +803,17 @@ namespace BarPromenade
                     : new CharacterDefinition(TheaterGuest(i), model, WorkerStreetClothes));
             roster.Add(new CharacterDefinition(SchoolCaretaker, model, WorkerStreetClothes));
             roster.Add(new CharacterDefinition(SchoolTeacher, DefaultNpcCatalog.OrdinaryWoman, WomanStreetClothes));
+            SlotConstraint[] office =
+            {
+                new("outerwear", null, "outerwear.cardigan", "outerwear.everyday"),
+                new("headwear", new string[] { null }), new("scarf", new string[] { null }),
+                new("gloves", new string[] { null })
+            };
+            var men = new List<SlotConstraint>(office) { new("apron", new string[] { null }) }.ToArray();
+            for (int i = 0; i < 41; ++i)
+                roster.Add(HallWoman(i)
+                    ? new CharacterDefinition(HallId(i), DefaultNpcCatalog.OrdinaryWoman, i < 30 ? office : WomanStreetClothes)
+                    : new CharacterDefinition(HallId(i), model, i < 30 ? men : WorkerStreetClothes));
             return roster.ToArray();
 
             void RegisterCleric(string id, string vestment) =>

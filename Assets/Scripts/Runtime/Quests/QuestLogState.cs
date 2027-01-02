@@ -68,6 +68,15 @@ namespace BarPromenade
             return true;
         }
 
+        internal bool Advance(QuestId id, int expected)
+        {
+            int index = FindIndex(id);
+            if (index < 0 || entries[index].Status != QuestStatus.Active || entries[index].Step != expected)
+                return false;
+            entries[index] = new QuestLogEntry(id, QuestStatus.Active, expected + 1);
+            return true;
+        }
+
         public bool TryComplete(QuestId questId)
         {
             int index = FindIndex(questId);

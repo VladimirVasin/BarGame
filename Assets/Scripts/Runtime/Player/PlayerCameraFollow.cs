@@ -41,16 +41,16 @@ namespace BarPromenade
         }
 
         [Header("Exterior")]
-        [SerializeField, Range(1f, 40f)] private float exteriorPitch = 14f;
-        [SerializeField, Min(0.1f)] private float exteriorDistance = 1.9f;
+        [SerializeField, Range(1f, 40f)] private float exteriorPitch = 4.5f;
+        [SerializeField, Min(0.1f)] private float exteriorDistance = 1.10f;
         [SerializeField, Range(20f, 100f)] private float exteriorFieldOfView = 53f;
-        [SerializeField] private float exteriorFocusHeight = 1.6f;
+        [SerializeField] private float exteriorFocusHeight = 1.50f;
 
         [Header("Interior")]
-        [SerializeField, Range(1f, 40f)] private float interiorPitch = 13f;
-        [SerializeField, Min(0.1f)] private float interiorDistance = 1.9f;
+        [SerializeField, Range(1f, 40f)] private float interiorPitch = 4.5f;
+        [SerializeField, Min(0.1f)] private float interiorDistance = 1.01f;
         [SerializeField, Range(20f, 100f)] private float interiorFieldOfView = 57f;
-        [SerializeField] private float interiorFocusHeight = 1.5f;
+        [SerializeField] private float interiorFocusHeight = 1.50f;
 
         [Header("Motion")]
         [SerializeField, Min(0f)] private float yawSmoothTime = 0.2f;
@@ -213,10 +213,10 @@ namespace BarPromenade
         }
 
         private bool CloseOrbit => ApartmentOrbit || stairwell != null;
-        private float FollowDistance => CloseOrbit ? Mathf.Lerp(1.1f, .87f, DoorApproach) : isInterior ? interiorDistance : exteriorDistance;
+        private float FollowDistance => CloseOrbit ? Mathf.Lerp(.92f, .87f, DoorApproach) : isInterior ? interiorDistance : exteriorDistance;
         // Follow the damped last step down to a quiet breathing hold.
         private float ShoulderMotionWeight => Mathf.SmoothStep(.16f, 1f, movementSpeedWeight / .35f);
-        private float FollowHeight => CloseOrbit ? 1.45f : isInterior ? interiorFocusHeight : exteriorFocusHeight;
+        private float FollowHeight => CloseOrbit || isInterior ? interiorFocusHeight : exteriorFocusHeight;
         public float FollowFieldOfView => CloseOrbit ? 62f : isInterior
             ? interiorFieldOfView
             : exteriorFieldOfView;
@@ -1367,12 +1367,13 @@ namespace BarPromenade
             Quaternion rotation,
             out Vector3 cameraPivot, bool recovering = false)
         {
-            // The close orbit draws the shoulder in closer than the firearm pose.
+            // Match the horizontal composition across the three walking lenses.
+            // Aiming has its own lateral offset and authored transition.
             // Sweep the lateral path before the backward arm so its pivot
             // cannot start on the far side of a wall beside the hero.
             Vector3 right = rotation * Vector3.right;
             cameraPivot = focusPoint + right * GetCameraClearance(
-                focusPoint, right, CloseOrbit ? Mathf.Lerp(.29f, .12f, DoorApproach) : RightShoulderOffset);
+                focusPoint, right, CloseOrbit ? Mathf.Lerp(.22f, .12f, DoorApproach) : .22f);
             float idealDistance = FollowDistance;
             // The sweep reaches as far as a full pull-out would, so the
             // one cast that shortens the ordinary arm also measures the

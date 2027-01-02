@@ -121,6 +121,9 @@ namespace BarPromenade
                 case NewGameLocation.Supermarket:
                     GameSessionState.EnterSupermarket();
                     break;
+                case NewGameLocation.CityHall:
+                    GameSessionState.EnterCityHall();
+                    break;
                 case NewGameLocation.Theater:
                     GameSessionState.EnterTheater();
                     break;

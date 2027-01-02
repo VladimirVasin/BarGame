@@ -773,6 +773,12 @@ namespace BarPromenade
             return questLog.GetStatus(questId) == QuestStatus.Active;
         }
 
+        internal static void AdvanceInsurance(int expected)
+        {
+            if (questLog.Advance(QuestId.MedicalInsurance, expected))
+                QuestLogChanged?.Invoke();
+        }
+
         public static bool TryActivateQuest(QuestId questId)
         {
             bool activated = questLog.TryActivate(questId);

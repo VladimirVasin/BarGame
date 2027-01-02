@@ -127,6 +127,12 @@ namespace BarPromenade
             Family(Register("Городское радио", "broadcast.m", "Дежурный"), "broadcast.m.");
             Register("Новогодний огонёк", NewYearScript.Guest, "Поля", true);
 
+            const string hall = "Управление";
+            Family(hero, "hall.say.hero.");
+            Family(Register(hall, Npcs.HallClerk, "Справочная", true), "hall.say.counter.");
+            for (int i = 0; i < CityHallInquiry.Names.Length; ++i)
+                Family(Register(hall, Npcs.HallId(i), CityHallInquiry.Names[i], Npcs.HallWoman(i)), "hall.say." + i + ".");
+
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var group in Groups)
             foreach (Role role in group)

@@ -177,6 +177,14 @@ namespace BarPromenade
                 case SceneIds.CityHallInterior:
                     AddAsset(CityRolePortrait.Hall, typeof(GameObject));
                     AddAsset(CityHallWorld.InteriorResource, typeof(GameObject));
+                    AddAsset(CityHallOffices.PlanPath, typeof(TextAsset));
+                    foreach (string model in CityHallOffices.Models)
+                        AddAsset(CityHallOffices.Folder + model, typeof(GameObject));
+                    AddAsset(DefaultNpcCatalog.OrdinaryWorkerResourcePath, typeof(GameObject));
+                    AddAsset(DefaultNpcCatalog.OrdinaryWomanResourcePath, typeof(GameObject));
+                    AddAsset(PlayerDialogueActions.ResourcePath, typeof(GameObject));
+                    AddAsset(CityHallClerk.Model, typeof(GameObject));
+                    AddAsset(CityHallClerk.Clothing, typeof(Texture2D));
                     break;
                 case SceneIds.PawnshopInterior:
                     AddAsset(PawnshopInteriorWorldBuilder.ResourcePath, typeof(GameObject));

@@ -60,28 +60,7 @@ namespace BarPromenade
                     int suffix = surface.IndexOf('.');
                     part.sharedMaterial = CityPortAssetProvider.GetSurfaceMaterial(
                         suffix < 0 ? surface : surface.Substring(0,suffix));
-                    Color tint = finish switch
-                    {
-                        "Stucco" => new Color(.84f,.77f,.64f),
-                        "Ivory" => new Color(.98f,.91f,.76f),
-                        "Olive" => new Color(.59f,.62f,.46f),
-                        "Walnut" => new Color(.54f,.36f,.26f),
-                        "Boards" => new Color(.89f,.70f,.50f),
-                        "Gilt" => new Color(.95f,.72f,.37f),
-                        "Bakelite" => new Color(.92f,.19f,.09f),
-                        "Velvet" => new Color(.80f,.19f,.20f),
-                        "Sage" => new Color(.37f,.50f,.41f),
-                        "Linen" => new Color(.74f,.69f,.52f),
-                        "Runner" => new Color(.54f,.18f,.16f),
-                        "Hem" => new Color(.96f,.75f,.44f),
-                        "Cloth" => new Color(.21f,.22f,.24f),
-                        "Tile" => new Color(.92f,.86f,.73f),
-                        "Brick" => new Color(.70f,.38f,.27f),
-                        "Pane" => new Color(.25f,.34f,.35f),
-                        "Paper" => new Color(.97f,.85f,.61f),
-                        "Print" => new Color(.80f,.32f,.25f),
-                        _ => Color.clear
-                    };
+                    Color tint = SurfaceTint(finish);
                     if (tint.a == 0) continue;
                     block.SetColor("_BaseColor",tint.linear);
                     block.SetFloat("_Smoothness", finish switch
@@ -93,6 +72,29 @@ namespace BarPromenade
                 part.SetPropertyBlock(block);
             }
         }
+
+        internal static Color SurfaceTint(string finish) => finish switch
+        {
+            "Stucco" => new Color(.84f,.77f,.64f),
+            "Ivory" => new Color(.98f,.91f,.76f),
+            "Olive" => new Color(.59f,.62f,.46f),
+            "Walnut" => new Color(.54f,.36f,.26f),
+            "Boards" => new Color(.89f,.70f,.50f),
+            "Gilt" => new Color(.95f,.72f,.37f),
+            "Bakelite" => new Color(.92f,.19f,.09f),
+            "Velvet" => new Color(.80f,.19f,.20f),
+            "Sage" => new Color(.37f,.50f,.41f),
+            "Linen" => new Color(.74f,.69f,.52f),
+            "Runner" => new Color(.54f,.18f,.16f),
+            "Hem" => new Color(.96f,.75f,.44f),
+            "Cloth" => new Color(.21f,.22f,.24f),
+            "Tile" => new Color(.92f,.86f,.73f),
+            "Brick" => new Color(.70f,.38f,.27f),
+            "Pane" => new Color(.25f,.34f,.35f),
+            "Paper" => new Color(.97f,.85f,.61f),
+            "Print" => new Color(.80f,.32f,.25f),
+            _ => Color.clear
+        };
 
         internal static void Bills(Transform host, float offset, float y, float z)
         {

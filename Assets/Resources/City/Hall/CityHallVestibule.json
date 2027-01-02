@@ -1,18 +1,18 @@
 {
   "name": "CityHallVestibule",
   "bounds_min": [
-    -3.8,
-    -0.25,
-    -0.165
+    -1.351,
+    -0.21,
+    -0.086
   ],
   "bounds_max": [
-    3.8,
-    3.76,
-    6.95
+    1.351,
+    6.0565,
+    12.11
   ],
   "anchors": [
     {
-      "name": "CityHallVestibuleConcrete",
+      "name": "Concrete",
       "position": [
         0.0,
         0.0,
@@ -20,7 +20,7 @@
       ]
     },
     {
-      "name": "CityHallVestibuleConcreteWall",
+      "name": "Cream",
       "position": [
         0.0,
         0.0,
@@ -28,7 +28,7 @@
       ]
     },
     {
-      "name": "CityHallVestibuleLampGlass",
+      "name": "Enamel",
       "position": [
         0.0,
         0.0,
@@ -36,7 +36,7 @@
       ]
     },
     {
-      "name": "CityHallVestibuleSteel",
+      "name": "Green",
       "position": [
         0.0,
         0.0,
@@ -44,7 +44,7 @@
       ]
     },
     {
-      "name": "CityHallVestibuleSteelDark",
+      "name": "Ink",
       "position": [
         0.0,
         0.0,
@@ -52,7 +52,7 @@
       ]
     },
     {
-      "name": "CityHallVestibuleSteelLight",
+      "name": "LampTube",
       "position": [
         0.0,
         0.0,
@@ -60,7 +60,63 @@
       ]
     },
     {
-      "name": "CityHallVestibuleTimber",
+      "name": "Linoleum",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Rubber",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Steel",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "SteelDark",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "SteelLight",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Strips",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Tile",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Walnut",
       "position": [
         0.0,
         0.0,
@@ -68,6 +124,6 @@
       ]
     }
   ],
-  "triangles": 1372,
-  "geometry_signature": "d1ec991f7c9d25dc55d80cd2532f39bf660f5a05b0cc38c9eeac372876adb2a6"
+  "triangles": 2928,
+  "geometry_signature": "d288a9cd52dfdad1dc4fefd517e156d4514e737a0840f4dc3463806d69fe1e0a"
 }

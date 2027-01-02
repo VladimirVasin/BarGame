@@ -44,6 +44,8 @@ namespace BarPromenade
         private float maximumObjectCameraHeight;
         private bool authoredObjectBoundsOnly;
         private bool cutTransitions;
+        private Collider glazing;
+        private Transform counterContact;
         private System.IDisposable hiddenObjectHero;
         private Vector3 documentFront, documentUp;
         private Vector3 closeUpCenter, closeUpExtents, closeUpUp;
@@ -68,7 +70,8 @@ namespace BarPromenade
         /// the camera untouched, including a cinematic effect owned elsewhere.
         /// </summary>
         public bool Begin(PlayerCameraFollow cameraFollow, Transform speakerRoot,
-            Transform speakerHead, Transform playerRoot, Transform playerHead, bool partitionedCounter = false)
+            Transform speakerHead, Transform playerRoot, Transform playerHead, bool partitionedCounter = false,
+            Collider transparentPartition = null, Transform contact = null)
         {
             if (active || activeOwner != null || cameraFollow == null || !cameraFollow.isActiveAndEnabled ||
                 cameraFollow.Camera == null || speakerRoot == null || speakerHead == null ||
@@ -85,7 +88,9 @@ namespace BarPromenade
             cutTransitions = partitionedCounter;
             npcRoot = speakerRoot; npcHead = speakerHead;
             heroRoot = playerRoot; heroHead = playerHead;
-            axis = separation.normalized;
+            glazing = transparentPartition;
+            counterContact = glazing ? contact : null;
+            axis = glazing ? -playerRoot.forward : separation.normalized;
             side = Vector3.Cross(Vector3.up, axis);
             npcHeadHeight = npcHead.position.y - npcRoot.position.y;
             heroHeadHeight = heroHead.position.y - heroRoot.position.y;
@@ -200,7 +205,8 @@ namespace BarPromenade
         /// <summary>A motivated cut on speaker change; no camera orbit through the other actor.</summary>
         public void Focus(bool hero)
         {
-            if (!active || objectShot || returning || CurrentSpeakerIsHero == hero) return;
+            if (!active || objectShot || returning || (!counterContact && CurrentSpeakerIsHero == hero)) return;
+            counterContact = null;
             if (!ParticipantsExist()) { RestoreImmediate(); return; }
             CurrentSpeakerIsHero = hero;
             entering = false;
@@ -311,6 +317,17 @@ namespace BarPromenade
 
         private bool ResolveCurrentShot(out Pose pose, out float fov)
         {
+            if (counterContact)
+            {
+                // A close insert on the actual public-side control. Cut back
+                // to the speaking participant on the first Focus after contact.
+                Vector3 lens = heroRoot.TransformPoint(.73f,1.43f,-.12f);
+                Vector3 aim = counterContact.position - heroRoot.forward*.078f - heroRoot.right*.05f;
+                pose = new Pose(lens,Quaternion.LookRotation(aim-lens,Vector3.up)*Quaternion.Euler(0,0,-2));
+                fov = 49f;
+                CurrentShotIsClear = CameraPositionClear(lens) && SightClear(aim,lens);
+                return CurrentShotIsClear;
+            }
             if (authoredShot)
             {
                 pose = authoredPose; fov = authoredFov;
@@ -343,6 +360,7 @@ namespace BarPromenade
             Transform root = hero ? heroRoot : npcRoot;
             Transform head = hero ? heroHead : npcHead;
             float height = hero ? heroHeadHeight : npcHeadHeight;
+            if (!hero && cutTransitions && !glazing && height < 1.45f) height += .19f;
             // The reverse view fits BETWEEN the standing hero and the seated
             // NPC's wall. The wider variants move sideways, never behind him.
             float forward = hero ? 1.18f : 1.52f;
@@ -353,6 +371,13 @@ namespace BarPromenade
                 lateral = .62f + variant * .21f;
             }
             if (variant > 0) forward *= .88f;
+            // Both lenses stay on the public side of a glazed service window. Only
+            // its pane is transparent to the sight checks; camera clearance is unchanged.
+            if (glazing)
+            {
+                forward = hero ? .59f : 1.61f;
+                lateral = .49f + variant*.12f;
+            }
             Vector3 position = root.position + Vector3.up * (height + .025f) +
                 axis * (hero ? -forward : forward) + side * lateral;
             Vector3 bodyAim = head.position - Vector3.up * .12f;
@@ -369,8 +394,8 @@ namespace BarPromenade
             Vector3 aim = bodyAim + centralAim * Vector3.right * ((.5f - subjectX) * width);
             pose = new Pose(position, Quaternion.LookRotation(aim - position, Vector3.up));
             return CameraPositionClear(position) &&
-                SightClear(head.position + Vector3.up * .10f, position) &&
-                SightClear(head.position - Vector3.up * .25f, position);
+                SightClear(head.position + Vector3.up * .10f, position, ignoredCoarseProxy:glazing) &&
+                SightClear(head.position - Vector3.up * .25f, position, ignoredCoarseProxy:glazing);
         }
 
         private bool TryResolveObjectShot(int variant, out Pose pose, out float fov)
@@ -749,7 +774,7 @@ namespace BarPromenade
 
         private Transform ActiveHead => CurrentSpeakerIsHero ? heroHead :
             groupSpeaker == DialogueSpeaker.SecondNpc ? secondNpcHead : npcHead;
-        private Vector3 FocusPoint => authoredShot ? authoredFocus : objectShot
+        private Vector3 FocusPoint => counterContact ? counterContact.position : authoredShot ? authoredFocus : objectShot
             ? objectMode == NarrativeCameraMode.ObjectCloseUp || IsSurfaceShot ? closeUpCenter : objectBounds.center
             : groupTable != null && !groupSpeaker.HasValue ? GroupTableFocus :
                 ActiveHead.position + Vector3.up * .1f;
@@ -765,6 +790,8 @@ namespace BarPromenade
             hiddenObjectHero = null;
             authoredShot = false;
             cutTransitions = false;
+            glazing = null;
+            counterContact = null;
             follow = null; camera = null;
             npcRoot = npcHead = heroRoot = heroHead = null;
             secondNpcRoot = secondNpcHead = groupTable = null;

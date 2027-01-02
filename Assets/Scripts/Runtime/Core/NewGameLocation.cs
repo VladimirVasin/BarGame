@@ -18,7 +18,8 @@ namespace BarPromenade
         Church = 11,
         SkiLodge = 12,
         Theater = 13,
-        Count = 14
+        CityHall = 14,
+        Count = 15
     }
 
     /// <summary>Launch choices, independent of travel areas and build indices.</summary>
@@ -63,6 +64,7 @@ namespace BarPromenade
                 case NewGameLocation.Church: return "opening.location.church";
                 case NewGameLocation.SkiLodge: return "opening.location.ski_lodge";
                 case NewGameLocation.Theater: return "opening.location.theater";
+                case NewGameLocation.CityHall: return "map.poi.city_hall";
                 default: throw new ArgumentOutOfRangeException(nameof(location));
             }
         }
@@ -74,6 +76,7 @@ namespace BarPromenade
                 case NewGameLocation.AlpineVillage:
                 case NewGameLocation.SkiLodge: return SceneIds.AlpineVillage;
                 case NewGameLocation.Theater: return SceneIds.TheaterInterior;
+                case NewGameLocation.CityHall: return SceneIds.CityHallInterior;
                 case NewGameLocation.MothersHouse: return SceneIds.MothersHouseInterior;
                 case NewGameLocation.City:
                 case NewGameLocation.Ridge:

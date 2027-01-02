@@ -80,7 +80,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City blueprint/roads | Two districts+park;144 IDs/−29.2% land; fronts/courts share ground/navigation. | `City{Layout,SpatialPlan,RoadGeometryPlan,CourtyardBlockPlanner}`, `BuildingLot` | Current |
 | Coastal utilities | City/Ridge/Home share exterior mains, courtyard branches and east-beach sewers. | `CityCoastalInfrastructure*`, `CityElectrical*`, `CityWaterNetwork*` | Current |
 | City elevation/stairs | Shared heights align stairs, ground and collision. Closed hillside cuts. | `CityElevation*`, `CityTerrainSurfacePlan`, `CityHillsideStairCut` | Current |
-| Terraced City | Hall, upper bridge, walks, loft, phones, bins, rail HLOD. | `City{StreetDetail,Hillside*,Terrace*,Hall*,PawnshopDescent*,Pigeon*,CourtDoorCourtesy}` | Current |
+| Terraced City | Hall insurance, five offices, upper bridge, walks, loft, phones, bins, rail HLOD. | `City{StreetDetail,Hillside*,Terrace*,Hall*,PawnshopDescent*,Pigeon*,CourtDoorCourtesy}` | Current |
 | City mountain boundary | Districts own their cliffs and talus. Lower City owns the river cave and south portal. | `CityMountain{Boundary*,Talus*}`, `CityRockface*`, `CityFringeYard*`, `CitySouthTunnelArt` | Current |
 | Eastern wall | Surf to ridge. Ruins, sentries and night glare. | `CityEastExit*`, `CityEastWatch*`, `CityEastRoadProfile`, `CityEastDistance*`, `CityCemeteryRavinePlan` | Current |
 | City litter | 36 Blender variants off roads; dense east/no near repeats; solids block; finite shared palette per root. | `CityLitterCatalog`, `CityLitter{Plan,Planner,WorldBuilder,Instancer}`, `CityEastLitter*` | Current |
@@ -171,7 +171,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Home alarm clock | Prepared05:00/legacy05:59→06:00; final7 impossible readouts; actual time stays. | `HomeAlarmClock{Plan,Builder,Synthesis}`, `HomeAlarmClock` | Current |
 | Road, park and ground navigation | Masks follow physical bounds; exclusions retain corner overlap, safe eastern street margins stay open. | `RoadWalkableArea`, `CityGroundTraversalPlan{,ner}`, `CityRoadGroundBoundaryPlanner` | Current |
 | Player motor | Inertial tank gait, sprint launch, pace stops, foot contacts. Aim, snow and air. | `PlayerMotor`, `PlayerPoseMatcher`, `PlayerBodyDynamics` | Current |
-| Third-person chase camera | Orbit/RMB;.5m right/1.9m back/aim1.4;physical body follows;collision/dolly/fixed-modal. | `PlayerCameraFollow`, `IntoxicationDollyZoomModel` | Current |
+| Third-person chase camera | .22 m right, 1.1 m back outside. Aim 1.4 m. Orbit, collision, dolly, fixed shots. | `PlayerCameraFollow`, `IntoxicationDollyZoomModel` | Current |
 | Home camera | Shoulder orbit. Sofa to shoulder and through bath door. Tank controls. | `HomeCameraPlan`, `HomeFixedCameraController`, `HomeBathroomPassage` | Current |
 | Home player visibility | Grouped occluder dither and fixed-shot rules keep the hero visible without changing collision. | `HomeOcclusion{Registry,Resolver}`, `HomePlayerOcclusionController` | Current |
 | Modular 3D hero presentation | Face, seven forms, cold/fatigue, rain hunch, stair pace/feet, plants, pockets, idle gaze/gestures, mirror/FP/portrait. | `Player3D*`, `StrideSupport`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |

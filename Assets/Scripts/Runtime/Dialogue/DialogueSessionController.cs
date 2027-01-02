@@ -15,11 +15,11 @@ namespace BarPromenade
             : this(new NpcSpeaker(owner, head, voice, NpcEarshotProfile.Conversation), root, owner as ISpeechFaceActor,
                 faceProfile) { }
 
-        internal DialogueParticipant(in NpcSpeaker speech, Transform root, ISpeechFaceActor face, SpeechFaceProfile profile)
+        internal DialogueParticipant(in NpcSpeaker speech, Transform root, ISpeechFaceActor face, SpeechFaceProfile profile, Transform visibleHead = null)
         {
             Owner = speech.Owner;
             Root = root;
-            Head = speech.Anchor;
+            Head = visibleHead ? visibleHead : speech.Anchor;
             Speech = speech;
             Face = face;
             FaceProfile = profile;
@@ -33,9 +33,10 @@ namespace BarPromenade
         public readonly PlayerAnimatedInteractionPose Entry, Exit;
         public readonly Vector3 ActionHip;
         internal readonly bool PartitionedCounter;
+        internal readonly Collider Glazing;
         public DialogueStagingPlan(PlayerAnimatedInteractionPose entry, Vector3 actionHip,
-            PlayerAnimatedInteractionPose exit, bool partitionedCounter = false)
-        { Entry = entry; ActionHip = actionHip; Exit = exit; PartitionedCounter = partitionedCounter; }
+            PlayerAnimatedInteractionPose exit, bool partitionedCounter = false, Collider glazing = null)
+        { Entry = entry; ActionHip = actionHip; Exit = exit; PartitionedCounter = partitionedCounter; Glazing = glazing; }
     }
 
     public enum DialoguePhase { Idle, Positioning, Framing, PreparingLine, Speaking, FinishingGesture, Choosing, Exiting, Presenting }
@@ -217,7 +218,8 @@ namespace BarPromenade
                     {
                         cameraStarted = table
                             ? director.BeginGroup(follow, table, npc, secondNpc, hero, introduction != null)
-                            : director.Begin(follow, npc.Root, npc.Head, hero.Root, hero.Head, Staging.PartitionedCounter);
+                            : director.Begin(follow, npc.Root, npc.Head, hero.Root, hero.Head, Staging.PartitionedCounter,
+                                Staging.Glazing, introduction != null ? npc.Speech.Anchor : null);
                         if (!cameraStarted) { LastEndReason = "dialogue establishing shot unavailable"; Cancel(); return; }
                         Phase = DialoguePhase.Framing;
                     }

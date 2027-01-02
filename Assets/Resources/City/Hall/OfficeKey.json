@@ -1,0 +1,33 @@
+{
+  "name": "OfficeKey",
+  "bounds_min": [
+    -0.055,
+    -0.055,
+    -0.004
+  ],
+  "bounds_max": [
+    0.055,
+    0.055,
+    0.033
+  ],
+  "anchors": [
+    {
+      "name": "Ink",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "SteelDark",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "triangles": 120,
+  "geometry_signature": "37e1dd32467d310127066845a76ecce214afc15662f2ffb3d626f4f08956fb45"
+}

@@ -349,7 +349,9 @@ namespace BarPromenade
                 LocalizationService.Get(
                     completed
                         ? definition.CompletedDescriptionLocalizationKey
-                        : definition.ActiveDescriptionLocalizationKey),
+                        : definition.Id == QuestId.MedicalInsurance
+                            ? CityHallInquiry.Description(model.SelectedEntry.Step)
+                            : definition.ActiveDescriptionLocalizationKey),
                 styles.Description);
         }
     }

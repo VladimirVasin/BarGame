@@ -67,6 +67,9 @@ namespace BarPromenade.Editor
             string relative = assetPath.Substring(ResourcesRoot.Length);
             int dot = relative.LastIndexOf('.');
             if (dot > relative.LastIndexOf('/')) relative = relative.Substring(0, dot);
+            if (relative.StartsWith(CityHallMusicPlayer.Folder, StringComparison.OrdinalIgnoreCase) &&
+                relative.IndexOf('/', CityHallMusicPlayer.Folder.Length) < 0)
+                return relative;
             foreach (string resource in ResourcePaths)
             {
                 if (string.Equals(relative, resource, StringComparison.OrdinalIgnoreCase))

@@ -99,11 +99,11 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(room, Is.Not.Null);
             Assert.That(city.IsDormant, Is.True);
             var follow = room.Camera.GetComponent<PlayerCameraFollow>();
-            var roomLights = room.GetComponentsInChildren<Light>();
-            AssertLitBy(roomLights.Single(l => l.name == "Counter hood"), new Vector3(.53f,1.64f,6.56f));
+            var roomLights = room.GetComponentsInChildren<Light>(true);
+            AssertLitBy(roomLights.Single(l => l.name == "Counter hood"), new Vector3(4.2f,5.87f,11.13f));
             AssertLitBy(roomLights.Single(l => l.name == "Entrance strip"), room.Exit.InteractionPosition);
-            var eye = new Vector3(1.82f,1.66f,1.21f);
-            follow.SetFixedPose(eye, Quaternion.LookRotation(new Vector3(-.42f,1.36f,5.55f)-eye),65f);
+            var eye = new Vector3(.4f,1.66f,.51f);
+            follow.SetFixedPose(eye, Quaternion.LookRotation(new Vector3(0,4.64f,9.25f)-eye),65f);
             yield return null;
             AreaCaptureFixture.CaptureCurrentCamera(room.Camera,"CityTerracePilot","hall-vestibule",1280,720);
             yield return UseDoor(room.Player,room.Camera,room.Exit,SceneIds.City);
